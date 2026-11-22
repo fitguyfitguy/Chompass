@@ -117,6 +117,13 @@ class FoodAnalysisCapabilityGateTest {
                 it.remove(Keys.AI_PROFILES_JSON)
                 it.remove(Keys.ACTIVE_AI_PROFILE_ID)
                 it.remove(Keys.FALLBACK_AI_PROFILE_ID)
+                // Also restore the behaviour prefs this class writes, or a test
+                // that turns constituents/mode off would leak into the next class:
+                // removing the keys re-applies each setting's shipped default.
+                it.remove(Keys.MEAL_CONSTITUENTS_ENABLED)
+                it.remove(Keys.SERVING_UNIT_INFERENCE_MODE)
+                it.remove(Keys.FALLBACK_ENABLED)
+                it.remove(Keys.AI_FEATURES_ENABLED)
                 AiFeature.entries.forEach { feature -> it.remove(Keys.featureAiProfileId(feature)) }
             }
         }
