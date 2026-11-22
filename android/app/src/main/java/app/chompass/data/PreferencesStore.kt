@@ -540,8 +540,7 @@ class PreferencesStore(private val appContext: Context) : NutritionSyncStore {
     val fallbackAiProfile: Flow<AiProfile?> get() = fallbackAiProfileImpl
     val fallbackAiProfileId: Flow<String?> get() = dataStore.data.map { it[Keys.FALLBACK_AI_PROFILE_ID] }
     suspend fun setFallbackAiProfileId(id: String?) = setFallbackAiProfileIdImpl(id)
-    /** Per-feature profile slot; empty = follow the active profile. */
-    fun featureAiProfileId(feature: AiFeature): Flow<String?> = featureAiProfileIdImpl(feature)
+    /** Per-feature profile slots; empty = follow the active profile. */
     val featureAiProfileIds: Flow<Map<AiFeature, String?>> get() = featureAiProfileIdsImpl
     suspend fun setFeatureAiProfileId(feature: AiFeature, id: String?) = setFeatureAiProfileIdImpl(feature, id)
     /** Compat view over the active profile (single-slot legacy readers). */

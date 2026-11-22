@@ -132,7 +132,7 @@ class PerFeatureAiRoutingTest {
         prefs().setFeatureAiProfileId(AiFeature.FOOD_PHOTO, "   ")
 
         assertEquals(gemini.id, prefs().aiCallConfig(feature = AiFeature.FOOD_PHOTO).profile.id)
-        assertNull(prefs().featureAiProfileId(AiFeature.FOOD_PHOTO).first())
+        assertNull(prefs().featureAiProfileIds.first()[AiFeature.FOOD_PHOTO])
     }
 
     @Test

@@ -147,10 +147,6 @@ internal suspend fun PreferencesStore.setFallbackAiProfileIdImpl(id: String?) {
 
 // -- Per-feature AI routing ---------------------------------------------
 
-/** Raw per-feature slot; null/blank = follow the active profile. */
-internal fun PreferencesStore.featureAiProfileIdImpl(feature: AiFeature): Flow<String?> =
-    dataStore.data.map { it[Keys.featureAiProfileId(feature)]?.takeIf { id -> id.isNotBlank() } }
-
 /** Every feature slot in one read, for the settings sheet. */
 internal val PreferencesStore.featureAiProfileIdsImpl: Flow<Map<AiFeature, String?>>
     get() = dataStore.data.map { prefs ->

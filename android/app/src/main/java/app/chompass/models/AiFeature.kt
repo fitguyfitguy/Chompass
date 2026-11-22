@@ -49,8 +49,4 @@ enum class AiFeature(
             COACH -> R.string.ai_feature_coach_desc
             GOAL_RECALC -> R.string.ai_feature_goal_recalc_desc
         }
-
-    companion object {
-        fun fromStorageKey(raw: String?): AiFeature? = entries.firstOrNull { it.storageKey == raw }
-    }
 }
