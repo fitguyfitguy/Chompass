@@ -2184,6 +2184,15 @@ class FoodAnalysisService(
         if (hasImages) AiFeature.FOOD_PHOTO else AiFeature.FOOD_TEXT
 
     /**
+     * Same slot for a nullable payload. "Has an image" means non-empty here,
+     * matching [callAi]'s `any { it.isNotEmpty() }`: a zero-length array must
+     * not make the gate pick the photo slot while the request itself routes as
+     * text.
+     */
+    private fun foodFeatureFor(imageBytes: ByteArray?): AiFeature =
+        foodFeatureFor(imageBytes != null && imageBytes.isNotEmpty())
+
+    /**
      * Serving-unit strategy for a request in [feature]'s slot. The
      * second AI call is skipped when the provider that would run it is
      * on-device: local Gemma is too unreliable for a follow-up units call.
@@ -2210,7 +2219,7 @@ class FoodAnalysisService(
         onProgress: (FoodAnalysisProgress) -> Unit,
     ): FoodAnalysis {
         val unitsPending = analysis.servingUnitOptions.isEmpty() &&
-            servingUnitInferenceMode(foodFeatureFor(imageBytes != null)) == ServingUnitInferenceMode.AI_CALL
+            servingUnitInferenceMode(foodFeatureFor(imageBytes)) == ServingUnitInferenceMode.AI_CALL
         onProgress(FoodAnalysisProgress.Parsed(analysis, unitsPending))
         val final = addingFallbackServingUnits(analysis, imageBytes, description, onProgress)
         onProgress(FoodAnalysisProgress.Complete(final))
@@ -2257,7 +2266,7 @@ class FoodAnalysisService(
         servingSizeGrams: Double,
         imageBytes: ByteArray?,
         description: String?
-    ): List<ServingUnitOption> = when (servingUnitInferenceMode(foodFeatureFor(imageBytes != null))) {
+    ): List<ServingUnitOption> = when (servingUnitInferenceMode(foodFeatureFor(imageBytes))) {
         ServingUnitInferenceMode.GRAMS_ONLY -> emptyList()
         ServingUnitInferenceMode.HEURISTIC ->
             heuristicServingUnitOptions(name, servingSizeGrams, prefs!!.heuristicServingUnitSettings.first()).orEmpty()
