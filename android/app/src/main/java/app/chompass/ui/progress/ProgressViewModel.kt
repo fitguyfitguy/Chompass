@@ -76,6 +76,8 @@ data class TrackedItemAverage(
 )
 
 data class ProgressUiState(
+    /** True after the first full combine emission delivered repository data. */
+    val dataLoaded: Boolean = false,
     val weightCount: Int = 0,
     val bodyFatCount: Int = 0,
     val latestWeightKg: Double? = null,
@@ -594,6 +596,7 @@ private fun ProgressSnapshot.toUiState(anchorDate: LocalDate = LocalDate.now()):
         dayTypeDay = dayTypeDay.plusDays(1)
     }
     return ProgressUiState(
+        dataLoaded = true,
         profile = base.profile,
         weightCount = base.entries.size,
         bodyFatCount = base.bodyFatEntries.size,

@@ -115,6 +115,8 @@ internal fun CalorieSection(
     calorieAverage: Int? = null,
     dailyCalorieGoals: Map<LocalDate, Int> = emptyMap(),
     chartsImmediate: Boolean = false,
+    /** False while the first repository emission is still outstanding. */
+    dataLoaded: Boolean = true,
     /** Metric overlay: "off" | "weight" | "bodyfat". */
     overlayKey: String = "off",
     onOverlayKeyChange: (String) -> Unit = {},
@@ -175,12 +177,14 @@ internal fun CalorieSection(
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (calorieSlots.none { it.kcal != null }) {
-                    Box(Modifier.fillMaxWidth().padding(vertical = 24.dp), contentAlignment = Alignment.Center) {
-                        Text(
-                            stringResource(R.string.progress_no_food),
-                            fontSize = 14.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                    if (dataLoaded) {
+                        Box(Modifier.fillMaxWidth().padding(vertical = 24.dp), contentAlignment = Alignment.Center) {
+                            Text(
+                                stringResource(R.string.progress_no_food),
+                                fontSize = 14.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                     }
                 } else {
                     // Metric combo chips: single-select; a metric chip appears

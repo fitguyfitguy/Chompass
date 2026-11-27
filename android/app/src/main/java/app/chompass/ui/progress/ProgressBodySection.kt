@@ -88,6 +88,8 @@ internal fun BodySection(
     useMetricLength: Boolean,
     bodyFatAvailable: Boolean,
     chartsImmediate: Boolean = false,
+    /** False while the first repository emission is still outstanding. */
+    dataLoaded: Boolean = true,
     /** Day-type/untracked marker lane inputs (UI-UX §10). */
     dayTypeByDay: Map<String, String> = emptyMap(),
     untrackedDays: Set<String> = emptySet(),
@@ -221,7 +223,7 @@ internal fun BodySection(
                         )
                     }
                 }
-                if (model.series.isEmpty()) {
+                if (model.series.isEmpty() && dataLoaded) {
                     Box(
                         Modifier.fillMaxWidth().padding(vertical = 24.dp),
                         contentAlignment = Alignment.Center,
@@ -238,7 +240,7 @@ internal fun BodySection(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                } else {
+                } else if (model.series.isNotEmpty()) {
                     DeferredChart(immediate = chartsImmediate) {
                         OverlayChartCanvas(
                             model = model,
