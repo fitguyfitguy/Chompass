@@ -159,7 +159,9 @@ internal fun AddFoodQueryRow(
     /** Quick-log rows revealed by the pill; null when no tracker renders. */
     trackersContent: (@Composable () -> Unit)? = null,
 ) {
-    val submit = { if (query.isNotBlank() && aiFeaturesEnabled) onAnalyze(query.trim()) }
+    val submit: (String) -> Unit = { text ->
+        if (text.isNotBlank() && aiFeaturesEnabled) onAnalyze(text.trim())
+    }
     Column(Modifier.fillMaxWidth()) {
         // Full width: the field is the primary control, and sharing its row with
         // three buttons squeezed the placeholder into an ellipsis.
@@ -195,7 +197,7 @@ internal fun AddFoodQueryRow(
                 query.isEmpty() -> null
                 aiFeaturesEnabled -> {
                     {
-                        IconButton(onClick = submit) {
+                        IconButton(onClick = { submit(query) }) {
                             Icon(
                                 Icons.Filled.AutoAwesome,
                                 contentDescription = stringResource(R.string.action_analyze),
@@ -310,7 +312,7 @@ private fun AddFoodSearchField(
     value: String,
     onValueChange: (String) -> Unit,
     placeholder: String,
-    submit: () -> Unit,
+    submit: (String) -> Unit,
     leadingIcon: @Composable () -> Unit,
     trailingIcon: (@Composable () -> Unit)?,
     modifier: Modifier = Modifier,
@@ -323,8 +325,18 @@ private fun AddFoodSearchField(
     val borderWidth = if (focused) 1.dp else 0.5.dp
     BasicTextField(
         value = value,
-        onValueChange = onValueChange,
-        singleLine = true,
+        onValueChange = { next ->
+            if (next.any { it == '\n' || it == '\r' }) {
+                // Enter stays a submit key: a newline never enters the query.
+                val cleaned = next.replace('\n', ' ').replace('\r', ' ')
+                onValueChange(cleaned)
+                submit(cleaned)
+            } else {
+                onValueChange(next)
+            }
+        },
+        singleLine = false,
+        maxLines = 4,
         textStyle = MaterialTheme.typography.bodyLarge.copy(
             color = MaterialTheme.colorScheme.onSurface,
         ),
@@ -334,10 +346,10 @@ private fun AddFoodSearchField(
         // keyboard.
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
         keyboardActions = KeyboardActions(
-            onSend = { submit() },
-            onDone = { submit() },
-            onGo = { submit() },
-            onSearch = { submit() },
+            onSend = { submit(value) },
+            onDone = { submit(value) },
+            onGo = { submit(value) },
+            onSearch = { submit(value) },
         ),
         interactionSource = interaction,
         // Enter only. Escape conventionally cancels, so leave it to the
@@ -349,14 +361,14 @@ private fun AddFoodSearchField(
                 } else {
                     when (event.key) {
                         Key.Enter, Key.NumPadEnter -> {
-                            submit()
+                            submit(value)
                             true
                         }
                         else -> false
                     }
                 }
             }
-            .height(48.dp)
+            .heightIn(min = 48.dp)
             .clip(shape)
             .background(MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.92f))
             .border(borderWidth, borderColor, shape),
@@ -364,7 +376,7 @@ private fun AddFoodSearchField(
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 12.dp),
+                    .padding(horizontal = 12.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
