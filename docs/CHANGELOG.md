@@ -4,6 +4,12 @@ All notable changes to Chompass are documented here.
 
 Style: entries follow the release-text style guide (maintainer-local, not published; user-visible first, no internals). The version section is pasted verbatim onto the Codeberg release.
 
+## [Unreleased]
+
+### Fixed
+
+- **Typed numbers take less space** (Android): typing a value on a calorie, macro, weight, or limit wheel no longer leaves a tall empty gap around the field.
+
 ## [6.3.1] - 2026-12-02
 
 ### Changed
