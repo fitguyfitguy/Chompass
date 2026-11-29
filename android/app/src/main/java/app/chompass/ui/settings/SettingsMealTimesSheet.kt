@@ -62,11 +62,13 @@ import app.chompass.ui.util.formatMinutesOfDay
 @Composable
 internal fun MealTimesSheet(
     current: MealCatalog,
+    /** Which meal's time editor is open; hoisted so the host's discard prompt can pop it (#195). */
+    editingId: String?,
+    onEditingIdChange: (String?) -> Unit,
     onDirtyChange: (Boolean) -> Unit = {},
     onSave: (MealCatalog) -> Unit,
 ) {
     var catalog by remember(current) { mutableStateOf(current.validatedOrDefault()) }
-    var editingId by remember { mutableStateOf<String?>(null) }
     var pendingRemove by remember { mutableStateOf<MealDef?>(null) }
     var saveError by remember { mutableStateOf(false) }
     // The bottom Save is the only persistence path; the host needs to know
@@ -119,7 +121,7 @@ internal fun MealTimesSheet(
                                 catalog = catalog.reordered(ids)
                             },
                             onLabel = { catalog = catalog.withLabel(def.id, it) },
-                            onTime = { editingId = def.id },
+                            onTime = { onEditingIdChange(def.id) },
                             onRemove = { pendingRemove = def },
                         )
                     }
@@ -186,11 +188,11 @@ internal fun MealTimesSheet(
         Spacer(Modifier.height(16.dp))
         ChompassPrimaryButton(flushDrafts = true, onClick = {
             catalog = catalog.withStart(selectedId, selectedMinutes)
-            editingId = null
+            onEditingIdChange(null)
         })
         ChompassTextButton(
             text = stringResource(R.string.action_cancel),
-            onClick = { editingId = null },
+            onClick = { onEditingIdChange(null) },
             modifier = Modifier.fillMaxWidth(),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

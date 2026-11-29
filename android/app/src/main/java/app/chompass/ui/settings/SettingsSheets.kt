@@ -158,15 +158,27 @@ internal fun SettingsSheets(
     /** Sheet-to-sheet navigation (AI profile flows); null on hosts that never open those sheets. */
     onOpenSheet: ((SettingsSheet) -> Unit)? = null,
 ) {
-    val state = rememberChompassSheetState()
     val invalidLoseMsg = stringResource(R.string.settings_invalid_goal_lose)
     val invalidGainMsg = stringResource(R.string.settings_invalid_goal_gain)
     val isDark = isDarkTheme()
     // Meals edits persist only via the sheet's bottom Save (#88): guard the
     // drag/back dismiss while there are unsaved changes instead of dropping
-    // them silently.
+    // them silently. The veto keeps the sheet on screen while the prompt is
+    // up; m3 hides first and delivers onDismissRequest only afterwards, which
+    // used to strand the sheet off-screen (Codeberg #195).
     var mealsDirty by remember(sheet) { mutableStateOf(false) }
     var confirmDiscardMeals by remember(sheet) { mutableStateOf(false) }
+    var mealEditorId by remember(sheet) { mutableStateOf<String?>(null) }
+    val state = rememberChompassSheetState(
+        onHideRequested = {
+            if (sheet == SettingsSheet.MEAL_TIMES && mealsDirty) {
+                confirmDiscardMeals = true
+                false
+            } else {
+                true
+            }
+        },
+    )
     val guardedDismiss: () -> Unit = {
         if (sheet == SettingsSheet.MEAL_TIMES && mealsDirty) {
             confirmDiscardMeals = true
@@ -199,11 +211,17 @@ internal fun SettingsSheets(
             confirmButton = {
                 TextButton(onClick = {
                     confirmDiscardMeals = false
+                    mealsDirty = false
                     onDismiss()
                 }) { Text(stringResource(R.string.action_discard)) }
             },
             dismissButton = {
-                TextButton(onClick = { confirmDiscardMeals = false }) {
+                TextButton(onClick = {
+                    confirmDiscardMeals = false
+                    // Back to the meal list, not the editor the swipe
+                    // started on (#195).
+                    mealEditorId = null
+                }) {
                     Text(stringResource(R.string.action_keep_editing))
                 }
             },
@@ -1013,6 +1031,8 @@ internal fun SettingsSheets(
                 )
                 SettingsSheet.MEAL_TIMES -> MealTimesSheet(
                     current = ui.mealCatalog,
+                    editingId = mealEditorId,
+                    onEditingIdChange = { mealEditorId = it },
                     onDirtyChange = { mealsDirty = it },
                     onSave = {
                         mealsDirty = false
