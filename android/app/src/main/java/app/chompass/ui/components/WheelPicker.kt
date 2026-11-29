@@ -85,7 +85,8 @@ import androidx.compose.ui.semantics.SemanticsProperties
 
 import kotlin.math.roundToInt
 
-private val ITEM_HEIGHT = 48.dp
+// Height of one wheel row; the typed field uses it too.
+internal val ITEM_HEIGHT = 48.dp
 private const val VISIBLE_ITEMS = 5
 private val ROW_HEIGHT = ITEM_HEIGHT * VISIBLE_ITEMS
 /** Unit wheels and other tiny ranges: kill ballistic fling so a flick is one row. */

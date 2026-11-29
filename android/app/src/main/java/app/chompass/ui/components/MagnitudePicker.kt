@@ -161,15 +161,14 @@ internal fun MagnitudeTypeField(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            // 48dp: matches WheelPicker ITEM_HEIGHT.
-            .height(48.dp),
+            .height(ITEM_HEIGHT),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
     ) {
         Box(
             modifier = Modifier
                 .weight(1f)
-                .height(48.dp)
+                .height(ITEM_HEIGHT)
                 .semantics { this.contentDescription = contentDescription },
             contentAlignment = Alignment.Center,
         ) {
