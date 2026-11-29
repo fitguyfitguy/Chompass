@@ -37,12 +37,11 @@
     # Avoid hanging adb commands when Windows also runs adb on the shared WSL localhost.
     export ANDROID_ADB_SERVER_PORT=5038
     # Reject AI attribution commit trailers (Co-authored-by, Made-with, …).
-    # Pin Codeberg maintainer identity for this clone (do not use global personal identity).
+    # The commit identity stays the user's own: pinning a name/email here
+    # makes every clone, contributor forks included, commit as that person.
     if [[ -d .git ]]; then
       chmod +x scripts/git-hooks/* 2>/dev/null || true
       git config core.hooksPath scripts/git-hooks
-      git config user.name fitguy
-      git config user.email fit.guy@mailfence.com
     fi
   '';
 

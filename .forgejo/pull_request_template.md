@@ -9,6 +9,7 @@ If forking this repo would exceed your account's storage quota, you can use the 
 ## Checklist
 
 - [ ] `cd android && ./gradlew test` passes
+- [ ] Commits carry your own git identity (`git config user.name` / `user.email`)
 - [ ] **Parity**: if this touches nutrition formulas, diary export/import JSON, meal sharing, or Health Connect, the Android app (`android/`) and the web domain mirror (`web/app/src/lib/chompass-core/`) changed together, and `devenv tasks run release:check-parity` passes
 - [ ] User-facing strings live in `res/values/strings.xml` (never hardcoded in Compose); locale files updated when text changed (16 locales, `docs/LOCALIZATION.md`)
 - [ ] New network calls: endpoint + on/off default stated in the PR; `docs/PRIVACY.md` network table updated
