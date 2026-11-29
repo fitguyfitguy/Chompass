@@ -2,7 +2,10 @@
 // injection, which fights the no-bundler decision for this app). Caches only
 // the static app shell, cache-first, versioned; never touches user data
 // (IndexedDB/Cache API stay cleanly separated).
-const CACHE_NAME = "chompass-shell-v25";
+const CACHE_NAME = "chompass-shell-v26";
+// Copied from src/lib/version.js (service workers cannot import ES modules
+// here; version-parity.test.js keeps the two strings equal).
+const APP_VERSION = "6.3.1";
 
 const SHELL_ASSETS = [
   "./",
@@ -27,6 +30,7 @@ const SHELL_ASSETS = [
   "./src/components/add-meal-view.js",
   "./src/lib/db.js",
   "./src/lib/off-client.js",
+  "./src/lib/version.js",
   "./src/lib/barcode-detect.js",
   "./src/lib/media-devices.js",
   "./src/lib/charts.js",
@@ -80,6 +84,10 @@ self.addEventListener("install", (event) => {
 // The page decides when to activate, via the update toast in app.js.
 self.addEventListener("message", (event) => {
   if (event.data === "SKIP_WAITING") self.skipWaiting();
+  // The update toast asks the waiting worker which version it carries.
+  if (event.data?.type === "get-version" && event.source) {
+    event.source.postMessage({ type: "version", version: APP_VERSION });
+  }
 });
 
 self.addEventListener("activate", (event) => {

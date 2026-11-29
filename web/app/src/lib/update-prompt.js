@@ -39,6 +39,34 @@ export function initUpdatePrompt(registration) {
 }
 
 /**
+ * Ask the waiting worker which version it caches, so the toast can name the
+ * update. Resolves null when the worker cannot answer (the toast then keeps
+ * its plain text).
+ * @param {ServiceWorker} worker
+ * @returns {Promise<string|null>}
+ */
+function requestVersion(worker) {
+  return new Promise((resolve) => {
+    /** @param {MessageEvent} event */
+    const onMessage = (event) => {
+      if (event.source !== worker) return;
+      const data = event.data;
+      if (!data || data.type !== "version") return;
+      finish(typeof data.version === "string" ? data.version : null);
+    };
+    /** @param {string|null} value */
+    const finish = (value) => {
+      window.clearTimeout(timer);
+      navigator.serviceWorker.removeEventListener("message", onMessage);
+      resolve(value);
+    };
+    const timer = window.setTimeout(() => finish(null), 1500);
+    navigator.serviceWorker.addEventListener("message", onMessage);
+    worker.postMessage({ type: "get-version" });
+  });
+}
+
+/**
  * @param {ServiceWorker} worker
  */
 function showUpdateToast(worker) {
@@ -51,12 +79,20 @@ function showUpdateToast(worker) {
   toast.innerHTML = `
     <div class="update-toast__text">
       <span>${t("update.ready")}</span>
+      <span class="update-toast__version"></span>
     </div>
     <div class="update-toast__actions">
       <button type="button" class="btn btn--primary update-toast__reload">${t("update.reload")}</button>
       <button type="button" class="update-toast__dismiss" aria-label="${t("install.dismiss")}">✕</button>
     </div>
   `;
+
+  const versionEl = toast.querySelector(".update-toast__version");
+  if (versionEl) {
+    void requestVersion(worker).then((version) => {
+      if (version) versionEl.textContent = `v${version}`;
+    });
+  }
 
   toast.querySelector(".update-toast__dismiss")?.addEventListener("click", () => {
     document.body.classList.remove("update-toast-open");

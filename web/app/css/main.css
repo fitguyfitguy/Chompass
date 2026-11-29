@@ -3106,6 +3106,13 @@ form.entry-form > button.btn--primary,
   flex: 1;
 }
 
+.update-toast__version {
+  margin-left: 0.4rem;
+  color: var(--muted);
+  font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
+}
+
 .update-toast__actions {
   display: flex;
   align-items: center;
@@ -5384,6 +5391,13 @@ body.camera-open {
   font-style: italic;
   letter-spacing: 0.005em;
   color: var(--muted);
+}
+
+.brand-lockup__version {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
 }
 
 /* —— Reduced motion —— */

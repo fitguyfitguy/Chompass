@@ -1,5 +1,6 @@
 // @ts-check
 import { captureRerender } from "../lib/ui/rerender.js";
+import { APP_VERSION } from "../lib/version.js";
 import {
   profile as profileStore,
   foodEntries,
@@ -2258,6 +2259,7 @@ export class SettingsView extends HTMLElement {
         ${brandMarkSvg({ idle: true })}
         ${brandWordmark()}
         <p class="brand-lockup__tagline">${t("settings.about.brand_tagline")}</p>
+        <p class="brand-lockup__version">v${APP_VERSION}</p>
       </div>
       <div class="card">
         <p style="margin:0 0 0.6rem;">${t("settings.about.intro")}</p>

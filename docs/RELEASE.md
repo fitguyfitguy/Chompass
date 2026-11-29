@@ -58,8 +58,9 @@ Codeberg uploads **universal only** (`Chompass-fdroid-<version>.apk` + `SHA256SU
 2. Update `docs/CHANGELOG.md` (`## [Unreleased]` → new `## [X.Y.Z] - YYYY-MM-DD` section) and add `metadata/en-US/changelogs/<versionCode>.txt` (F-Droid `checkupdates` copies this; without it the version ships with no store changelog)
 3. **Update design-doc status lines** for features shipping in this release: `Status: shipped in <x.y.z> (date)` in the affected design docs (`docs/*_DESIGN.md`) (convention documented in [`docs/README.md`](README.md))
 4. Bump `website/hugo.toml` `params.version` (same as `versionName`)
-5. Optional: sync `docs/fdroid/app.chompass.yml` and run `devenv tasks run release:check-metadata`
-6. Commit, tag, push:
+5. Bump `web/app/src/lib/version.js` `APP_VERSION` and its copy in `web/app/sw.js` (About + update toast read it); bump `CACHE_NAME` in `sw.js` whenever shell assets changed
+6. Optional: sync `docs/fdroid/app.chompass.yml` and run `devenv tasks run release:check-metadata`
+7. Commit, tag, push:
 
 ```bash
 git tag -a v1.0.0 -m "Chompass 1.0.0 - initial public release"
