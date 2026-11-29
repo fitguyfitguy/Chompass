@@ -4,6 +4,12 @@ All notable changes to Chompass are documented here.
 
 Style: entries follow the release-text style guide (maintainer-local, not published; user-visible first, no internals). The version section is pasted verbatim onto the Codeberg release.
 
+## [Unreleased]
+
+### Fixed
+
+- **Saving a Saved Food closes its editor** (Android): tapping Save in Settings → Saved Foods now closes the editor and returns to the list, so the change you made is visible right away instead of leaving the sheet open with no feedback. Closes Codeberg [#192](https://codeberg.org/fitguy/Chompass/issues/192)
+
 ## [6.3.0] - 2026-11-26
 
 ### Added
