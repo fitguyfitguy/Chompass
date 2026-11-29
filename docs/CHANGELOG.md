@@ -16,6 +16,12 @@ Style: entries follow the release-text style guide (maintainer-local, not publis
 
 - **Saving a Saved Food closes its editor** (Android): tapping Save in Settings → Saved Foods now closes the editor and returns to the list, so the change you made is visible right away instead of leaving the sheet open with no feedback. Closes Codeberg [#192](https://codeberg.org/fitguy/Chompass/issues/192) by @burdick-ryan
 
+- **Progress stops showing false empty states while it loads** (Android): after a cold start the body and calorie cards wait for the first data read instead of briefly saying there is no weight or no meals yet. The cards render as usual once the saved data arrives.
+
+- **The web app shows which version you run** (web app): Settings → About now lists the version, and the update toast names the version waiting to load, so "did the update arrive?" has an answer in the app.
+
+- **A swipe on the meal-times sheet keeps your edits** (Android): pulling the sheet down while a time change is unsaved shows the discard prompt and leaves the sheet open. Keep editing returns to the meal list, Discard closes the sheet. Closes Codeberg [#195](https://codeberg.org/fitguy/Chompass/issues/195)
+
 ## [6.3.0] - 2026-11-26
 
 ### Added
