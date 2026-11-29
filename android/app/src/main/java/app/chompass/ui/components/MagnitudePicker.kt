@@ -71,9 +71,6 @@ internal object MagnitudeDrafts {
     }
 }
 
-// 48dp rows: matches WheelPicker ITEM_HEIGHT; the goal wheel is the last 44dp wheel surface.
-private val MAGNITUDE_ROW_HEIGHT = 48.dp * 5
-
 @Composable
 internal fun rememberMagnitudePickerMode(
     initialTyped: Boolean = false,
@@ -164,7 +161,8 @@ internal fun MagnitudeTypeField(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .height(MAGNITUDE_ROW_HEIGHT),
+            // 48dp: matches WheelPicker ITEM_HEIGHT.
+            .height(48.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
     ) {
