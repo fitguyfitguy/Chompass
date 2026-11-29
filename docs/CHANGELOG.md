@@ -14,6 +14,8 @@ Style: entries follow the release-text style guide (maintainer-local, not publis
 
 - **The barcode review says when the weight is unknown** (Android and web app): when Open Food Facts has no package weight and no serving size for a scanned product, the sheet opens at 100 g as before, and its notes line now says that amount is a placeholder and to set it from the label. The web app puts the same line in the entry note.
 
+- **Saving a Saved Food closes its editor** (Android): tapping Save in Settings → Saved Foods now closes the editor and returns to the list, so the change you made is visible right away instead of leaving the sheet open with no feedback. Closes Codeberg [#192](https://codeberg.org/fitguy/Chompass/issues/192) by @burdick-ryan
+
 ## [6.3.0] - 2026-11-26
 
 ### Added
