@@ -4,6 +4,12 @@ All notable changes to Chompass are documented here.
 
 Style: entries follow the release-text style guide (maintainer-local, not published; user-visible first, no internals). The version section is pasted verbatim onto the Codeberg release.
 
+## [Unreleased]
+
+### Fixed
+
+- **The Add Food search box shows long text** (Android): the top field wraps as you type or paste a list instead of scrolling sideways, and grows up to four lines. After that the rest scrolls inside the field, so the tool buttons and results stay on screen. A pasted list with line breaks starts the analysis at once, and Enter still does. Closes Codeberg [#191](https://codeberg.org/fitguy/Chompass/issues/191) by @burdick-ryan
+
 ## [6.3.0] - 2026-11-26
 
 ### Added
