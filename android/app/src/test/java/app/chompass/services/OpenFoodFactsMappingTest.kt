@@ -147,6 +147,43 @@ class OpenFoodFactsMappingTest {
         assertTrue(food.servingUnitOptions.isEmpty())
         org.junit.Assert.assertNull(food.selectedServingUnit)
     }
+
+    @Test
+    fun analysis_thinRecord_notesThePlaceholderWeight() {
+        val thin = JSONObject(
+            """
+            {
+              "product_name": "Apple Sauce",
+              "nutriments": {
+                "energy-kcal_100g": 64,
+                "carbohydrates_100g": 15.7
+              }
+            }
+            """.trimIndent(),
+        )
+
+        val notes = OpenFoodFactsService.analysis(thin, "0849327001792").grounding!!.validationNotes
+        assertTrue(notes.any { it.contains("100 g placeholder") })
+
+        // A known weight, as sold or as prepared, is no placeholder.
+        val packaged = thin.put("quantity", "397 g")
+        assertTrue(OpenFoodFactsService.analysis(packaged, "0849327001792").grounding!!.validationNotes.none { it.contains("placeholder") })
+        val prepared = JSONObject(
+            """
+            {
+              "product_name": "Pasta",
+              "quantity": "500 g",
+              "nutriments": {
+                "energy-kcal_prepared_100g": 150,
+                "carbohydrates_prepared_100g": 30
+              }
+            }
+            """.trimIndent(),
+        )
+        val preparedNotes = OpenFoodFactsService.analysis(prepared, "1").grounding!!.validationNotes
+        assertTrue(preparedNotes.any { it.contains("as prepared") })
+        assertTrue(preparedNotes.none { it.contains("placeholder") })
+    }
     @Test
     fun analysis_packageOnly_servingBasisIsThePackage() {
         val product = JSONObject(

@@ -4,10 +4,11 @@
 // size — mirrors Android OpenFoodFactsService.
 //
 // Lookup hardening (mirrors the Android service): a localStorage LRU cache
-// makes repeat scans instant and works offline, a not-found code is negatively
-// cached for 24 h, 429/5xx get two retries, any 429 trips a module-level
-// cooldown (the breaker) so further lookups fail fast without network, and
-// every request is capped at 8 s.
+// makes repeat scans instant and works offline, a cached product refreshes
+// after PRODUCT_TTL_MS or while OFF has no weight or serving for it, a
+// not-found code is negatively cached for 24 h, 429/5xx get two retries, any
+// 429 trips a module-level cooldown (the breaker) so further lookups fail
+// fast without network, and every request is capped at 8 s.
 
 import { ensureServingUnits, normalizedOptions, heuristicOptions } from "./chompass-core/serving-units.js";
 import { normalizeBarcodeCode } from "./chompass-core/barcode-code.js";
@@ -15,7 +16,22 @@ import { normalizeBarcodeCode } from "./chompass-core/barcode-code.js";
 const LOOKUP_CACHE_KEY = "chompass.offLookupCache.v1";
 const LOOKUP_CACHE_MAX_ENTRIES = 200;
 const NOT_FOUND_TTL_MS = 24 * 60 * 60 * 1000;
+/**
+ * A cached product older than this refreshes on the next scan; the cached
+ * product still answers when the refresh fails. Mirrors
+ * BARCODE_CACHE_MAX_AGE_MS on Android.
+ */
+const PRODUCT_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 const REQUEST_TIMEOUT_MS = 8000;
+/** One attempt at this cap when the lookup already holds a cached product to fall back on. */
+const REFRESH_TIMEOUT_MS = 4000;
+
+/**
+ * One cached lookup: the mapped product (null = not found), the last-used
+ * time for LRU, and for the TTL the fetch time plus whether OFF had no
+ * weight or serving for the product.
+ * @typedef {{product: Record<string, unknown> | null, ts: number, fetchedAt?: number, thin?: boolean}} OffLookupCacheEntry
+ */
 /** Backoff before retry 1 and retry 2 of a 429/5xx. */
 const RETRY_DELAYS_MS = [300, 600];
 // A Retry-After longer than this ends the lookup instead of parking the
@@ -45,29 +61,56 @@ export async function lookupBarcode(barcode) {
   const cached = cache[code];
   if (cached) {
     if (cached.product != null) {
-      cached.ts = Date.now(); // LRU touch
+      if (!needsRefresh(cached)) {
+        cached.ts = Date.now(); // LRU touch
+        writeLookupCache(cache);
+        return cached.product;
+      }
+      // Aged or thin: refresh below, and the cached product answers when
+      // that fails.
+    } else if (Date.now() - cached.ts < NOT_FOUND_TTL_MS) {
+      return null;
+    } else {
+      delete cache[code];
       writeLookupCache(cache);
-      return cached.product;
     }
-    if (Date.now() - cached.ts < NOT_FOUND_TTL_MS) return null;
-    delete cache[code];
-    writeLookupCache(cache);
   }
-
-  if (Date.now() < cooldownUntilMs) {
-    throw new Error("Open Food Facts asked to slow down. Try again in a minute.");
-  }
+  const held = cached?.product ?? null;
 
   const fields = "product_name,generic_name,brands,quantity,product_quantity,product_quantity_unit,serving_size,serving_quantity,nutriments,ingredients_text,allergens_tags,traces_tags,nutriscore_grade,nova_group,ecoscore_grade,labels_tags,categories_tags,image_front_url";
-  const res = await fetchOffProduct(code, fields);
   let product = null;
-  if (res !== null) {
-    const data = await res.json();
-    product = (data.status === 1 && data.product && mapProduct(data.product, code)) || null;
+  let thin = false;
+  try {
+    if (Date.now() < cooldownUntilMs) {
+      throw new Error("Open Food Facts asked to slow down. Try again in a minute.");
+    }
+    const res = await fetchOffProduct(code, fields, { refresh: held !== null });
+    if (res !== null) {
+      const data = await res.json();
+      product = (data.status === 1 && data.product && mapProduct(data.product, code)) || null;
+      thin = product !== null && hasGuessedPortion(data.product);
+    }
+  } catch (err) {
+    if (held !== null) return held;
+    throw err;
   }
-  cache[code] = { product, ts: Date.now() };
+  // A product that left OFF keeps answering from the cache.
+  if (product === null && held !== null) return held;
+  cache[code] = { product, ts: Date.now(), fetchedAt: Date.now(), thin };
   writeLookupCache(cache);
   return product;
+}
+
+/**
+ * A cached product is served as is inside PRODUCT_TTL_MS, unless it stands
+ * on the 100 g fallback (a thin OFF record: no serving, no package), which
+ * may have been completed since. An entry from before the fetch timestamp
+ * existed counts as aged, so every legacy entry refreshes once.
+ * @param {OffLookupCacheEntry} entry
+ */
+function needsRefresh(entry) {
+  if (entry.thin === true) return true;
+  return typeof entry.fetchedAt !== "number" || Date.now() - entry.fetchedAt > PRODUCT_TTL_MS;
 }
 
 /**
@@ -76,14 +119,18 @@ export async function lookupBarcode(barcode) {
  * seconds when present, else 60 s, capped at 120 s.
  * @param {string} code
  * @param {string} fields
+ * @param {{ refresh?: boolean }} [options] `refresh`: one attempt at
+ *   REFRESH_TIMEOUT_MS, for a lookup that already holds a cached product.
  * @returns {Promise<Response|null>} null when the product is not in OFF (HTTP 404)
  */
-async function fetchOffProduct(code, fields) {
+async function fetchOffProduct(code, fields, { refresh = false } = {}) {
   const url = `https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(code)}.json?fields=${fields}`;
+  const retries = refresh ? 0 : RETRY_DELAYS_MS.length;
+  const timeoutMs = refresh ? REFRESH_TIMEOUT_MS : REQUEST_TIMEOUT_MS;
   for (let attempt = 0; ; attempt++) {
     let res;
     try {
-      res = await fetch(url, { signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
+      res = await fetch(url, { signal: AbortSignal.timeout(timeoutMs) });
     } catch (err) {
       if (/** @type {any} */ (err)?.name === "TimeoutError") {
         throw new Error("Open Food Facts timed out. Check your connection and try again.");
@@ -99,7 +146,7 @@ async function fetchOffProduct(code, fields) {
       );
     }
     const retryable = res.status === 429 || res.status >= 500;
-    if (retryable && attempt < RETRY_DELAYS_MS.length) {
+    if (retryable && attempt < retries) {
       const delay = retryAfterMs(res) ?? RETRY_DELAYS_MS[attempt];
       if (delay <= MAX_RETRY_WAIT_MS) {
         await sleep(delay);
@@ -125,7 +172,7 @@ function sleep(ms) {
 }
 
 /**
- * @returns {Record<string, {product: Record<string, unknown> | null, ts: number}>}
+ * @returns {Record<string, OffLookupCacheEntry>}
  */
 function readLookupCache() {
   try {
@@ -153,7 +200,7 @@ function readLookupCache() {
 
 /**
  * Persist the cache, evicting the least-recently-used entries past the cap.
- * @param {Record<string, {product: Record<string, unknown> | null, ts: number}>} cache
+ * @param {Record<string, OffLookupCacheEntry>} cache
  */
 function writeLookupCache(cache) {
   const entries = Object.entries(cache);
@@ -171,33 +218,60 @@ function writeLookupCache(cache) {
 }
 
 /**
+ * The portion OFF publishes for a product: the labeled serving grams and the
+ * package grams, each null when absent. A prepared-only record has no
+ * package basis: its package weight is the as-sold weight, neither a portion
+ * basis nor a unit for prepared nutrients. Mirrors Android
+ * OpenFoodFactsService.analysis.
  * @param {Record<string, any>} product
- * @param {string} barcode
  */
-export function mapProduct(product, barcode) {
+function publishedPortion(product) {
   const n = product.nutriments || {};
   // Some labels give prepared values only; OFF then stores the product's
   // nutrition under `<nutrient>_prepared*` keys alone (Codeberg #176). With
-  // no as-sold macro on record, those keys are the product's one basis
-  // (mirrors Android OpenFoodFactsService.analysis).
+  // no as-sold macro on record, those keys are the product's one basis.
   const MACRO_KEYS = ["energy-kcal", "energy", "proteins", "carbohydrates", "carbohydrates-total", "fat"];
   const has = (key, suffix) => flexibleNumber(n[key + suffix]) != null;
   const preparedOnly =
     !MACRO_KEYS.some((k) => has(k, "_serving") || has(k, "_100g")) &&
     MACRO_KEYS.some((k) => has(k, "_prepared_serving") || has(k, "_prepared_100g"));
-  const basis = preparedOnly ? "_prepared" : "";
   // Portion basis: the labeled serving when OFF publishes one, else the whole
   // package — the only portion a barcode proves. The old bare 100 g guess
   // desynced the review form (Codeberg #168): "1 package" opened with 100 g
-  // totals until a quantity edit corrected the weight. (Mirrors Android
-  // OpenFoodFactsService.analysis.)
-  const labeledGrams =
-    positiveNumber(flexibleNumber(product.serving_quantity)) ??
-    positiveNumber(gramsFromServingSize(product.serving_size));
-  // A prepared-only product's package weight is the as-sold weight: neither a
-  // portion basis nor a unit for prepared nutrients.
-  const pkgGrams = preparedOnly ? null : packageGrams(product);
+  // totals until a quantity edit corrected the weight.
+  return {
+    preparedOnly,
+    labeledGrams:
+      positiveNumber(flexibleNumber(product.serving_quantity)) ??
+      positiveNumber(gramsFromServingSize(product.serving_size)),
+    pkgGrams: preparedOnly ? null : packageGrams(product),
+  };
+}
+
+/**
+ * True when OFF publishes neither a serving nor a package weight, so the
+ * mapped product stands on the 100 g fallback. Such a record may be
+ * completed later, which is why its cache entry keeps refreshing.
+ * @param {Record<string, any>} product
+ */
+function hasGuessedPortion(product) {
+  const { labeledGrams, pkgGrams } = publishedPortion(product);
+  return labeledGrams == null && pkgGrams == null;
+}
+
+/**
+ * @param {Record<string, any>} product
+ * @param {string} barcode
+ */
+export function mapProduct(product, barcode) {
+  const n = product.nutriments || {};
+  const { preparedOnly, labeledGrams, pkgGrams } = publishedPortion(product);
+  const basis = preparedOnly ? "_prepared" : "";
   const servingGrams = Math.max(labeledGrams ?? pkgGrams ?? 100, 1);
+  // Without a weight the 100 g is a placeholder; the note says so, or the
+  // entry reads it as a known weight (Codeberg #168). Prepared values have
+  // their own note.
+  const weightUnknown = !preparedOnly && labeledGrams == null && pkgGrams == null;
   const scale = servingGrams / 100;
 
   /** @param {string} key */
@@ -290,7 +364,9 @@ export function mapProduct(product, barcode) {
     folateMcg: micrograms(servingValue("folates")),
     omega3G: round1(servingValue("omega-3-fat")),
     caffeineMg: round1(servingValue("caffeine")),
-    note: `Open Food Facts · barcode ${barcode} · values ${preparedOnly ? "as prepared " : ""}for ${Math.round(servingGrams)}g serving; adjust if needed`,
+    note: weightUnknown
+      ? `Open Food Facts · barcode ${barcode} · no package weight or serving size on Open Food Facts, so the values are per 100 g; set the amount from the label`
+      : `Open Food Facts · barcode ${barcode} · values ${preparedOnly ? "as prepared " : ""}for ${Math.round(servingGrams)}g serving; adjust if needed`,
     productMetadata: buildProductMetadata(product, barcode),
     source: "barcode",
   };

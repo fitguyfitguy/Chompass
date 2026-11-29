@@ -1,7 +1,9 @@
 package app.chompass.services
 
 import app.chompass.BuildConfig
+import app.chompass.data.BARCODE_CACHE_MAX_AGE_MS
 import app.chompass.data.BARCODE_CACHE_SCHEMA
+import app.chompass.data.CachedBarcodeProduct
 import app.chompass.data.PreferencesStore
 import app.chompass.debug.DebugTrace
 import app.chompass.models.FoodGroundingProvenance
@@ -44,6 +46,9 @@ object OpenFoodFactsService {
     // hitting them); version identifies the app release in their logs.
     private val USER_AGENT = "Chompass/Android/${BuildConfig.VERSION_NAME} (fitguy@chompass.app)"
     private const val OFF_BASE_URL = "https://world.openfoodfacts.org"
+
+    /** `datasetVersion` a live lookup stamps on its provenance; pack results carry their pack id instead. */
+    private const val OFF_LIVE_DATASET = "openfoodfacts-live"
 
     /** search-a-licious (Sal) full-text search endpoint. */
     private const val SAL_BASE_URL = "https://search.openfoodfacts.org"
@@ -88,6 +93,13 @@ object OpenFoodFactsService {
      */
     private const val OFF_REQUEST_TIMEOUT_MS = 8_000L
 
+    /**
+     * Bound for refreshing a cached lookup that went stale: one attempt at
+     * this cap, since the cached result answers when the refresh fails.
+     * Mirrors REFRESH_TIMEOUT_MS in web/app/src/lib/off-client.js.
+     */
+    private const val OFF_REFRESH_TIMEOUT_MS = 4_000L
+
     /** Rate-limit breaker cooldown when a 429 carries no Retry-After. */
     private const val RATE_LIMIT_DEFAULT_COOLDOWN_SECONDS = 60L
 
@@ -103,6 +115,10 @@ object OpenFoodFactsService {
         "Open Food Facts is having trouble right now. Try again in a moment."
     private const val UNEXPECTED_RESPONSE_MESSAGE =
         "Open Food Facts returned an unexpected response."
+
+    /** Review-sheet note for a barcode result whose 100 g is a placeholder (no serving, no package on OFF). */
+    private const val UNKNOWN_WEIGHT_NOTE =
+        "Open Food Facts has no package weight or serving size for this product, so the amount is a 100 g placeholder. Set it from the label."
 
     open class LookupException(message: String) : Exception(message) {
         /**
@@ -168,7 +184,8 @@ object OpenFoodFactsService {
     /**
      * Looks up [barcode], preferring a cached result from a previous lookup
      * (instant, works offline) and falling back to a live Open Food Facts
-     * call on a cache miss. Successful network lookups are cached for next time.
+     * call on a cache miss or when the cached result is due a refresh (see
+     * [lookupByCode]). Successful network lookups are cached for next time.
      */
     suspend fun lookup(
         barcode: String,
@@ -242,18 +259,28 @@ object OpenFoodFactsService {
         packs: PackResolver? = null,
     ): FoodAnalysis = withContext(Dispatchers.IO) {
         // Schema-gated fast path: entries below BARCODE_CACHE_SCHEMA carry
-        // portion bases an older mapping wrote (pre-#168: the 100 g guess).
+        // portion bases an older mapping wrote (pre-#168: the 100 g guess)
+        // and always re-lookup.
         val cached = prefs.barcodeCache.first()[code]
         DebugTrace.event("op=barcode phase=cache code=$code schema=${cached?.schemaVersion ?: -1}")
-        if (cached != null && cached.schemaVersion >= BARCODE_CACHE_SCHEMA) {
+        val current = cached?.takeIf { it.schemaVersion >= BARCODE_CACHE_SCHEMA }
+        if (current != null && !needsRefresh(current)) {
             DebugTrace.event("op=barcode phase=cache-hit code=$code")
-            return@withContext cached.analysis
+            return@withContext current.analysis
+        }
+        if (current != null) {
+            val reason = if (isThinOffRecord(current.analysis)) "thin" else "age"
+            DebugTrace.event("op=barcode phase=cache-refresh code=$code reason=$reason")
         }
 
         var result: FoodAnalysis? = null
         var failure: Exception? = null
         try {
-            result = lookupNetwork(code, client, baseUrl)
+            result = if (current != null) {
+                lookupNetwork(code, client, baseUrl, requestTimeoutMs = OFF_REFRESH_TIMEOUT_MS, maxAttempts = 1)
+            } else {
+                lookupNetwork(code, client, baseUrl)
+            }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -268,8 +295,8 @@ object OpenFoodFactsService {
             return@withContext result
         }
         DebugTrace.event("op=barcode phase=network-fail code=$code err=${failure?.javaClass?.simpleName}")
-        // Offline with a stale entry: serve it rather than failing the scan;
-        // the next online scan of this code rewrites it at the current schema.
+        // Offline with a stale, aged or thin entry: serve it rather than
+        // failing the scan; the next successful lookup rewrites it.
         if (cached != null) {
             DebugTrace.event("op=barcode phase=stale-serve code=$code schema=${cached.schemaVersion}")
             return@withContext cached.analysis
@@ -295,6 +322,23 @@ object OpenFoodFactsService {
         }
         throw failure!!
     }
+
+    /**
+     * Whether a current-schema cache entry is served as is. Past
+     * [BARCODE_CACHE_MAX_AGE_MS] it refreshes, and so does a result built on
+     * the 100 g fallback (a thin live OFF record: no serving, no package),
+     * because that record may have been completed since (Codeberg #168).
+     */
+    private fun needsRefresh(entry: CachedBarcodeProduct, nowEpochMs: Long = System.currentTimeMillis()): Boolean =
+        nowEpochMs - entry.cachedAtEpochMs > BARCODE_CACHE_MAX_AGE_MS || isThinOffRecord(entry.analysis)
+
+    /** A live OFF lookup whose portion basis is the 100 g fallback. Pack results never are. */
+    private fun isThinOffRecord(analysis: FoodAnalysis): Boolean =
+        analysis.grounding?.let {
+            it.sourceKind == NutrientSourceKind.OPEN_FOOD_FACTS &&
+                it.datasetVersion == OFF_LIVE_DATASET &&
+                analysis.servingUnitOptions.isEmpty()
+        } == true
 
     /**
      * Live text/brand search against Open Food Facts (ODbL). Sends only the
@@ -698,12 +742,15 @@ object OpenFoodFactsService {
      * database) and other 4xx are definitive and fail immediately with a
      * distinct message, so "not found" no longer reads as a generic error
      * (Codeberg #24). A 429 trips the rate-limit breaker and fails fast.
+     * [maxAttempts] drops to one for a refresh that already has a result to
+     * fall back on.
      */
     internal suspend fun lookupNetwork(
         code: String,
         client: OkHttpClient,
         baseUrl: String = OFF_BASE_URL,
         requestTimeoutMs: Long = OFF_REQUEST_TIMEOUT_MS,
+        maxAttempts: Int = LOOKUP_MAX_ATTEMPTS,
     ): FoodAnalysis = run {
         if (rateLimitActive()) throw LookupException(TROUBLE_MESSAGE)
         val encodedCode = URLEncoder.encode(code, "UTF-8")
@@ -716,7 +763,7 @@ object OpenFoodFactsService {
 
         var lastNetworkError: String? = null
         var attempt = 0
-        while (attempt < LOOKUP_MAX_ATTEMPTS) {
+        while (attempt < maxAttempts) {
             val outcome = runCatching { http.newCall(request).await() }.onFailure { e ->
                 // A cancelled caller must abort, not burn retry attempts.
                 if (e is CancellationException) throw e
@@ -737,7 +784,7 @@ object OpenFoodFactsService {
                 lastNetworkError = error.localizedMessage ?: "network error"
             }
             attempt++
-            if (attempt < LOOKUP_MAX_ATTEMPTS) {
+            if (attempt < maxAttempts) {
                 delay(LOOKUP_RETRY_BASE_DELAY_MS * (1 shl attempt))
             }
         }
@@ -799,6 +846,11 @@ object OpenFoodFactsService {
         // opened "1 package ~100 g" while the package option carried the real
         // weight, and only a quantity edit or save-reopen corrected it.
         val servingGrams = maxOf(labeledGrams ?: packageGramsValue ?: 100.0, 1.0)
+        // With neither, the 100 g is a placeholder; the notes say so, or the
+        // sheet reads it as a known weight (Codeberg #168 follow-up). A
+        // prepared-only record has no as-sold basis on purpose and carries
+        // its own note.
+        val weightUnknown = !preparedOnly && labeledGrams == null && packageGramsValue == null
         val scale = servingGrams / 100.0
 
         fun servingValue(key: String): Double? {
@@ -895,17 +947,17 @@ object OpenFoodFactsService {
                 sourceId = barcode,
                 sourceName = name,
                 nutrientBasis = NutrientBasis.PER_SERVING,
-                datasetVersion = "openfoodfacts-live",
+                datasetVersion = OFF_LIVE_DATASET,
                 retrievedAtEpochMs = System.currentTimeMillis(),
                 identityEvidence = "barcode:$barcode",
                 portionEvidence = "serving_quantity=${servingGrams}g",
                 identityConfirmed = true,
                 // Prepared-only products carry no as-sold basis, so say which
                 // basis the values use (Codeberg #176; mirrors the PWA note).
-                validationNotes = if (preparedOnly) {
-                    validation.notes + "Values are as prepared; this product has no as-sold nutrition on Open Food Facts."
-                } else {
-                    validation.notes
+                validationNotes = buildList {
+                    addAll(validation.notes)
+                    if (preparedOnly) add("Values are as prepared; this product has no as-sold nutrition on Open Food Facts.")
+                    if (weightUnknown) add(UNKNOWN_WEIGHT_NOTE)
                 },
             ),
             productMetadata = metadata,

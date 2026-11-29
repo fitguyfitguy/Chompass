@@ -10,6 +10,10 @@ Style: entries follow the release-text style guide (maintainer-local, not publis
 
 - **The Add Food search box shows long text** (Android): the top field wraps as you type or paste a list instead of scrolling sideways, and grows up to four lines. After that the rest scrolls inside the field, so the tool buttons and results stay on screen. A pasted list with line breaks starts the analysis at once, and Enter still does. Closes Codeberg [#191](https://codeberg.org/fitguy/Chompass/issues/191) by @burdick-ryan
 
+- **Scanned products pick up later Open Food Facts corrections** (Android and web app): a barcode result was kept for good after the first scan, so a product whose Open Food Facts entry was completed later kept opening at the old values. Results now refresh after 30 days, and a product with no package weight or serving size on Open Food Facts refreshes on every scan while online. Offline scans still open the saved result.
+
+- **The barcode review says when the weight is unknown** (Android and web app): when Open Food Facts has no package weight and no serving size for a scanned product, the sheet opens at 100 g as before, and its notes line now says that amount is a placeholder and to set it from the label. The web app puts the same line in the entry note.
+
 ## [6.3.0] - 2026-11-26
 
 ### Added

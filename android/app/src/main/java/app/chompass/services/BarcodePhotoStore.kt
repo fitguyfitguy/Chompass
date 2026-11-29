@@ -12,8 +12,9 @@ import java.io.File
  * scan stores the photo; later scans of the same code render it from disk
  * with no network request (Codeberg #160).
  *
- * Entries never expire on their own — the analysis cache never expires, and
- * a photo outliving its entry would only re-download. GC is monotone via
+ * Entries are never deleted on a timer. The analysis cache refreshes an
+ * entry's data in place and keeps its key, and a photo outliving its entry
+ * would only re-download. GC is monotone via
  * [retain]: the lookup path calls it with the cache keys that survived LRU
  * eviction, and photos whose key is gone are deleted (a deleted-and-still-
  * wanted photo just re-downloads).
