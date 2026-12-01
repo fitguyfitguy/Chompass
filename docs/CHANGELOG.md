@@ -6,6 +6,8 @@ Style: entries follow the release-text style guide (maintainer-local, not publis
 
 ## [Unreleased]
 
+## [6.3.1] - 2026-12-01
+
 ### Fixed
 
 - **The web app cannot stay stuck on an old cached version** (web app): the update toast is no longer the only way forward. An update that installs while the app is closed now applies at the next launch by itself, and when the served version is newer but the browser keeps starting the cached copy, the toast names that newer version and Reload clears the cached app files and reloads. The diary, settings and provider keys are not touched. Settings → About keeps showing the version you are on.
