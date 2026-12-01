@@ -8,6 +8,8 @@ Style: entries follow the release-text style guide (maintainer-local, not publis
 
 ### Fixed
 
+- **The web app cannot stay stuck on an old cached version** (web app): the update toast is no longer the only way forward. An update that installs while the app is closed now applies at the next launch by itself, and when the served version is newer but the browser keeps starting the cached copy, the toast names that newer version and Reload clears the cached app files and reloads. The diary, settings and provider keys are not touched. Settings → About keeps showing the version you are on.
+
 - **The Add Food search box shows long text** (Android): the top field wraps as you type or paste a list instead of scrolling sideways, and grows up to four lines. After that the rest scrolls inside the field, so the tool buttons and results stay on screen. A pasted list with line breaks starts the analysis at once, and Enter still does. Closes Codeberg [#191](https://codeberg.org/fitguy/Chompass/issues/191) by @burdick-ryan
 
 - **Scanned products pick up later Open Food Facts corrections** (Android and web app): a barcode result was kept for good after the first scan, so a product whose Open Food Facts entry was completed later kept opening at the old values. Results now refresh after 30 days, and a product with no package weight or serving size on Open Food Facts refreshes on every scan while online. Offline scans still open the saved result.

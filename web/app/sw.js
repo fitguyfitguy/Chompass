@@ -2,7 +2,7 @@
 // injection, which fights the no-bundler decision for this app). Caches only
 // the static app shell, cache-first, versioned; never touches user data
 // (IndexedDB/Cache API stay cleanly separated).
-const CACHE_NAME = "chompass-shell-v26";
+const CACHE_NAME = "chompass-shell-v27";
 // Copied from src/lib/version.js (service workers cannot import ES modules
 // here; version-parity.test.js keeps the two strings equal).
 const APP_VERSION = "6.3.1";
@@ -31,6 +31,7 @@ const SHELL_ASSETS = [
   "./src/lib/db.js",
   "./src/lib/off-client.js",
   "./src/lib/version.js",
+  "./src/lib/update-prompt.js",
   "./src/lib/barcode-detect.js",
   "./src/lib/media-devices.js",
   "./src/lib/charts.js",
@@ -110,6 +111,10 @@ self.addEventListener("fetch", (event) => {
   // Never cache the marketing-hero demo shell (demo.html + src/demo/*): it is
   // regenerated with the site and cache-first here would serve a stale driver.
   if (url.pathname.includes("/demo")) return;
+  // Never keep the worker script: the version probe in update-prompt.js asks
+  // for it with a cache-busting query string, and a stored copy would pin the
+  // answer to whatever the cache held.
+  if (url.pathname.endsWith("/sw.js")) return;
 
   event.respondWith(
     caches.match(event.request).then((cached) => {
