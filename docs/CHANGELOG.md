@@ -4,7 +4,7 @@ All notable changes to Chompass are documented here.
 
 Style: entries follow the release-text style guide (maintainer-local, not published; user-visible first, no internals). The version section is pasted verbatim onto the Codeberg release.
 
-## [Unreleased]
+## [6.3.1] - 2026-12-02
 
 ### Changed
 
@@ -17,10 +17,6 @@ Style: entries follow the release-text style guide (maintainer-local, not publis
 ### Fixed
 
 - **Swiss food search shows vitamin A** (Android): foods from the Swiss Food Composition Database now carry vitamin A (retinol activity equivalent), so carrot, spinach and the other database hits no longer show it as missing.
-
-## [6.3.1] - 2026-12-01
-
-### Fixed
 
 - **The web app cannot stay stuck on an old cached version** (web app): the update toast is no longer the only way forward. An update that installs while the app is closed now applies at the next launch by itself, and when the served version is newer but the browser keeps starting the cached copy, the toast names that newer version and Reload clears the cached app files and reloads. The diary, settings and provider keys are not touched. Settings → About keeps showing the version you are on.
 

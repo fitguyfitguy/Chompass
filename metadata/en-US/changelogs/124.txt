@@ -5,3 +5,5 @@
 • Progress stops showing false empty states while it loads: the body and calorie cards wait for the first data read instead of briefly saying there is no weight or no meals yet (Android).
 • The web app shows which version you run: Settings → About lists it, and the update toast names the version waiting to load (web app).
 • A swipe on the meal-times sheet keeps your edits: pulling the sheet down with an unsaved time change shows the discard prompt and leaves the sheet open (Android).
+• The model pickers list each provider's current models, and retired ones are gone; the provider directory suggests current endpoints (Android and web app).
+• Swiss food search shows vitamin A, and speech-to-text defaults stay on supported models (Android).
