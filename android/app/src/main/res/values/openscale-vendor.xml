@@ -159,4 +159,13 @@
     <string name="mi_algorithm_description">Choose how body composition is derived from impedance. \"Xiaomi\" reproduces the original Mi Fit / Zepp Life app. \"Scientific\" uses peer-reviewed formulas (Siri, Pace, Wang, Schofield) and also reports protein and BMR. Applies to new measurements from this scale.</string>
     <string name="mi_algorithm_xiaomi">Xiaomi (original app)</string>
     <string name="mi_body_comp_algorithm_label">Body composition algorithm</string>
+    <string name="formula_bmr_mifflin_st_jeor">Mifflin-St Jeor (1990)</string>
+    <string name="formula_bmr_katch_mcardle">Katch-McArdle</string>
+    <string name="formula_bmr_harris_benedict_revised">Harris-Benedict, revised (1984)</string>
+    <string name="bmr_mifflin_st_jeor_short">From weight, height, age and sex</string>
+    <string name="bmr_mifflin_st_jeor_long">The most widely recommended estimate for adults. Uses weight, height, age and sex; it does not account for body composition, so very muscular or very untrained people may see larger deviations.</string>
+    <string name="bmr_katch_mcardle_short">From lean body mass</string>
+    <string name="bmr_katch_mcardle_long">Based on lean body mass, so it reflects body composition and suits muscular builds better. Needs a lean body mass value in the measurement; without one, Mifflin-St Jeor is used.</string>
+    <string name="bmr_harris_benedict_revised_short">Classic Harris-Benedict</string>
+    <string name="bmr_harris_benedict_revised_long">The revised version of the long-established Harris-Benedict equation (Roza and Shizgal). Uses weight, height, age and sex; tends to give slightly higher values than Mifflin-St Jeor.</string>
 </resources>

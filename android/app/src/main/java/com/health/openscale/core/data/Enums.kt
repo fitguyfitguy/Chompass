@@ -111,7 +111,7 @@ enum class SupportedLanguage(val code: String, val nativeDisplayName: String) {
     GREEK("el", "Greek (ελληνικά)"),
     HEBREW("iw", "Hebrew (עברית)"),
     HINDI("hi", "Hindi (हिन्दी)"),
-    //HUNGARIAN("hu", "Hungarian (magyar)"),
+    HUNGARIAN("hu", "Hungarian (magyar)"),
     //INDONESIAN("id", "Indonesian (Bahasa Indonesia)"),
     ITALIAN("it", "Italian (Italiano)"),
     JAPANESE("ja", "Japanese (日本語)"),
@@ -808,6 +808,30 @@ enum class BodyWaterFormulaOption {
         DELWAIDE_CRENIER_1973 -> ctx.getString(R.string.bw_delwaide_crenier_1973_long)
         HUME_WEYERS_1971 -> ctx.getString(R.string.bw_hume_weyers_1971_long)
         LEE_SONG_KIM_2001 -> ctx.getString(R.string.bw_lee_song_kim_2001_long)
+    }
+}
+
+enum class BmrFormulaOption {
+    MIFFLIN_ST_JEOR,
+    KATCH_MCARDLE,
+    HARRIS_BENEDICT_REVISED;
+
+    fun displayName(context: Context) = when (this) {
+        MIFFLIN_ST_JEOR -> context.getString(R.string.formula_bmr_mifflin_st_jeor)
+        KATCH_MCARDLE -> context.getString(R.string.formula_bmr_katch_mcardle)
+        HARRIS_BENEDICT_REVISED -> context.getString(R.string.formula_bmr_harris_benedict_revised)
+    }
+
+    fun shortDescription(ctx: Context) = when (this) {
+        MIFFLIN_ST_JEOR -> ctx.getString(R.string.bmr_mifflin_st_jeor_short)
+        KATCH_MCARDLE -> ctx.getString(R.string.bmr_katch_mcardle_short)
+        HARRIS_BENEDICT_REVISED -> ctx.getString(R.string.bmr_harris_benedict_revised_short)
+    }
+
+    fun longDescription(ctx: Context) = when (this) {
+        MIFFLIN_ST_JEOR -> ctx.getString(R.string.bmr_mifflin_st_jeor_long)
+        KATCH_MCARDLE -> ctx.getString(R.string.bmr_katch_mcardle_long)
+        HARRIS_BENEDICT_REVISED -> ctx.getString(R.string.bmr_harris_benedict_revised_long)
     }
 }
 
