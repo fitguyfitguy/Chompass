@@ -6,6 +6,14 @@ Style: entries follow the release-text style guide (maintainer-local, not publis
 
 ## [Unreleased]
 
+### Changed
+
+- **The model pickers offer each provider's current models** (Android and web app): Gemini, OpenAI, Claude, Grok, Mistral, Together, Hugging Face, Fireworks and Ollama Cloud now list the models those providers serve today, and models that were retired or replaced are gone. OpenAI's fallback model is now gpt-6-luna, and Ollama Cloud's is kimi-k3.1-pro.
+
+- **Speech-to-text defaults stay on supported models** (Android): OpenAI transcription now defaults to gpt-transcribe and AssemblyAI to universal-3-6-pro. Both replace models that are being shut down or are no longer documented.
+
+- **The built-in provider directory is current** (Android): when you add an OpenAI-compatible provider, the suggested endpoint and the vision model list come from the current provider list.
+
 ### Fixed
 
 - **Swiss food search shows vitamin A** (Android): foods from the Swiss Food Composition Database now carry vitamin A (retinol activity equivalent), so carrot, spinach and the other database hits no longer show it as missing.
