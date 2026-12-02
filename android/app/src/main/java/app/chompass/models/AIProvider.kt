@@ -64,44 +64,52 @@ enum class AIProvider {
 
     /**
      * Only models that are currently in service AND accept image input + return structured text.
-     * Lineups verified against provider docs on 2026-09-03 (Gemini 3.8 Flash added 2026-09-02;
-     * 3.5 Flash-Lite is still the newest lite model). Mirrors iOS AIProvider.swift.
+     * Lineups verified against provider docs on 2026-12-02 (Gemini 4 family and OpenAI 6.x added;
+     * retired Gemini 3.5/3.7 Flash and OpenAI 4.x baseline removed). Mirrors iOS AIProvider.swift.
      */
     val models: List<String> get() = when (this) {
         GEMINI -> listOf(
             "gemini-3.8-flash",
-            "gemini-3.7-flash",
+            "gemini-4-hydrogen",
+            "gemini-4-neon",
+            "gemini-4-carbon",
+            "gemini-4-argon",
             "gemini-3.6-flash",
             "gemini-3.5-flash-lite",
-            "gemini-3.5-flash",
             "gemini-3.1-flash-lite",
             "gemini-3.1-pro-preview"
         )
         OPENAI -> listOf(
             "gpt-5.4-mini",
-            "gpt-5.4-nano",
+            "gpt-6-luna",
+            "gpt-6.2-sol",
+            "gpt-6.2-astra",
+            "gpt-6.1-sol",
+            "gpt-6.1-terra",
+            "gpt-6-astra",
             "gpt-5.5",
             "gpt-5.6-sol",
             "gpt-5.6-terra",
             "gpt-5.6-luna",
-            "gpt-6-sol",
-            "gpt-6-luna",
-            "gpt-4.1",
-            "gpt-4.1-mini",
-            "gpt-4o-mini"
+            "gpt-6-sol"
         )
         ANTHROPIC -> listOf(
             "claude-haiku-5-5",
             "claude-sonnet-5-5",
+            "claude-fable-5-2",
+            "claude-opus-5-5",
+            "claude-opus-5",
             "claude-haiku-4-5",
             "claude-sonnet-5",
             "claude-opus-4-8",
             "claude-sonnet-4-6",
-            "claude-opus-4-7",
-            "claude-opus-5-5"
+            "claude-opus-4-7"
         )
         XAI -> listOf(
-            "grok-4.3"
+            "grok-4.3",
+            "grok-4.5",
+            "grok-4.6",
+            "grok-4.7"
         )
         OPENROUTER -> listOf(
             "openrouter/free",
@@ -113,7 +121,10 @@ enum class AIProvider {
         TOGETHER_AI -> listOf(
             "Qwen/Qwen3.5-9B",
             "google/gemma-4-31B-it",
-            "MiniMaxAI/MiniMax-M3"
+            "MiniMaxAI/MiniMax-M3",
+            "Qwen/Qwen4-Max",
+            "moonshotai/Kimi-K3.1-Pro",
+            "MiniMaxAI/MiniMax-M3.1-Flash"
         )
         GROQ -> listOf(
             "openai/gpt-oss-120b",
@@ -124,12 +135,17 @@ enum class AIProvider {
             "google/gemma-4-31B-it",
             "google/gemma-3-27b-it",
             "Qwen/Qwen3.5-9B",
-            "Qwen/Qwen2.5-VL-72B-Instruct"
+            "Qwen/Qwen2.5-VL-72B-Instruct",
+            "Qwen/Qwen3.8-27B",
+            "deepseek-ai/DeepSeek-V4.1-Flash"
         )
         FIREWORKS -> listOf(
             "accounts/fireworks/models/qwen3p7-plus",
             "accounts/fireworks/models/minimax-m3",
-            "accounts/fireworks/models/kimi-k2p6"
+            "accounts/fireworks/models/kimi-k2p6",
+            "accounts/fireworks/models/kimi-k3p1-pro",
+            "accounts/fireworks/models/qwen4-max",
+            "accounts/fireworks/models/minimax-m3p1-flash"
         )
         DEEP_INFRA -> listOf(
             "google/gemma-3-27b-it",
@@ -139,7 +155,8 @@ enum class AIProvider {
         MISTRAL -> listOf(
             "mistral-small-2603",
             "mistral-medium-2604",
-            "ministral-14b-2512"
+            "ministral-14b-2512",
+            "mistral-large-4"
         )
         OLLAMA -> listOf(
             "qwen3-vl",
@@ -152,8 +169,10 @@ enum class AIProvider {
         // show this list: ollama.com/v1/models is public and is the picker.
         OLLAMA_CLOUD -> listOf(
             "gemma4:31b",
+            "kimi-k3.1-pro",
+            "deepseek-v4.1-flash",
+            "glm-5.3",
             "mistral-large-4",
-            "kimi-k2.6",
             "minimax-m3"
         )
         CUSTOM_OPENAI -> emptyList()
@@ -166,14 +185,15 @@ enum class AIProvider {
     /**
      * BYOK free-tier availability per lineup model; values mirror the parity
      * fixture strings ("free" = missing). Gemini: Pro models left the API free
-     * tier on 2026-04-01; 3.7 Flash is confirmed on the free tier and 3.8 Flash
-     * is expected to follow, but availability varies by account/region (verify
-     * 3.8 in AI Studio).
+     * tier on 2026-04-01; 3.8 Flash and 4 Hydrogen are confirmed on the free
+     * tier, while 4 Neon/Carbon/Argon are paid-only (verified 2026-12-02).
      */
     val modelTiers: Map<String, String> get() = when (this) {
         GEMINI -> mapOf(
             "gemini-3.8-flash" to "varies",
-            "gemini-3.7-flash" to "varies",
+            "gemini-4-neon" to "paid",
+            "gemini-4-carbon" to "paid",
+            "gemini-4-argon" to "paid",
             "gemini-3.1-pro-preview" to "paid",
         )
         else -> emptyMap()

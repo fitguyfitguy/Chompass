@@ -31,7 +31,7 @@ describe("AI provider model defaults (parity fixture)", () => {
     assert.equal(resolveProviderModel("anthropic", null, "primary"), "claude-haiku-5-5");
     assert.equal(resolveProviderModel("anthropic", "", "fallback"), "claude-sonnet-5-5");
     assert.equal(resolveProviderModel("openai_compatible", null, "primary"), "gpt-5.4-mini");
-    assert.equal(resolveProviderModel("openai_compatible", "", "fallback"), "gpt-5.4-nano");
+    assert.equal(resolveProviderModel("openai_compatible", "", "fallback"), "gpt-6-luna");
     assert.equal(resolveProviderModel("gemini", "not-a-real-model", "primary"), "gemini-3.8-flash");
     // Retired 2.5 ids resolve to the default, same as unknown ids.
     assert.equal(resolveProviderModel("gemini", "gemini-2.5-pro", "primary"), "gemini-3.8-flash");

@@ -133,11 +133,11 @@ class OpenAiModelsClientTest {
     @Test
     fun mergeOverCurated_keepsCuratedOrder_appendsRuntimeIds() {
         val curated = app.chompass.models.AIProvider.OPENAI.models
-        // sol and 4o-mini are already curated; only astra appends.
-        val runtime = listOf("gpt-6-astra", "gpt-5.6-sol", "gpt-4o-mini")
+        // sol is already curated; only nebula appends.
+        val runtime = listOf("gpt-6-nebula", "gpt-5.6-sol", "gpt-6-sol")
 
         assertEquals(
-            curated + listOf("gpt-6-astra"),
+            curated + listOf("gpt-6-nebula"),
             OpenAiModelsClient.mergeOverCurated(curated, runtime),
         )
     }

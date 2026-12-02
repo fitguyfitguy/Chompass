@@ -115,7 +115,7 @@ class OpenAiCoachReasoningEffortTest {
 
     @Test
     fun runtimeLineupId_omitsTheField() {
-        assertFalse(coachBody(AIProvider.OPENAI, "gpt-6-astra").has("reasoning_effort"))
+        assertFalse(coachBody(AIProvider.OPENAI, "gpt-6-nebula").has("reasoning_effort"))
     }
 
     @Test
