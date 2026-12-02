@@ -146,7 +146,7 @@ class GoalTierSelectionTest {
             prefs.setFallbackEnabled(false)
             // Pin the primary model: debug builds default to flash-lite, which
             // runs the SAFE goal tier — these tests plumb the SMART prompt.
-            prefs.setSelectedAIModel("gemini-3.7-flash")
+            prefs.setSelectedAIModel("gemini-3.8-flash")
         }
     }
 
