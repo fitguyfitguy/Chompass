@@ -429,7 +429,7 @@ private fun DateTypeField(
     Row(
         modifier
             .fillMaxWidth()
-            .height(ROW_HEIGHT),
+            .height(ITEM_HEIGHT),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
@@ -906,7 +906,7 @@ private fun ClockTimeTypeField(
     Row(
         modifier
             .fillMaxWidth()
-            .height(ROW_HEIGHT),
+            .height(ITEM_HEIGHT),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
