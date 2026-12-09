@@ -257,4 +257,11 @@ class MacroPlanResolverTest {
         // Same date -> same id (merge-by-id == merge-by-date).
         assertEquals(GoalJournal.idFor(LocalDate.parse("2026-09-01")), GoalJournal.idFor(LocalDate.parse("2026-09-01")))
     }
+
+    @Test
+    fun `weekdays mode resolves by day of week and falls back to default`() {
+        val p = plan(mode = MacroPlanMode.WEEKDAYS, weekdays = mapOf("MONDAY" to "t"))
+        assertEquals("t", MacroPlanResolver.resolve(p, base, LocalDate.parse("2026-08-10")).profileId)
+        assertEquals("r", MacroPlanResolver.resolve(p, base, LocalDate.parse("2026-08-11")).profileId)
+    }
 }

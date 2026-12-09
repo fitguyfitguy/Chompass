@@ -4,6 +4,7 @@ import app.chompass.parity.ParityFixtures
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.Instant
 import java.time.ZoneOffset
 
 /**
@@ -62,5 +63,31 @@ class ParityFixtureImportTest {
         assertTrue(success.weights.isNotEmpty())
         assertTrue(success.bodyFats.isNotEmpty())
         assertTrue(success.measurements.isNotEmpty())
+    }
+
+    @Test
+    fun bodyMetricsCompositionSampleImports() {
+        val json = ParityFixtures.readText("body-metrics-composition-sample.json")
+        val result = BodyMetricsImporter.parse(json, ZoneOffset.UTC)
+        assertTrue("expected Success but was $result", result is BodyMetricsImportResult.Success)
+        val success = result as BodyMetricsImportResult.Success
+        assertTrue(success.weights.isNotEmpty())
+        assertTrue(success.bodyFats.isNotEmpty())
+        assertTrue(success.measurements.isNotEmpty())
+        val full = success.compositions.first { it.date == Instant.parse("2026-01-01T07:10:00Z") }
+        assertEquals(65.2, full.leanMassKg!!, 0.001)
+    }
+
+    @Test
+    fun diaryCustomMealSampleImports() {
+        val json = ParityFixtures.readText("diary-custom-meal.json")
+        val result = DiaryImporter.parse(json, ZoneOffset.UTC)
+        assertTrue("expected Success but was $result", result is DiaryImportResult.Success)
+        val success = result as DiaryImportResult.Success
+        val entry = success.entries.single()
+        assertEquals("Comida plate", entry.name)
+        assertEquals(500, entry.calories)
+        assertEquals("c_ab12cd34", entry.mealType)
+        assertEquals("Comida", success.mealCatalog.first { it.id == "c_ab12cd34" }.label)
     }
 }

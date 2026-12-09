@@ -9,6 +9,7 @@ import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -506,6 +507,19 @@ class OpenFoodFactsSearchTest {
         }
         assertTrue(result.hits.isEmpty())
         assertTrue(!result.unreachable)
+    }
+
+    @Test
+    fun search_blankQuery_isEmptyWithoutARequest() = runBlocking {
+        val result = OpenFoodFactsService.search(
+            "   ",
+            client = client,
+            baseUrl = server.url("/").toString(),
+            searchBaseUrl = server.url("/").toString(),
+        )
+        assertTrue(result.hits.isEmpty())
+        assertFalse(result.unreachable)
+        assertEquals(0, server.requestCount)
     }
 
     @Test

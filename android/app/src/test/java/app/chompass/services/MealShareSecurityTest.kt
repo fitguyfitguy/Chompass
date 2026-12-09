@@ -5,7 +5,9 @@ import android.net.Uri
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -116,5 +118,17 @@ class MealShareSecurityTest {
         )!!.single()
         assertEquals("eggs", e.name)
         assertEquals(220, e.calories)
+    }
+
+    @Test
+    fun `unknown share version is rejected`() {
+        assertNull(MealShare.meals(linkFor(JSONObject().put("v", 99).put("meals", JSONArray()))))
+    }
+
+    @Test
+    fun `handles only the known schemes and hosts`() {
+        assertFalse(MealShare.handles(Uri.parse("https://evil.example/add-meal")))
+        assertTrue(MealShare.handles(Uri.parse("https://www.fud-ai.app/add-meal")))
+        assertTrue(MealShare.handles(Uri.parse("nofud://add-meal")))
     }
 }

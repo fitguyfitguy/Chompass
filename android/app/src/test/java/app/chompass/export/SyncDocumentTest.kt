@@ -867,4 +867,21 @@ class SyncDocumentTest {
         assertEquals(64.9, live.leanMassKg!!, 0.0001)
         assertTrue(parsed.compositions.any { it.deletedAt != null })
     }
+
+    @Test
+    fun `malformed json is Malformed`() {
+        assertTrue(SyncDocument.parse("{not json", ZoneOffset.UTC) is SyncDocument.ParseResult.Malformed)
+    }
+
+    @Test
+    fun `unknown version or kind is UnsupportedFormat`() {
+        assertEquals(
+            SyncDocument.ParseResult.UnsupportedFormat,
+            SyncDocument.parse("""{"export":{"app":"Chompass","kind":"sync","format_version":"2.0"}}""", ZoneOffset.UTC),
+        )
+        assertEquals(
+            SyncDocument.ParseResult.UnsupportedFormat,
+            SyncDocument.parse("""{"export":{"app":"Chompass","kind":"diary","format_version":"1.5"}}""", ZoneOffset.UTC),
+        )
+    }
 }
