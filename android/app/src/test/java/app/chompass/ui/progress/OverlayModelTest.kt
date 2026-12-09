@@ -11,22 +11,13 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import org.junit.Before
 import org.junit.Test
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
-import java.util.TimeZone
 
 class OverlayModelTest {
     private val zone = ZoneOffset.UTC
-
-    @Before
-    fun utcZone() {
-        // The model buckets days with ZoneId.systemDefault(); pin it to UTC so
-        // the epoch-ms assertions match the UTC-constructed fixtures.
-        TimeZone.setDefault(TimeZone.getTimeZone("UTC"))
-    }
 
     private fun at(day: LocalDate) = day.atStartOfDay(zone).toInstant()
 

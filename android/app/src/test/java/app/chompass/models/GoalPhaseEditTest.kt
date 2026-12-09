@@ -5,21 +5,12 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import org.junit.Before
 import org.junit.Test
 import java.time.LocalDate
-import java.util.TimeZone
 import java.util.UUID
 
 class GoalPhaseEditTest {
     private val today = LocalDate.of(2026, 8, 10)
-
-    @Before
-    fun utcZone() {
-        // Day-bucketing and assignment windows use the system zone; pin it so
-        // the assertions are deterministic.
-        TimeZone.setDefault(TimeZone.getTimeZone("UTC"))
-    }
 
     private fun profile(plan: MacroPlan? = null) = UserProfile(
         weightKg = 80.0,
