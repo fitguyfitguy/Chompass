@@ -58,10 +58,10 @@ name: AI profile add and custom endpoint workflow
 - swipe:
     start: "50%, 58%"
     end: "50%, 29%"
-- assertVisible: "^Benutzerdefiniert.*"   # anchored: not the row subtitle behind the sheet
-- tapOn: "^Benutzerdefiniert.*"
+- assertVisible: "^Andere URL.*"   # anchored: not the row subtitle behind the sheet
+- tapOn: "^Andere URL.*"
 # Activate-on-add plus the provider write both landed on the NEW profile.
-- assertVisible: "flow-custom · Benutzerdefiniert .*"
+- assertVisible: "flow-custom · Andere URL .*"
 # Custom endpoint over loopback: cleartext is allowed without the insecure toggle.
 - tapOn: "Basis-URL"
 - assertVisible: "https://your-endpoint.com/v1"
