@@ -14,7 +14,7 @@ import org.robolectric.annotation.Config
 import app.chompass.R
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [33], application = Application::class)
+@Config(sdk = [34], application = Application::class)
 class SettingsIndexTest {
     private val context get() = RuntimeEnvironment.getApplication()
 

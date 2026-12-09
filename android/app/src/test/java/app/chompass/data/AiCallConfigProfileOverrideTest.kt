@@ -23,7 +23,7 @@ import java.util.UUID
  * the cap is the fixed 4096 default on every profile.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [33], application = android.app.Application::class)
+@Config(sdk = [34], application = android.app.Application::class)
 class AiCallConfigProfileOverrideTest {
     @get:Rule val freshDataStore = FreshDataStoreRule()
     private val context = RuntimeEnvironment.getApplication()

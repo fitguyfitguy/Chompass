@@ -25,7 +25,7 @@ import java.util.UUID
  * revision chain, order preserved) and rewrites the legacy key set.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [33], application = android.app.Application::class)
+@Config(sdk = [34], application = android.app.Application::class)
 class FoodRepositoryFavoritesTest {
     @get:Rule val freshDataStore = FreshDataStoreRule()
     private fun prefs() = PreferencesStore(RuntimeEnvironment.getApplication())

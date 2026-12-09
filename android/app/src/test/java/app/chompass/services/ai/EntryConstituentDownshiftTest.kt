@@ -35,7 +35,7 @@ import org.robolectric.annotation.Config
  * downshift per analysis.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [33], application = Application::class)
+@Config(sdk = [34], application = Application::class)
 class EntryConstituentDownshiftTest {
     @get:Rule val freshDataStore = FreshDataStoreRule()
     private lateinit var server: MockWebServer

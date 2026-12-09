@@ -39,7 +39,7 @@ import java.io.File
  * needs a real [PreferencesStore].
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [33], application = Application::class)
+@Config(sdk = [34], application = Application::class)
 class OpenFoodFactsLookupWithImageTest {
     @get:Rule val freshDataStore = FreshDataStoreRule()
     private lateinit var server: MockWebServer

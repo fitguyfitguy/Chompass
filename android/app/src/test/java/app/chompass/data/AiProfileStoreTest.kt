@@ -29,7 +29,7 @@ import java.util.UUID
  * idempotency, legacy key/DataStore sweep, and the fresh-install default.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [33], application = android.app.Application::class)
+@Config(sdk = [34], application = android.app.Application::class)
 class AiProfileStoreTest {
     @get:Rule val freshDataStore = FreshDataStoreRule()
     private val context = RuntimeEnvironment.getApplication()

@@ -18,9 +18,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * Day-types integration in AI Recalculate (#60 phase 4, docs/local/
@@ -29,8 +26,6 @@ import org.robolectric.annotation.Config
  * parser reads the optional array, and `UserProfile.applyingAiGoalsToPlan`
  * applies explicit rows per id or falls back to the base-change kcal delta.
  */
-@RunWith(RobolectricTestRunner::class)
-@Config(sdk = [33], application = android.app.Application::class)
 class GoalPlanRecalcTest {
     private val zone = ZoneId.systemDefault()
 

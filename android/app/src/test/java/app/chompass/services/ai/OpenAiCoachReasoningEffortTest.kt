@@ -30,7 +30,7 @@ import org.robolectric.annotation.Config
  * lineup ids, or to a self-hosted OpenAI-compatible host.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [33], application = Application::class)
+@Config(sdk = [34], application = Application::class)
 class OpenAiCoachReasoningEffortTest {
     @get:Rule val freshDataStore = FreshDataStoreRule()
     private lateinit var prefs: PreferencesStore

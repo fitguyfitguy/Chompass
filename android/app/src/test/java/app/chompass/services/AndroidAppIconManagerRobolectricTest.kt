@@ -20,7 +20,7 @@ import org.robolectric.annotation.Config
  * PackageManager state machine it drives.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [33], application = Application::class)
+@Config(sdk = [34], application = Application::class)
 class AndroidAppIconManagerRobolectricTest {
     private val context = RuntimeEnvironment.getApplication()
 

@@ -22,7 +22,7 @@ import org.robolectric.annotation.Config
  * the macros-only breakdown; the user toggle remains the master opt-out.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [33], application = Application::class)
+@Config(sdk = [34], application = Application::class)
 class EntryConstituentSchemaGateTest {
     @get:Rule val freshDataStore = FreshDataStoreRule()
     private lateinit var prefs: PreferencesStore

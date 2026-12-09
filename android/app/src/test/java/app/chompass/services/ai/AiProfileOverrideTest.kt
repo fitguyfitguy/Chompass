@@ -36,7 +36,7 @@ import java.util.UUID
  * fallback slot profile (skipped entirely when it IS the active profile).
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [33], application = Application::class)
+@Config(sdk = [34], application = Application::class)
 class AiProfileOverrideTest {
     @get:Rule val freshDataStore = FreshDataStoreRule()
     private lateinit var serverA: MockWebServer

@@ -20,7 +20,7 @@ import org.robolectric.annotation.Config
  * hiding it leaves the other tabs and routes intact.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [33], application = Application::class)
+@Config(sdk = [34], application = Application::class)
 class CoachTabToggleTest {
     @get:Rule val freshDataStore = FreshDataStoreRule()
     @Test

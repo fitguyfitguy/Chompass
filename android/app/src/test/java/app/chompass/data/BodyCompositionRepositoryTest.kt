@@ -25,7 +25,7 @@ import org.robolectric.annotation.Config
  * BMR and the protein cap).
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [33], application = android.app.Application::class)
+@Config(sdk = [34], application = android.app.Application::class)
 class BodyCompositionRepositoryTest {
     @get:Rule val freshDataStore = FreshDataStoreRule()
     private lateinit var prefs: PreferencesStore

@@ -26,7 +26,7 @@ import org.robolectric.annotation.Config
  * 1000 ids with oldest-first eviction.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [33], application = android.app.Application::class)
+@Config(sdk = [34], application = android.app.Application::class)
 class WeightHcTombstoneTest {
     @get:Rule val freshDataStore = FreshDataStoreRule()
     private lateinit var prefs: PreferencesStore

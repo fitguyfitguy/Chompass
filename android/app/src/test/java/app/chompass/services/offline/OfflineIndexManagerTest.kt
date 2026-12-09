@@ -36,7 +36,7 @@ import org.robolectric.annotation.Config
  * pack answering lookups through [OfflineIndexManager.openPack].
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [33], application = Application::class)
+@Config(sdk = [34], application = Application::class)
 class OfflineIndexManagerTest {
     @get:Rule val freshDataStore = FreshDataStoreRule()
     private lateinit var server: MockWebServer

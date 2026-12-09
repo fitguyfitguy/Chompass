@@ -32,7 +32,7 @@ import org.robolectric.shadows.ShadowBuild
  * fake [OnDeviceLlmEngine] via its engineFactory seam.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [33], application = Application::class)
+@Config(sdk = [34], application = Application::class)
 class OnDeviceLlmGatewayTest {
     @get:Rule val freshDataStore = FreshDataStoreRule()
     private lateinit var prefs: PreferencesStore

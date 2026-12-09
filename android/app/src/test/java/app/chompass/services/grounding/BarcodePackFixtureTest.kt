@@ -22,7 +22,7 @@ import org.robolectric.annotation.Config
  * survive, and the pack → FoodAnalysis mapping matches the OFF barcode path.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [33], application = Application::class)
+@Config(sdk = [34], application = Application::class)
 class BarcodePackFixtureTest {
     private lateinit var appContext: Context
 

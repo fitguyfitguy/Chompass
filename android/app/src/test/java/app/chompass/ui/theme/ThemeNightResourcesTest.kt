@@ -19,7 +19,7 @@ import org.robolectric.annotation.Config
  * ROMs that re-resolve night resources without recreating the activity).
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [33], application = Application::class)
+@Config(sdk = [34], application = Application::class)
 class ThemeNightResourcesTest {
     @Test
     fun windowColors_areModeNeutral_despiteNightConfiguration() {

@@ -21,7 +21,7 @@ import java.util.Base64
  * user's diary.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [33], application = Application::class)
+@Config(sdk = [34], application = Application::class)
 class MealShareSecurityTest {
     private fun linkFor(payload: JSONObject): Uri =
         Uri.parse(

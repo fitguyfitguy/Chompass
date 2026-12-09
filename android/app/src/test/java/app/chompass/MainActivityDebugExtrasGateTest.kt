@@ -20,7 +20,7 @@ import org.robolectric.annotation.Config
  * path is testable here (unit tests compile against the debug variant).
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [33], application = Application::class)
+@Config(sdk = [34], application = Application::class)
 class MainActivityDebugExtrasGateTest {
     @Test
     fun releaseBuild_ignoresEveryDebugExtra() {

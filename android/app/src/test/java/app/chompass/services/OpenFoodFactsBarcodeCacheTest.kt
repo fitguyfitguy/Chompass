@@ -31,7 +31,7 @@ import org.robolectric.annotation.Config
  * the current schema on the next successful lookup.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [33], application = android.app.Application::class)
+@Config(sdk = [34], application = android.app.Application::class)
 class OpenFoodFactsBarcodeCacheTest {
     @get:Rule val freshDataStore = FreshDataStoreRule()
     private lateinit var server: MockWebServer

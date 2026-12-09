@@ -47,7 +47,7 @@ import org.robolectric.annotation.Config
  * which provider/model/tier actually answered and whether a fallback fired.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [33], application = Application::class)
+@Config(sdk = [34], application = Application::class)
 class GoalTierSelectionTest {
     @get:Rule val freshDataStore = FreshDataStoreRule()
     private lateinit var server: MockWebServer

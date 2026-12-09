@@ -1,6 +1,5 @@
 package app.chompass.ui.home
 
-import android.app.Application
 import app.chompass.models.FoodEntry
 import app.chompass.models.FoodSource
 import app.chompass.models.PendingFoodAnalysisDraft
@@ -13,9 +12,6 @@ import kotlinx.coroutines.flow.update
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * Regression tests for the hero ⓘ → recalc-details state writes. HomeUiState has a
@@ -24,8 +20,6 @@ import org.robolectric.annotation.Config
  * StateFlow's equality check silently drops writes that differ only in that field
  * (observed 2026-08-22: the persisted goal-change sheet never reached the hero).
  */
-@RunWith(RobolectricTestRunner::class)
-@Config(sdk = [33], application = Application::class)
 class HomeUiStateWriteTest {
     private val sheet = RecalcSheetData(
         result = GoalCalculation(calories = 1917, protein = 132, carbs = 248, fat = 44),

@@ -35,7 +35,7 @@ import org.robolectric.shadows.ShadowBuild
  * memory preflights run for real against Robolectric's MemoryInfo.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [33], application = Application::class)
+@Config(sdk = [34], application = Application::class)
 class OnDeviceFallbackTest {
     @get:Rule val freshDataStore = FreshDataStoreRule()
     private lateinit var prefs: PreferencesStore

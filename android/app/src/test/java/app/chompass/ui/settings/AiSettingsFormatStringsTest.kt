@@ -17,7 +17,7 @@ import org.robolectric.annotation.Config
  * on the left, real call-site argument on the right.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [33], application = Application::class)
+@Config(sdk = [34], application = Application::class)
 class AiSettingsFormatStringsTest {
     private val context = RuntimeEnvironment.getApplication()
 

@@ -16,7 +16,7 @@ import org.robolectric.annotation.Config
 
 /** Codeberg #155: the coach quick-prompt strip round-trips through DataStore. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [33], application = Application::class)
+@Config(sdk = [34], application = Application::class)
 class CoachQuickPromptsPrefsTest {
     @get:Rule val freshDataStore = FreshDataStoreRule()
     @Test

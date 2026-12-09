@@ -26,7 +26,7 @@ import org.robolectric.annotation.Config
  * the one-shot goal latch, and the onSessionChanged re-arm hook.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [33], application = Application::class)
+@Config(sdk = [34], application = Application::class)
 class FastingRepositoryTest {
     @get:Rule val freshDataStore = FreshDataStoreRule()
     @Before

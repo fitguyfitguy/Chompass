@@ -24,7 +24,7 @@ import java.time.LocalDate
  * marked drafts must round-trip it.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [33], application = Application::class)
+@Config(sdk = [34], application = Application::class)
 class PendingFoodAnalysisDraftRecoveryTest {
     @get:Rule val freshDataStore = FreshDataStoreRule()
     private val json = Json { ignoreUnknownKeys = true }

@@ -22,7 +22,7 @@ import java.time.LocalDate
  * writes stay month-scoped.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [33], application = Application::class)
+@Config(sdk = [34], application = Application::class)
 class NotesRepositoryTest {
     @get:Rule val freshDataStore = FreshDataStoreRule()
     private fun repo(prefs: PreferencesStore) = NotesRepository(prefs)

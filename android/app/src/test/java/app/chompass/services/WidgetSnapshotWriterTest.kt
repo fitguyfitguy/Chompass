@@ -45,7 +45,7 @@ import java.time.LocalDate
  * distinctUntilChanged swallows the write and the widget keeps the stale burn.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [33], application = android.app.Application::class)
+@Config(sdk = [34], application = android.app.Application::class)
 class WidgetSnapshotWriterTest {
     @get:Rule val freshDataStore = FreshDataStoreRule()
     private lateinit var prefs: PreferencesStore

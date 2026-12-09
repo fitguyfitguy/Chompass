@@ -18,7 +18,7 @@ import java.time.Instant
 import java.time.LocalDate
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [33], application = Application::class)
+@Config(sdk = [34], application = Application::class)
 class DailySummaryCopyTest {
     private val context = RuntimeEnvironment.getApplication()
     private val fallbackTitle = "Today's summary is ready"

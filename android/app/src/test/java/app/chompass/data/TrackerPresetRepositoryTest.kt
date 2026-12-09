@@ -24,7 +24,7 @@ import java.util.UUID
  * the catalog prefs round-trip validated catalogs.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [33], application = Application::class)
+@Config(sdk = [34], application = Application::class)
 class TrackerPresetRepositoryTest {
     @get:Rule val freshDataStore = FreshDataStoreRule()
     @Test

@@ -26,7 +26,7 @@ import org.robolectric.annotation.Config
  * ([OpenFoodFactsSearchTest] et al.).
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [33], application = Application::class)
+@Config(sdk = [34], application = Application::class)
 class FoodDatabaseSearchTest {
     @get:Rule val freshDataStore = FreshDataStoreRule()
     private val context = RuntimeEnvironment.getApplication()

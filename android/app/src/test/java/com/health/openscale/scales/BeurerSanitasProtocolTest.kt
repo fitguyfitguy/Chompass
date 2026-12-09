@@ -29,7 +29,7 @@ import java.util.UUID
  * SNAPSHOT.md and docs/local/SCALE_SURVEY.md.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [33], application = android.app.Application::class)
+@Config(sdk = [34], application = android.app.Application::class)
 class BeurerSanitasProtocolTest {
     @Serializable
     private data class Fixture(

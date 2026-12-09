@@ -35,7 +35,7 @@ import org.robolectric.annotation.Config
  * under Robolectric — same workaround as OpenAIStreamFinishlessRetryTest).
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [33], application = Application::class)
+@Config(sdk = [34], application = Application::class)
 class CoachToolCallIdTest {
     @get:Rule val freshDataStore = FreshDataStoreRule()
     private lateinit var prefs: PreferencesStore

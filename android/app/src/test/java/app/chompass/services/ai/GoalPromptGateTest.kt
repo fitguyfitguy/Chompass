@@ -36,7 +36,7 @@ import org.robolectric.annotation.Config
  * the SMART prompt + per-dispatch tier selection live in GoalTierSelectionTest.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [33], application = Application::class)
+@Config(sdk = [34], application = Application::class)
 class GoalPromptGateTest {
     @get:Rule val freshDataStore = FreshDataStoreRule()
     private lateinit var prefs: PreferencesStore

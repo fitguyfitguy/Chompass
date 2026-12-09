@@ -21,7 +21,7 @@ import java.util.UUID
  * mutation re-arms the reminder chain via [WaterRepository.onEntriesChanged].
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [33], application = Application::class)
+@Config(sdk = [34], application = Application::class)
 class WaterRepositoryTest {
     @get:Rule val freshDataStore = FreshDataStoreRule()
     private fun repo(

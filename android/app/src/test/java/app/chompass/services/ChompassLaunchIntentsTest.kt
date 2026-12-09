@@ -19,7 +19,7 @@ import org.robolectric.annotation.Config
  * per the app's intent-invariant matrix), and reminders map per channel.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [33], application = Application::class)
+@Config(sdk = [34], application = Application::class)
 class ChompassLaunchIntentsTest {
     @Test
     fun openApp_keepsLauncherAliasShape_whenDestinationIsSet() {

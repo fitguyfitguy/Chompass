@@ -44,7 +44,7 @@ import org.robolectric.annotation.Config
  * would resolve them to its lineup default, gpt-5.4-mini, a small model).
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [33], application = Application::class)
+@Config(sdk = [34], application = Application::class)
 class GoalTierOverrideTest {
     @get:Rule val freshDataStore = FreshDataStoreRule()
     private lateinit var server: MockWebServer

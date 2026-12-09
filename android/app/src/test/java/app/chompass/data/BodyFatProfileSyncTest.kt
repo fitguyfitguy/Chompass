@@ -26,7 +26,7 @@ import org.robolectric.annotation.Config
  * and an explicit `forceProfile` entry wins only while it is the newest.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [33], application = android.app.Application::class)
+@Config(sdk = [34], application = android.app.Application::class)
 class BodyFatProfileSyncTest {
     @get:Rule val freshDataStore = FreshDataStoreRule()
     private lateinit var prefs: PreferencesStore

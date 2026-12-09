@@ -29,7 +29,7 @@ import java.util.UUID
  * JsonBucketStore month files — key-presence driven, idempotent, crash-safe.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [33], application = Application::class)
+@Config(sdk = [34], application = Application::class)
 class BucketFileMigrationTest {
     @get:Rule val freshDataStore = FreshDataStoreRule()
     private fun sip(id: String, ts: String, ml: Int = 250) =
