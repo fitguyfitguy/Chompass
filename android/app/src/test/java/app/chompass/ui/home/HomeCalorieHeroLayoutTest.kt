@@ -26,6 +26,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.chompass.models.HomeCalorieDisplayMode
 import app.chompass.models.HomeCalorieHeroLayout
 import app.chompass.ui.navigation.LocalLaunchFillEpoch
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -114,25 +115,15 @@ class HomeCalorieHeroLayoutTest {
 
     /** [top] hangs off [above]'s bottom edge and shares its centre. */
     private fun assertStackedAndCentred(above: Rect, top: Rect, label: String) {
-        assert(top.top >= above.bottom - 1f) {
-            "$label does not sit under the caption above it: ${top.top} vs ${above.bottom}"
-        }
-        assert(top.top - above.bottom <= dp(8f)) {
-            "$label drifted ${((top.top - above.bottom) / density().density).roundToInt()}dp below"
-        }
-        assert(abs(top.center.x - above.center.x) <= 2f) {
-            "$label is not centred: center=${top.center.x} vs ${above.center.x}"
-        }
+        assertTrue("$label does not sit under the caption above it: ${top.top} vs ${above.bottom}", top.top >= above.bottom - 1f)
+        assertTrue("$label drifted ${((top.top - above.bottom) / density().density).roundToInt()}dp below", top.top - above.bottom <= dp(8f))
+        assertTrue("$label is not centred: center=${top.center.x} vs ${above.center.x}", abs(top.center.x - above.center.x) <= 2f)
     }
 
     private fun assertInsideHero(label: String, b: Rect, hero: Rect) {
-        assert(b.width > 0f && b.height > 0f) { "$label collapsed: $b" }
-        assert(b.left >= hero.left - 1f && b.right <= hero.right + 1f) {
-            "$label escapes the hero horizontally: $b vs $hero"
-        }
-        assert(b.top >= hero.top - 1f && b.bottom <= hero.bottom + 1f) {
-            "$label escapes the hero vertically: $b vs $hero"
-        }
+        assertTrue("$label collapsed: $b", b.width > 0f && b.height > 0f)
+        assertTrue("$label escapes the hero horizontally: $b vs $hero", b.left >= hero.left - 1f && b.right <= hero.right + 1f)
+        assertTrue("$label escapes the hero vertically: $b vs $hero", b.top >= hero.top - 1f && b.bottom <= hero.bottom + 1f)
     }
 
     @Test
@@ -146,18 +137,12 @@ class HomeCalorieHeroLayoutTest {
         val chip = chipBounds()
 
         assertStackedAndCentred(number, goal, "goal caption")
-        assert(remaining.top < number.top) { "remaining caption must clear the number: $remaining" }
-        assert(remaining.left > number.right) {
-            "remaining caption must sit in the right wedge: $remaining vs $number"
-        }
-        assert(abs(chip.left - (hero.left + dp(16f))) <= 1f) {
-            "chips are not in the left wedge: chip.left=${chip.left} hero.left=${hero.left}"
-        }
-        assert(chip.right < number.left) { "chip must clear the number: $chip vs $number" }
+        assertTrue("remaining caption must clear the number: $remaining", remaining.top < number.top)
+        assertTrue("remaining caption must sit in the right wedge: $remaining vs $number", remaining.left > number.right)
+        assertTrue("chips are not in the left wedge: chip.left=${chip.left} hero.left=${hero.left}", abs(chip.left - (hero.left + dp(16f))) <= 1f)
+        assertTrue("chip must clear the number: $chip vs $number", chip.right < number.left)
 
-        assert(hero.height <= dp(154f)) {
-            "default hero is ${(hero.height / density().density).roundToInt()}dp; expected 150dp"
-        }
+        assertTrue("default hero is ${(hero.height / density().density).roundToInt()}dp; expected 150dp", hero.height <= dp(154f))
     }
 
     @Test
@@ -172,9 +157,7 @@ class HomeCalorieHeroLayoutTest {
         assertStackedAndCentred(number, goal, "goal caption")
         assertStackedAndCentred(goal, burn, "burn caption")
 
-        assert(hero.height <= dp(134f)) {
-            "compact arc is ${(hero.height / density().density).roundToInt()}dp; expected 124dp"
-        }
+        assertTrue("compact arc is ${(hero.height / density().density).roundToInt()}dp; expected 124dp", hero.height <= dp(134f))
     }
 
     private fun sideGaugeAssertions() {
@@ -183,10 +166,8 @@ class HomeCalorieHeroLayoutTest {
         val goal = goalBounds()
         // The side-gauge column is left-aligned: the goal hangs under the number
         // on the same start edge rather than sharing its centre.
-        assert(goal.top >= number.bottom - 1f) { "goal must sit under the number: $goal vs $number" }
-        assert(abs(goal.left - number.left) <= 1f) {
-            "goal must start on the number's edge: goal.left=${goal.left} number.left=${number.left}"
-        }
+        assertTrue("goal must sit under the number: $goal vs $number", goal.top >= number.bottom - 1f)
+        assertTrue("goal must start on the number's edge: goal.left=${goal.left} number.left=${number.left}", abs(goal.left - number.left) <= 1f)
         assertInsideHero("number", number, hero)
         assertInsideHero("goal", goal, hero)
         assertInsideHero("remaining", remainingBounds(), hero)
@@ -218,9 +199,7 @@ class HomeCalorieHeroLayoutTest {
             "burn" to burnBounds(),
         ).forEach { (label, b) -> assertInsideHero(label, b, hero) }
 
-        assert(hero.height <= dp(180f)) {
-            "horizontal variant is ${(hero.height / density().density).roundToInt()}dp; expected ~128dp"
-        }
+        assertTrue("horizontal variant is ${(hero.height / density().density).roundToInt()}dp; expected ~128dp", hero.height <= dp(180f))
     }
 
     @Test
@@ -270,9 +249,7 @@ class HomeCalorieHeroLayoutTest {
         barProgress()
         composeRule.mainClock.advanceTimeBy(16)
         val mid = barProgress()
-        assert(mid < 0.5f && mid > 0.18f) {
-            "day switch snapped or reset: progress=$mid"
-        }
+        assertTrue("day switch snapped or reset: progress=$mid", mid < 0.5f && mid > 0.18f)
 
         composeRule.mainClock.autoAdvance = true
         composeRule.mainClock.advanceTimeBy(2500)
@@ -316,8 +293,6 @@ class HomeCalorieHeroLayoutTest {
     }
 
     private fun assertClose(actual: Float, expected: Float, tolerance: Float) {
-        assert(abs(actual - expected) <= tolerance) {
-            "progress $actual not within $tolerance of $expected"
-        }
+        assertTrue("progress $actual not within $tolerance of $expected", abs(actual - expected) <= tolerance)
     }
 }

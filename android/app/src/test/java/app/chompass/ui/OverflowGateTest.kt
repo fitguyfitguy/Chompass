@@ -31,6 +31,7 @@ import app.chompass.ui.home.SheetStickyPrimaryBar
 import app.chompass.ui.home.SheetToolbarPill
 import app.chompass.ui.home.ProgressiveMealFooterRow
 import androidx.compose.ui.Modifier
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -74,17 +75,13 @@ class OverflowGateTest {
     private fun SemanticsNodeInteraction.assertVisibleMaxLines(label: String, maxLines: Int) {
         val node = fetchSemanticsNode()
         val bounds = node.boundsInRoot
-        assert(bounds.width > 0f && bounds.height > 0f) {
-            "$label collapsed to ${bounds.width.toInt()}x${bounds.height.toInt()} (invisible)"
-        }
+        assertTrue("$label collapsed to ${bounds.width.toInt()}x${bounds.height.toInt()} (invisible)", bounds.width > 0f && bounds.height > 0f)
         val layouts = mutableListOf<TextLayoutResult>()
         node.config.getOrNull(SemanticsActions.GetTextLayoutResult)
             ?.action
             ?.invoke(layouts)
         val lineCount = layouts.firstOrNull()?.lineCount
-        assert(lineCount in 1..maxLines) {
-            "$label rendered on $lineCount lines (bounds=$bounds); chrome text must stay within $maxLines lines"
-        }
+        assertTrue("$label rendered on $lineCount lines (bounds=$bounds); chrome text must stay within $maxLines lines", lineCount in 1..maxLines)
     }
 
     private fun SemanticsNodeInteraction.assertVisibleSingleLine(label: String) =

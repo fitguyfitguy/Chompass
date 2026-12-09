@@ -2,6 +2,7 @@ package app.chompass.models
 
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class CaffeineEntryTest {
@@ -24,7 +25,7 @@ class CaffeineEntryTest {
         // Bucket/wire JSON uses storage keys (lowercase), never enum names.
         val entry = CaffeineEntry(kind = "tea", mg = 28.0)
         val text = json.encodeToString(CaffeineEntry.serializer(), entry)
-        assert(text.contains("\"kind\":\"tea\"")) { text }
+        assertTrue(text, text.contains("\"kind\":\"tea\""))
         // Default kind is omitted by encodeDefaults=false and decodes back
         // to the same builtin id.
         val decodedDefault = json.decodeFromString<CaffeineEntry>("""{"mg":95.0}""")
