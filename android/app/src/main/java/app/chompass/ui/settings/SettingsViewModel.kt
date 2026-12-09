@@ -392,6 +392,7 @@ internal fun commitSettingsHydrate(
         profiles = current.profiles.ifEmpty { incoming.profiles },
         activeProfile = current.activeProfile ?: incoming.activeProfile,
         fallbackProfileId = current.fallbackProfileId ?: incoming.fallbackProfileId,
+        profile = current.profile ?: incoming.profile,
         apiKeyMasked = current.apiKeyMasked.ifEmpty { incoming.apiKeyMasked },
         homeDisplay = storePaintedHomeDisplay ?: incoming.homeDisplay,
     )
@@ -471,6 +472,19 @@ class SettingsViewModel(val container: AppContainer) : ViewModel() {
         }
 
         viewModelScope.launch {
+            // The body profile slice follows the store for the same reason as the
+            // AI profile slice: the slow hydrate can fail or land late, and a null
+            // read used to leave Settings → Calories & macros empty for the life of
+            // the VM (Codeberg #203). A profile write from another surface lands
+            // here within a frame.
+            container.profileRepository.profile.collect { profile ->
+                _ui.update {
+                    it.copy(profile = profile, goalsNeedRecalc = needsRecalc(profile))
+                }
+            }
+        }
+
+        viewModelScope.launch {
             // The accent and appearance slices follow the store instead of the one-shot
             // hydrate: a row must never render the default accent next to a themed UI,
             // and writes via the debug pins or another surface land here within a frame.
@@ -546,7 +560,7 @@ class SettingsViewModel(val container: AppContainer) : ViewModel() {
                 lastRecalcSignature = snap.lastRecalcGoalSignature ?: profile?.goalInputSignature
                 _ui.update {
                     it.copy(
-                        profile = profile,
+                        profile = profile ?: it.profile,
                         weightUnit = snap.weightUnit,
                         optionalNutrientGoals = snap.optionalNutrientGoals,
                         goalsNeedRecalc = needsRecalc(profile),
@@ -563,7 +577,9 @@ class SettingsViewModel(val container: AppContainer) : ViewModel() {
                 val hc = PerfLog.measure("settingsInit", "healthConnect", block = {
                     runCatching { reconcileHealthConnectState() }.getOrDefault(false)
                 })
-                val profile = PerfLog.measure("settingsInit", "profile", block = { container.profileRepository.current() })
+                val profile = PerfLog.measure("settingsInit", "profile", block = {
+                    runCatching { container.profileRepository.current() }.getOrNull()
+                })
                 val energyGoals = snap.healthEnergyGoalsEnabled && hc
                 var backgroundSync = snap.healthBackgroundSyncEnabled && hc
                 if (backgroundSync &&
