@@ -224,73 +224,12 @@ class HomeCalorieHeroLayoutTest {
     }
 
     @Test
-    fun compactHorizontal_daySwitchSpringsTheFill() {
-        val current = mutableStateOf(400)
-        composeRule.setContent {
-            CompositionLocalProvider(LocalLaunchFillEpoch provides 1) {
-                MaterialTheme {
-                    CalorieHero(
-                        current = current.value,
-                        baseGoal = 2000,
-                        displayTarget = 2000,
-                        activeCalories = 0,
-                        displayMode = HomeCalorieDisplayMode.STATIC,
-                        freezeProgress = false,
-                        layout = HomeCalorieHeroLayout.COMPACT_HORIZONTAL,
-                    )
-                }
-            }
-        }
-        composeRule.mainClock.autoAdvance = true
-        composeRule.mainClock.advanceTimeBy(2500)
-        composeRule.waitForIdle()
-        assertClose(barProgress(), 0.2f, 0.02f)
-
-        composeRule.mainClock.autoAdvance = false
-        current.value = 1600
-        // Semantics fetch registers the recomposer. The frozen test snaps to
-        // 0.8 on this same pump; here the first 16ms must still be the old fill.
-        barProgress()
-        composeRule.mainClock.advanceTimeBy(16)
-        val mid = barProgress()
-        assert(mid < 0.5f && mid > 0.18f) {
-            "day switch snapped or reset: progress=$mid"
-        }
-
-        composeRule.mainClock.autoAdvance = true
-        composeRule.mainClock.advanceTimeBy(2500)
-        composeRule.waitForIdle()
-        assertClose(barProgress(), 0.8f, 0.02f)
-        composeRule.onNodeWithContentDescription("Eaten 1,600 kcal").assertExists()
-    }
+    fun compactHorizontal_daySwitchSpringsTheFill() =
+        assertDaySwitchSprings(HomeCalorieHeroLayout.COMPACT_HORIZONTAL)
 
     @Test
-    fun compactHorizontal_frozenFillSnaps() {
-        val current = mutableStateOf(400)
-        composeRule.mainClock.autoAdvance = false
-        composeRule.setContent {
-            CompositionLocalProvider(LocalLaunchFillEpoch provides 1) {
-                MaterialTheme {
-                    CalorieHero(
-                        current = current.value,
-                        baseGoal = 2000,
-                        displayTarget = 2000,
-                        activeCalories = 0,
-                        displayMode = HomeCalorieDisplayMode.STATIC,
-                        freezeProgress = true,
-                        layout = HomeCalorieHeroLayout.COMPACT_HORIZONTAL,
-                    )
-                }
-            }
-        }
-        composeRule.mainClock.advanceTimeByFrame()
-        assertClose(barProgress(), 0.2f, 0.001f)
-
-        current.value = 1600
-        barProgress()
-        composeRule.mainClock.advanceTimeByFrame()
-        assertClose(barProgress(), 0.8f, 0.001f)
-    }
+    fun compactHorizontal_frozenFillSnaps() =
+        assertFrozenFillSnaps(HomeCalorieHeroLayout.COMPACT_HORIZONTAL)
 
     @Test
     fun defaultArc_daySwitchSpringsTheFill() = assertDaySwitchSprings(null)

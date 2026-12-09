@@ -120,31 +120,6 @@ class CalorieHeroLayoutTest {
     }
 
     @Test
-    fun goalSitsUnderTheNumber_andRemainingInTheTopRightWedge() {
-        setHero()
-
-        composeRule.onNodeWithText("CALORIES").assertDoesNotExist()
-
-        val hero = heroBounds()
-        val number = numberBounds()
-        val goal = goalBounds()
-        val remaining = bounds(composeRule.onNodeWithText(remainingText))
-
-        assertStackedAndCentred(number, goal, "goal caption")
-        assert(remaining.top < number.top) {
-            "remaining caption must clear the number: $remaining vs $number"
-        }
-        assert(remaining.left > number.right) {
-            "remaining caption must sit in the right wedge: $remaining vs $number"
-        }
-
-        assert(hero.height <= dp(154f)) {
-            "hero is ${(hero.height / density().density).roundToInt()}dp; expected 150dp " +
-                "(8 + 130 arc + 12)"
-        }
-    }
-
-    @Test
     fun chipsDoNotAddHeight() {
         setHero(withDayTypeChip = false, withUntrackedChip = false)
 

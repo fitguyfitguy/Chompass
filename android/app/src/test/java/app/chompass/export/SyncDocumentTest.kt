@@ -61,6 +61,8 @@ class SyncDocumentTest {
         // Sync 1.4 (#122): refs parse into the model; ref-less rows stay empty.
         assertEquals(listOf("photos/0123456789abcdef.jpg"), salad.photoFilenames)
         assertTrue(coffee.photoFilenames.isEmpty())
+        // #122: the additive UTC instant is authoritative for entry time.
+        assertEquals(Instant.parse("2026-07-24T12:30:00Z"), salad.timestamp)
     }
 
     @Test
