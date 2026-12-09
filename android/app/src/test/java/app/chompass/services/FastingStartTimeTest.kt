@@ -68,4 +68,18 @@ class FastingStartTimeTest {
         assertEquals("2026-08-24", zoned.toLocalDate().toString())
         assertEquals(now, next)
     }
+
+    @Test
+    fun nextStart_staysAtTheWallClockTimeAcrossDstFallBack() = runBlocking {
+        // Berlin leaves DST on 2026-10-25 (25-hour day).
+        val next = nextFastingStartMillis(20, 0, at("2026-10-24T21:00:00+02:00"))
+        assertEquals(at("2026-10-25T20:00:00+01:00"), next)
+    }
+
+    @Test
+    fun nextStart_staysAtTheWallClockTimeAcrossDstSpringForward() = runBlocking {
+        // Berlin enters DST on 2026-03-29 (23-hour day).
+        val next = nextFastingStartMillis(20, 0, at("2026-03-28T21:00:00+01:00"))
+        assertEquals(at("2026-03-29T20:00:00+02:00"), next)
+    }
 }

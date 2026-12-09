@@ -121,7 +121,7 @@ internal object SampleDataGenerators {
         for (daysAgo in (totalDays - 1) downTo 0) {
             if (daysAgo > 1 && rng.nextInt(10) < 2) continue
             val day = today.minusDays(daysAgo.toLong())
-            val progress = (totalDays - 1 - daysAgo).toDouble() / (totalDays - 1)
+            val progress = (totalDays - 1 - daysAgo).toDouble() / (totalDays - 1).coerceAtLeast(1)
             val baseline = startKg - (startKg - endKg) * progress
             val noise = rng.nextDouble(-0.5, 0.5)
             val ts = day.atTime(8, rng.nextInt(0, 30)).atZone(zone).toInstant()
@@ -142,7 +142,7 @@ internal object SampleDataGenerators {
         for (daysAgo in (totalDays - 1) downTo 0) {
             if (daysAgo > 1 && rng.nextInt(10) < 3) continue
             val day = today.minusDays(daysAgo.toLong())
-            val progress = (totalDays - 1 - daysAgo).toDouble() / (totalDays - 1)
+            val progress = (totalDays - 1 - daysAgo).toDouble() / (totalDays - 1).coerceAtLeast(1)
             val baseline = startKg - (startKg - endKg) * progress
             val noise = rng.nextDouble(-0.6, 0.6)
             val ts = day.atTime(8, rng.nextInt(0, 30)).atZone(zone).toInstant()
@@ -164,7 +164,7 @@ internal object SampleDataGenerators {
         for (daysAgo in (totalDays - 1) downTo 0) {
             if (daysAgo > 1 && rng.nextInt(10) < 4) continue
             val day = today.minusDays(daysAgo.toLong())
-            val progress = (totalDays - 1 - daysAgo).toDouble() / (totalDays - 1)
+            val progress = (totalDays - 1 - daysAgo).toDouble() / (totalDays - 1).coerceAtLeast(1)
             val baseline = startFraction - (startFraction - endFraction) * progress
             val noise = rng.nextDouble(-0.003, 0.003)
             val ts = day.atTime(8, rng.nextInt(0, 30)).atZone(zone).toInstant()
@@ -222,7 +222,7 @@ internal object SampleDataGenerators {
         val out = mutableListOf<BodyMeasurement>()
         for (daysAgo in (totalDays - 1) downTo 0 step 7) {
             val day = today.minusDays(daysAgo.toLong())
-            val progress = (totalDays - 1 - daysAgo).toDouble() / (totalDays - 1)
+            val progress = (totalDays - 1 - daysAgo).toDouble() / (totalDays - 1).coerceAtLeast(1)
             fun trend(start: Double, end: Double) = start - (start - end) * progress
             val ts = day.atTime(7, rng.nextInt(0, 60)).atZone(zone).toInstant()
             out.add(
@@ -905,7 +905,7 @@ internal object SampleDataGenerators {
         val out = mutableListOf<BodyMeasurement>()
         for (daysAgo in (totalDays - 1) downTo 0 step 7) {
             val day = today.minusDays(daysAgo.toLong())
-            val progress = (totalDays - 1 - daysAgo).toDouble() / (totalDays - 1)
+            val progress = (totalDays - 1 - daysAgo).toDouble() / (totalDays - 1).coerceAtLeast(1)
             val ts = day.atTime(7, rng.nextInt(0, 60)).atZone(zone).toInstant()
             var row = BodyMeasurement(date = ts)
             BodyMeasurement.Site.entries.forEach { site ->
