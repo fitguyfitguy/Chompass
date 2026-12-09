@@ -18,10 +18,12 @@ first and falls back to other languages.
 Usage (from repo root):
   uv run --with openpyxl python scripts/build_swiss_food_index.py
 
-The Food You mirror carries no vitamin A (the `vitamin_a` column is empty on
-every row), so the builder merges the official `Vitamin A activity, RAE (µg)`
-column from the published XLSX (v7.1, naehrwertdaten.ch downloads) by food
-name, per language. The mirror stays the base for every other nutrient.
+The Food You mirror carries no vitamin A, omega-3 or vitamin K (those columns
+are empty on every row), so the builder merges the official `Vitamin A
+activity, RAE (µg)` column and the omega-3 fatty acids (alpha-linolenic acid,
+EPA and DHA, g) from the published XLSX (v7.1, naehrwertdaten.ch downloads) by
+food name, per language. The official database publishes no vitamin K column,
+so `vitamin_k` stays empty. The mirror stays the base for every other nutrient.
 
 Raw downloads land under build/swiss-sfdc/ (gitignored). Source: Federal
 authorities of the Swiss Confederation, https://naehrwertdaten.ch — see the
@@ -35,6 +37,7 @@ import argparse
 import csv
 import io
 import sqlite3
+import unicodedata
 from pathlib import Path
 from urllib.request import urlretrieve
 
@@ -53,9 +56,14 @@ CACHE_DIR = REPO / "build" / "swiss-sfdc"
 DATASET_VERSION = "swiss-sfdc-2026-12"
 SOURCE_LABEL = "Swiss Food Composition Database (naehrwertdaten.ch)"
 VITAMIN_A_SOURCE = "naehrwertdaten.ch XLSX v7.1 (2026-07), Vitamin A activity RAE"
+OMEGA3_SOURCE = (
+    "naehrwertdaten.ch XLSX v7.1 (2026-07), omega-3 = ALA + EPA + DHA (g); "
+    "DPA not published"
+)
 
 # Official XLSX downloads (one per language). The Food You mirror drops the
-# vitamin A column, so the official file supplies it, matched by food name.
+# vitamin A and omega-3 columns, so the official file supplies them, matched by
+# food name.
 OFFICIAL_FILES = {
     "en": "https://naehrwertdaten.ch/wp-content/uploads/2026/07/Swiss_food_composition_database.xlsx",
     "de": "https://naehrwertdaten.ch/wp-content/uploads/2026/07/Schweizer_Nahrwertdatenbank.xlsx",
@@ -107,6 +115,8 @@ NUTRIENT_MAP = {
 }
 
 NUTRIENT_COLUMNS = list(NUTRIENT_MAP.keys())
+# Columns the mirror leaves empty and the official XLSX supplies by food name.
+OFFICIAL_COLUMNS = ("vitamin_a", "omega3")
 LANGS = ["en", "de", "fr", "it"]
 
 
@@ -148,12 +158,36 @@ def _norm_name(value: str) -> str:
     return " ".join(value.replace("\u00a0", " ").split()).casefold()
 
 
-def load_official_vitamin_a(lang: str, cache_dir: Path) -> dict[str, float]:
-    """Normalized food name -> vitamin A activity RAE (µg/100 g).
+def _fold_header(value: str) -> str:
+    """Lowercase and strip accents so localized headers match one keyword."""
+    decomposed = unicodedata.normalize("NFKD", value)
+    return "".join(ch for ch in decomposed if not unicodedata.combining(ch)).casefold()
 
-    The mirror CSVs leave `vitamin_a` empty on every row, so the value comes
-    from the official XLSX download for that language. Names match the mirror
-    files because both descend from the same federal dataset.
+
+def _header_index(header: tuple, *keywords: str) -> int | None:
+    for i, cell in enumerate(header):
+        if isinstance(cell, str) and all(k in _fold_header(cell) for k in keywords):
+            return i
+    return None
+
+
+def _as_float(value: object) -> float | None:
+    if value is None or value == "":
+        return None
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def load_official_nutrients(lang: str, cache_dir: Path) -> dict[str, dict[str, float]]:
+    """Normalized food name -> official nutrient values (per 100 g).
+
+    The mirror CSVs leave `vitamin_a`, `omega3` and `vitamin_k_micro` empty on
+    every row. The official XLSX supplies vitamin A activity RAE (µg) and the
+    omega-3 fatty acids ALA, EPA and DHA (g); it publishes no vitamin K column.
+    Names match the mirror files because both descend from the same federal
+    dataset.
     """
     try:
         import openpyxl
@@ -173,34 +207,42 @@ def load_official_vitamin_a(lang: str, cache_dir: Path) -> dict[str, float]:
     try:
         ws = wb[wb.sheetnames[0]]
         header = next(ws.iter_rows(min_row=3, max_row=3, values_only=True))
-        try:
-            va_idx = next(
-                i
-                for i, cell in enumerate(header)
-                if isinstance(cell, str) and "RAE" in cell and "itamin" in cell
+        va_idx = _header_index(header, "rae", "itamin")
+        ala_idx = _header_index(header, "linolen")
+        epa_idx = _header_index(header, "eicosapenta", "epa")
+        dha_idx = _header_index(header, "docosa", "dha")
+        missing = [
+            label
+            for label, idx in (
+                ("vitamin A RAE", va_idx),
+                ("alpha-linolenic acid", ala_idx),
+                ("EPA", epa_idx),
+                ("DHA", dha_idx),
             )
-        except StopIteration as exc:
+            if idx is None
+        ]
+        if missing:
             raise SystemExit(
-                f"official {lang} XLSX: no vitamin A RAE header on row 3"
-            ) from exc
-        out: dict[str, float] = {}
-        skipped = 0
+                f"official {lang} XLSX: missing header(s) on row 3: {', '.join(missing)}"
+            )
+        out: dict[str, dict[str, float]] = {}
         for row in ws.iter_rows(min_row=4, values_only=True):
             if not row or row[3] in (None, ""):
                 continue
-            raw = row[va_idx]
-            if raw in (None, ""):
-                skipped += 1
-                continue
-            try:
-                value = float(raw)
-            except (TypeError, ValueError):
-                skipped += 1
-                continue
-            out.setdefault(_norm_name(str(row[3])), value)
+            values = out.setdefault(_norm_name(str(row[3])), {})
+            vitamin_a = _as_float(row[va_idx])
+            if vitamin_a is not None:
+                values.setdefault("vitamin_a", vitamin_a)
+            # Total omega-3 is only filled when every published component is
+            # numeric; a partial sum would understate the total.
+            omega3 = [_as_float(row[i]) for i in (ala_idx, epa_idx, dha_idx)]
+            if all(v is not None for v in omega3):
+                values.setdefault("omega3", sum(v for v in omega3 if v is not None))
     finally:
         wb.close()
-    print(f"  official {lang}: {len(out)} vitamin A rows ({skipped} blank)")
+    va_rows = sum(1 for v in out.values() if "vitamin_a" in v)
+    o3_rows = sum(1 for v in out.values() if "omega3" in v)
+    print(f"  official {lang}: {va_rows} vitamin A rows, {o3_rows} omega-3 rows")
     return out
 
 
@@ -211,7 +253,7 @@ def build(db_path: Path, cache_dir: Path) -> int:
 
     lang_paths = fetch_csvs(cache_dir, [])
     lang_rows = {lang: load_lang_rows(path) for lang, path in lang_paths}
-    official_va = {lang: load_official_vitamin_a(lang, cache_dir) for lang in LANGS}
+    official = {lang: load_official_nutrients(lang, cache_dir) for lang in LANGS}
     counts = {lang: len(rows) for lang, rows in lang_rows.items()}
     if len(set(counts.values())) != 1:
         raise SystemExit(f"CSV row counts differ across languages: {counts}")
@@ -241,19 +283,19 @@ def build(db_path: Path, cache_dir: Path) -> int:
             ],
         )
         food_id = 0
-        va_hits = {lang: 0 for lang in LANGS}
+        hits = {col: {lang: 0 for lang in LANGS} for col in OFFICIAL_COLUMNS}
         for lang in LANGS:
             for row in lang_rows[lang]:
                 cols = ["id", "lang", "name", "tokens"]
                 values: list = [food_id, lang, row["name"], tokenize(row["name"])]
-                official_row = official_va[lang].get(_norm_name(row["name"]))
+                official_row = official[lang].get(_norm_name(row["name"])) or {}
                 for col in NUTRIENT_COLUMNS:
-                    if col == "vitamin_a":
-                        # Official RAE value is already µg per 100 g.
-                        if official_row is not None:
-                            va_hits[lang] += 1
+                    if col in OFFICIAL_COLUMNS:
+                        value = official_row.get(col)
+                        if value is not None:
+                            hits[col][lang] += 1
                         cols.append(col)
-                        values.append(official_row)
+                        values.append(value)
                         continue
                     src, mult = NUTRIENT_MAP[col]
                     value = parse_float(row.get(src))
@@ -270,17 +312,19 @@ def build(db_path: Path, cache_dir: Path) -> int:
         set_meta(conn, "dataset_version", DATASET_VERSION)
         set_meta(conn, "source", SOURCE_LABEL)
         set_meta(conn, "vitamin_a_source", VITAMIN_A_SOURCE)
+        set_meta(conn, "omega3_source", OMEGA3_SOURCE)
         set_meta(conn, "langs", ",".join(LANGS))
         conn.commit()
     finally:
         conn.close()
-    print("  vitamin A merged: " + ", ".join(f"{k} {v}/{n}" for k, v in va_hits.items()))
-    for lang, hits in va_hits.items():
-        if hits < 0.9 * n:
-            raise SystemExit(
-                f"vitamin A merge too thin for {lang}: {hits}/{n} "
-                "(official names drifted from the mirror?)"
-            )
+    for col, minimum in (("vitamin_a", 0.9), ("omega3", 0.8)):
+        print(f"  {col} merged: " + ", ".join(f"{k} {v}/{n}" for k, v in hits[col].items()))
+        for lang, count in hits[col].items():
+            if count < minimum * n:
+                raise SystemExit(
+                    f"{col} merge too thin for {lang}: {count}/{n} "
+                    "(official names drifted from the mirror?)"
+                )
     return food_id
 
 
@@ -303,6 +347,7 @@ def main() -> None:
             "langs": LANGS,
             "source": SOURCE_LABEL,
             "vitamin_a_source": VITAMIN_A_SOURCE,
+            "omega3_source": OMEGA3_SOURCE,
         },
     )
     print(f"  wrote {db_path} ({db_path.stat().st_size} bytes, {count} foods)")
