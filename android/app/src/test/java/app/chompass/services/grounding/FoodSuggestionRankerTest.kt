@@ -82,7 +82,7 @@ class FoodSuggestionRankerTest {
     }
 
     @Test
-    fun recencyBreaksTiesBetweenEquallyLexicalSavedFoods() {
+    fun exactMatchBeatsMoreRecentPrefixMatch() {
         val out = FoodSuggestionRanker.rank(
             query = "apple",
             saved = buildSavedFoodIndex(
@@ -99,6 +99,27 @@ class FoodSuggestionRankerTest {
         // "Apple" is an exact match and still wins: recency separates equally
         // good matches, it never overturns a better one.
         assertEquals("Apple", out.first().name)
+    }
+
+    @Test
+    fun recencyBreaksTiesBetweenEquallyLexicalSavedFoods() {
+        val out = FoodSuggestionRanker.rank(
+            query = "apple",
+            saved = buildSavedFoodIndex(
+                entries = listOf(
+                    // Both are prefix matches (lex 5.0); only recency differs.
+                    // Alphabetical order would put "apple juice" first, so the
+                    // assertion below can only hold if recency decided it.
+                    entry("apple tart", now),
+                    entry("apple juice", now.minusSeconds(100L * 24 * 3600)),
+                ),
+                favorites = emptyList(),
+            ),
+            recipes = emptyList(),
+            database = emptyList(),
+            now = now,
+        )
+        assertEquals(listOf("apple tart", "apple juice"), out.map { it.name })
     }
 
     @Test

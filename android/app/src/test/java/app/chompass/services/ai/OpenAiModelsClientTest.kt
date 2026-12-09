@@ -2,7 +2,6 @@ package app.chompass.services.ai
 
 import android.app.Application
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -46,11 +45,6 @@ class OpenAiModelsClientTest {
     @Test
     fun modelsUrl_missingScheme_defaultsToHttps() {
         assertEquals("https://192.168.1.10:1234/v1/models", OpenAiModelsClient.modelsUrl("192.168.1.10:1234/v1"))
-    }
-
-    @Test
-    fun modelsUrl_missingScheme_getsHttp() {
-        assertTrue(OpenAiModelsClient.modelsUrl("192.168.1.10:1234/v1").startsWith("http"))
     }
 
     // #107: runtime OpenAI lineup merged over the curated list.

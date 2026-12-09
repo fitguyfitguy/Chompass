@@ -3,7 +3,6 @@ package app.chompass.services.ai
 import app.chompass.models.FoodEntry
 import app.chompass.models.FoodSource
 import app.chompass.models.UserProfile
-import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -98,20 +97,5 @@ class AnthropicPromptCachingTest {
         assertEquals(1, blocks.length())
         assertEquals("ephemeral", blocks.getJSONObject(0).getJSONObject("cache_control").getString("type"))
         assertEquals("Fully stable instructions only.", blocks.getJSONObject(0).getString("text"))
-    }
-
-    @Test
-    fun toolLoopBody_usesBlockSystemWithCacheControl() {
-        // Wire check: runAnthropicToolLoop must serialize system as a block
-        // array — reproduce its body construction and assert the shape.
-        val system = anthropicSystemBlocks(coachPrompt())
-        val body = JSONObject().apply {
-            put("model", "claude-sonnet-4")
-            put("max_tokens", 512)
-            put("system", system)
-        }
-        val sysArr = body.getJSONArray("system")
-        assertEquals(2, sysArr.length())
-        assertTrue(sysArr.getJSONObject(0).has("cache_control"))
     }
 }

@@ -137,7 +137,7 @@ class EntryConstituentSchemaGateTest {
         val liteFallback = entryJsonSchemaFor(EntryConstituentPromptKind.MACROS)
         val cloudToggleOff = entryJsonSchemaFor(EntryConstituentPromptKind.NONE)
         val lean = entryJsonSchemaFor(EntryConstituentPromptKind.LEAN)
-        assertTrue(primary.contains("Each constituent micronutrient MUST sum") || primary.contains("added_sugar"))
+        assertTrue(primary.contains("added_sugar"))
         assertTrue(entryConstituentsRuleFor(EntryConstituentPromptKind.MICROS).contains("Each constituent micronutrient MUST sum"))
         assertFalse(entryConstituentsRuleFor(EntryConstituentPromptKind.MACROS).contains("Each constituent micronutrient MUST sum"))
         assertEquals("", entryConstituentsRuleFor(EntryConstituentPromptKind.LEAN))

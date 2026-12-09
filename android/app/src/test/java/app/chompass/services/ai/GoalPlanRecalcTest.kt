@@ -228,9 +228,7 @@ class GoalPlanRecalcTest {
             rest.calories,
         )
         // Spread preserved: training stays above rest unless the floor lifted rest.
-        if (rest.calories == CalorieSafety.clampAuto(2100 - 500, profile.bmr, profile.tdee)) {
-            assertTrue(training.calories - rest.calories >= 0)
-        }
+        assertTrue(training.calories - rest.calories >= 0)
         // Re-balanced macros keep the calorie identity within fat-rounding slack.
         val kcalFromMacros = 4 * training.proteinG + 4 * training.carbsG + 9 * training.fatG
         assertTrue(kcalFromMacros in (training.calories - 9)..training.calories)

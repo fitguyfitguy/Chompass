@@ -1,7 +1,6 @@
 package app.chompass.services.grounding
 
 import app.chompass.models.NutrientSourceKind
-import app.chompass.services.ai.FoodAnalysis
 import app.chompass.services.ai.FoodAnalysisService
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -41,14 +40,6 @@ class GroundedFoodEntryServiceTest {
 
     @Test
     fun barcodeComponent_usesOpenFoodFactsDelegate() = runBlocking {
-        val offAnalysis = FoodAnalysis(
-            name = "Acme Yogurt",
-            calories = 120,
-            protein = 12.0,
-            carbs = 9.0,
-            fat = 3.0,
-            servingSizeGrams = 150.0,
-        )
         // Build a minimal service that only needs analyzeText fallback + recognition.
         val foodAnalysis = FoodAnalysisService(
             callAiDelegate = { _, _, op ->
@@ -69,22 +60,16 @@ class GroundedFoodEntryServiceTest {
         val recognition = foodAnalysis.recognizeFoodComponents("yogurt cup")
         assertEquals(1, recognition.components.size)
         assertEquals("3017620422003", recognition.components[0].barcode)
-
-        // Simulate barcode resolution the orchestrator would perform.
-        val barcode = recognition.components[0].barcode!!
-        val lookedUp = offAnalysis
-        assertEquals(barcode, "3017620422003")
-        assertEquals(120, lookedUp.calories)
-        assertEquals(NutrientSourceKind.OPEN_FOOD_FACTS, NutrientSourceKind.OPEN_FOOD_FACTS)
     }
 
     @Test
     fun ambiguousCandidates_needUserChoiceWhenScoresClose() {
-        val a = 5.0
-        val b = 4.0
-        val ambiguous = a - b < UsdaFoodIndex.AMBIGUITY_SCORE_DELTA
-        assertTrue(ambiguous)
-        assertFalse(10.0 - 5.0 < UsdaFoodIndex.AMBIGUITY_SCORE_DELTA)
+        fun candidate(score: Double) = app.chompass.models.GroundingCandidate(
+            sourceKind = NutrientSourceKind.USDA, sourceId = "x", displayName = "x", score = score,
+        )
+        assertTrue(UsdaFoodIndex.isAmbiguous(candidate(5.0), candidate(4.0)))
+        assertFalse(UsdaFoodIndex.isAmbiguous(candidate(10.0), candidate(5.0)))
+        assertFalse(UsdaFoodIndex.isAmbiguous(candidate(5.0), null))
     }
 
     @Test
