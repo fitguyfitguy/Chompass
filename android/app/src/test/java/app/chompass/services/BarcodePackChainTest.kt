@@ -94,6 +94,7 @@ class BarcodePackChainTest {
             client = OkHttpClient(),
             baseUrl = server.url("/").toString(),
             packs = packs,
+            retryDelay = {},
         )
     }
 

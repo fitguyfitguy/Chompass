@@ -6,6 +6,7 @@ import app.chompass.data.PreferencesStore
 import app.chompass.models.NutrientSourceKind
 import app.chompass.services.ai.FoodAnalysis
 import kotlinx.coroutines.runBlocking
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -29,6 +30,7 @@ import org.robolectric.annotation.Config
 class FoodDatabaseSearchTest {
     @get:Rule val freshDataStore = FreshDataStoreRule()
     private val context = RuntimeEnvironment.getApplication()
+    private val opened = mutableListOf<OfflineFoodIndex>()
 
     private fun newSearch(
         prefs: PreferencesStore = PreferencesStore(context),
@@ -38,10 +40,16 @@ class FoodDatabaseSearchTest {
     ): FoodDatabaseSearch =
         FoodDatabaseSearch(
             prefs = prefs,
-            usda = UsdaFoodIndex(context),
-            swiss = SwissFoodIndex(context),
+            usda = UsdaFoodIndex(context).also(opened::add),
+            swiss = SwissFoodIndex(context).also(opened::add),
             offSearch = offSearch,
         )
+
+    @After
+    fun closeIndexes() {
+        opened.forEach { it.close() }
+        opened.clear()
+    }
 
     /** An Open Food Facts backend that is simply not answering. */
     private class OffUnreachable : java.io.IOException("open food facts unreachable")

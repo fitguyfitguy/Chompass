@@ -97,6 +97,7 @@ class OpenFoodFactsBarcodeCacheTest {
             prefs,
             client = client,
             baseUrl = server.url("/").toString(),
+            retryDelay = {},
         )
     }
 

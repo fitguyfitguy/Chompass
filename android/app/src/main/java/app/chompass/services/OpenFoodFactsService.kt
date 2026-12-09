@@ -192,6 +192,7 @@ object OpenFoodFactsService {
         prefs: PreferencesStore,
         client: OkHttpClient = FoodAnalysisService.defaultClient,
         baseUrl: String = OFF_BASE_URL,
+        retryDelay: suspend (Long) -> Unit = { delay(it) },
     ): FoodAnalysis = withContext(Dispatchers.IO) {
         // 2D matrix codes (QR / DataMatrix) decode to GS1 / URL text, not a bare
         // EAN: normalize before the cache check so all callers (camera, photo
@@ -200,7 +201,7 @@ object OpenFoodFactsService {
         val code = BarcodeCodeNormalizer.normalize(barcode)
             ?: throw LookupException("That barcode could not be read. Try scanning it again.")
 
-        lookupByCode(code, prefs, client, baseUrl)
+        lookupByCode(code, prefs, client, baseUrl, retryDelay = retryDelay)
     }
 
     /** Barcode lookup outcome plus the best-effort OFF front photo (null when unavailable). */
@@ -226,13 +227,14 @@ object OpenFoodFactsService {
         baseUrl: String = OFF_BASE_URL,
         photoStore: BarcodePhotoStore? = null,
         packs: PackResolver? = null,
+        retryDelay: suspend (Long) -> Unit = { delay(it) },
     ): LookupResult = withContext(Dispatchers.IO) {
         // Same normalization as lookup(): the photo store is keyed by the code
         // the analysis cache uses, so a stored photo is only ever served with
         // the analysis it was downloaded alongside.
         val code = BarcodeCodeNormalizer.normalize(barcode)
             ?: throw LookupException("That barcode could not be read. Try scanning it again.")
-        val analysis = lookupByCode(code, prefs, client, baseUrl, photoStore, packs)
+        val analysis = lookupByCode(code, prefs, client, baseUrl, photoStore, packs, retryDelay)
         val stored = photoStore?.get(code)
         if (stored != null) return@withContext LookupResult(analysis, stored)
         val downloaded = productImageBytes(analysis.productMetadata?.imageUrl, client)
@@ -257,6 +259,7 @@ object OpenFoodFactsService {
         baseUrl: String = OFF_BASE_URL,
         photoStore: BarcodePhotoStore? = null,
         packs: PackResolver? = null,
+        retryDelay: suspend (Long) -> Unit = { delay(it) },
     ): FoodAnalysis = withContext(Dispatchers.IO) {
         // Schema-gated fast path: entries below BARCODE_CACHE_SCHEMA carry
         // portion bases an older mapping wrote (pre-#168: the 100 g guess)
@@ -277,9 +280,9 @@ object OpenFoodFactsService {
         var failure: Exception? = null
         try {
             result = if (current != null) {
-                lookupNetwork(code, client, baseUrl, requestTimeoutMs = OFF_REFRESH_TIMEOUT_MS, maxAttempts = 1)
+                lookupNetwork(code, client, baseUrl, requestTimeoutMs = OFF_REFRESH_TIMEOUT_MS, maxAttempts = 1, retryDelay = retryDelay)
             } else {
-                lookupNetwork(code, client, baseUrl)
+                lookupNetwork(code, client, baseUrl, retryDelay = retryDelay)
             }
         } catch (e: CancellationException) {
             throw e
@@ -370,6 +373,7 @@ object OpenFoodFactsService {
         baseUrl: String = OFF_BASE_URL,
         searchBaseUrl: String = SAL_BASE_URL,
         requestTimeoutMs: Long = OFF_REQUEST_TIMEOUT_MS,
+        retryDelay: suspend (Long) -> Unit = { delay(it) },
     ): OffSearchResult = withContext(Dispatchers.IO) {
         val q = query.trim()
         if (q.isEmpty()) return@withContext OffSearchResult(emptyList(), unreachable = false)
@@ -434,7 +438,7 @@ object OpenFoodFactsService {
                 if (hits != null && attempt >= EMPTY_RETRY_ATTEMPTS) break
                 attempt++
                 if (attempt < MAX_QUERY_ATTEMPTS && attemptsLeft > 0) {
-                    delay(QUERY_RETRY_BASE_DELAY_MS * (1 shl attempt))
+                    retryDelay(QUERY_RETRY_BASE_DELAY_MS * (1 shl attempt))
                 }
             }
             if (!hits.isNullOrEmpty()) break
@@ -751,6 +755,7 @@ object OpenFoodFactsService {
         baseUrl: String = OFF_BASE_URL,
         requestTimeoutMs: Long = OFF_REQUEST_TIMEOUT_MS,
         maxAttempts: Int = LOOKUP_MAX_ATTEMPTS,
+        retryDelay: suspend (Long) -> Unit = { delay(it) },
     ): FoodAnalysis = run {
         if (rateLimitActive()) throw LookupException(TROUBLE_MESSAGE)
         val encodedCode = URLEncoder.encode(code, "UTF-8")
@@ -785,7 +790,7 @@ object OpenFoodFactsService {
             }
             attempt++
             if (attempt < maxAttempts) {
-                delay(LOOKUP_RETRY_BASE_DELAY_MS * (1 shl attempt))
+                retryDelay(LOOKUP_RETRY_BASE_DELAY_MS * (1 shl attempt))
             }
         }
         throw LookupException(

@@ -90,6 +90,7 @@ class OpenFoodFactsSearchTest {
             client = client,
             baseUrl = base,
             searchBaseUrl = base,
+            retryDelay = {},
         ).hits
     }
 
@@ -311,7 +312,7 @@ class OpenFoodFactsSearchTest {
         server.enqueue(
             MockResponse()
                 .setResponseCode(200)
-                .setBodyDelay(3, java.util.concurrent.TimeUnit.SECONDS)
+                .setBodyDelay(1, java.util.concurrent.TimeUnit.SECONDS)
                 .setBody("""{"count":0,"products":[]}""")
         )
         runBlocking {
@@ -321,6 +322,7 @@ class OpenFoodFactsSearchTest {
                     client = client,
                     baseUrl = server.url("/").toString(),
                     searchBaseUrl = server.url("/").toString(),
+                    retryDelay = {},
                 )
             }
             delay(300)
@@ -459,6 +461,7 @@ class OpenFoodFactsSearchTest {
                 baseUrl = server.url("/").toString(),
                 searchBaseUrl = server.url("/").toString(),
                 requestTimeoutMs = 250,
+                retryDelay = {},
             )
         }
         val elapsedMs = (System.nanoTime() - startNs) / 1_000_000
@@ -478,6 +481,7 @@ class OpenFoodFactsSearchTest {
                 client = client,
                 baseUrl = server.url("/").toString(),
                 searchBaseUrl = server.url("/").toString(),
+                retryDelay = {},
             )
         }
         assertTrue(result.hits.isEmpty())
@@ -487,14 +491,17 @@ class OpenFoodFactsSearchTest {
     @Test
     fun search_emptyAnswerIsReachable_reportsUnreachableFalse() {
         // A 200 with zero hits is OFF authoritatively saying "no results" —
-        // reachable, so the sheet must not show the unreachable note.
-        server.enqueue(jsonResponse("""{"hits":[],"count":0}"""))
+        // reachable, so the sheet must not show the unreachable note. Every
+        // candidate answers empty (3 candidates x 2 attempts); an empty queue
+        // would instead stall each request on the 8 s read timeout.
+        repeat(8) { server.enqueue(jsonResponse("""{"hits":[],"count":0}""")) }
         val result = runBlocking {
             OpenFoodFactsService.search(
                 "Aldi Laugen",
                 client = client,
                 baseUrl = server.url("/").toString(),
                 searchBaseUrl = server.url("/").toString(),
+                retryDelay = {},
             )
         }
         assertTrue(result.hits.isEmpty())
@@ -515,6 +522,7 @@ class OpenFoodFactsSearchTest {
                 client = client,
                 baseUrl = server.url("/").toString(),
                 searchBaseUrl = server.url("/").toString(),
+                retryDelay = {},
             )
         }
         assertEquals("25", lastQueryParameter("page_size"))

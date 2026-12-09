@@ -63,6 +63,7 @@ class OpenFoodFacts2DLookupTest {
             prefs = prefs,
             client = client,
             baseUrl = server.url("/").toString(),
+            retryDelay = {},
         )
     }
 
@@ -96,6 +97,7 @@ class OpenFoodFacts2DLookupTest {
             prefs = prefs,
             client = client,
             baseUrl = server.url("/").toString(),
+            retryDelay = {},
         )
     }
 
