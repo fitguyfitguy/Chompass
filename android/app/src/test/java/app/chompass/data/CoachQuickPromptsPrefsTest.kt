@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -17,6 +18,7 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)
 class CoachQuickPromptsPrefsTest {
+    @get:Rule val freshDataStore = FreshDataStoreRule()
     @Test
     fun coachQuickPrompts_defaultNull_andPersists() = runBlocking {
         val prefs = PreferencesStore(RuntimeEnvironment.getApplication())

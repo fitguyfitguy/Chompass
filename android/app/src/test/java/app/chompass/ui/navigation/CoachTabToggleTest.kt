@@ -1,12 +1,14 @@
 package app.chompass.ui.navigation
 
 import android.app.Application
+import app.chompass.data.FreshDataStoreRule
 import app.chompass.data.PreferencesStore
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -20,6 +22,7 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)
 class CoachTabToggleTest {
+    @get:Rule val freshDataStore = FreshDataStoreRule()
     @Test
     fun bottomTabs_hidesCoach_byDefaultShowsAll() {
         assertEquals(4, bottomTabs(true).size)

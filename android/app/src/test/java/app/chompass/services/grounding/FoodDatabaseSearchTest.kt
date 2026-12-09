@@ -1,12 +1,14 @@
 package app.chompass.services.grounding
 
 import android.app.Application
+import app.chompass.data.FreshDataStoreRule
 import app.chompass.data.PreferencesStore
 import app.chompass.models.NutrientSourceKind
 import app.chompass.services.ai.FoodAnalysis
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -25,6 +27,7 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)
 class FoodDatabaseSearchTest {
+    @get:Rule val freshDataStore = FreshDataStoreRule()
     private val context = RuntimeEnvironment.getApplication()
 
     private fun newSearch(

@@ -9,6 +9,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.encodeToString
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -25,6 +26,7 @@ import java.time.LocalTime
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)
 class MealSchedulePersistenceTest {
+    @get:Rule val freshDataStore = FreshDataStoreRule()
     private val wrap = MealCatalog.Default.withStart(MealType.DINNER.id, 2 * 60)
 
     @Test

@@ -2,6 +2,7 @@ package app.chompass.services.ai
 
 import android.app.Application
 import androidx.datastore.preferences.core.edit
+import app.chompass.data.FreshDataStoreRule
 import app.chompass.data.PreferencesStore
 import app.chompass.models.AiProfile
 import app.chompass.models.AIProvider
@@ -18,6 +19,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -36,6 +38,7 @@ import java.util.UUID
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)
 class AiProfileOverrideTest {
+    @get:Rule val freshDataStore = FreshDataStoreRule()
     private lateinit var serverA: MockWebServer
     private lateinit var serverB: MockWebServer
     private lateinit var prefs: PreferencesStore

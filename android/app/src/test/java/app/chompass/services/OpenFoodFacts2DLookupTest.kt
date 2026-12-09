@@ -1,6 +1,7 @@
 package app.chompass.services
 
 import android.app.Application
+import app.chompass.data.FreshDataStoreRule
 import app.chompass.data.PreferencesStore
 import app.chompass.data.setBarcodeCacheImpl
 import app.chompass.services.OpenFoodFactsService.LookupException
@@ -14,6 +15,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -30,6 +32,7 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)
 class OpenFoodFacts2DLookupTest {
+    @get:Rule val freshDataStore = FreshDataStoreRule()
     private lateinit var server: MockWebServer
     private lateinit var client: OkHttpClient
     private lateinit var prefs: PreferencesStore

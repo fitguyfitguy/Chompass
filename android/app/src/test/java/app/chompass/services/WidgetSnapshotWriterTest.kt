@@ -3,6 +3,7 @@ package app.chompass.services
 import androidx.datastore.preferences.core.edit
 import app.chompass.data.CaffeineRepository
 import app.chompass.data.FoodRepository
+import app.chompass.data.FreshDataStoreRule
 import app.chompass.data.PreferencesStore
 import app.chompass.data.ProfileRepository
 import app.chompass.data.WaterRepository
@@ -28,6 +29,7 @@ import kotlinx.coroutines.withTimeout
 import okhttp3.OkHttpClient
 import org.junit.Assert.assertEquals
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -45,6 +47,7 @@ import java.time.LocalDate
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = android.app.Application::class)
 class WidgetSnapshotWriterTest {
+    @get:Rule val freshDataStore = FreshDataStoreRule()
     private lateinit var prefs: PreferencesStore
     private lateinit var profiles: ProfileRepository
     private lateinit var writer: WidgetSnapshotWriter

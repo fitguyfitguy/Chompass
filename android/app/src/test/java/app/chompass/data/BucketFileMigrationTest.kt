@@ -14,6 +14,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.builtins.ListSerializer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -30,6 +31,7 @@ import java.util.UUID
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)
 class BucketFileMigrationTest {
+    @get:Rule val freshDataStore = FreshDataStoreRule()
     private fun sip(id: String, ts: String, ml: Int = 250) =
         WaterEntry(id = UUID.nameUUIDFromBytes(id.toByteArray()), date = Instant.parse(ts), milliliters = ml)
 

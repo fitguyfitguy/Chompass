@@ -8,6 +8,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -25,6 +26,7 @@ import java.util.UUID
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = android.app.Application::class)
 class FoodRepositoryHiddenFoodsTest {
+    @get:Rule val freshDataStore = FreshDataStoreRule()
     private fun prefs() = PreferencesStore(RuntimeEnvironment.getApplication())
 
     private fun entry(

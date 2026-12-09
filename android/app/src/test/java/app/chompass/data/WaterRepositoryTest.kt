@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -22,6 +23,7 @@ import java.util.UUID
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)
 class WaterRepositoryTest {
+    @get:Rule val freshDataStore = FreshDataStoreRule()
     private fun repo(
         prefs: PreferencesStore,
         changed: MutableList<Int> = mutableListOf(),

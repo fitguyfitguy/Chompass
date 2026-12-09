@@ -3,6 +3,7 @@ package app.chompass.services.offline
 import android.app.Application
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
+import app.chompass.data.FreshDataStoreRule
 import app.chompass.data.PreferencesStore
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -21,6 +22,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -36,6 +38,7 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)
 class OfflineIndexManagerTest {
+    @get:Rule val freshDataStore = FreshDataStoreRule()
     private lateinit var server: MockWebServer
     private lateinit var prefs: PreferencesStore
     private lateinit var appContext: Context

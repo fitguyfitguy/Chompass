@@ -1,6 +1,7 @@
 package app.chompass.models
 
 import android.app.Application
+import app.chompass.data.FreshDataStoreRule
 import app.chompass.data.PreferencesStore
 import app.chompass.services.ai.FoodAnalysis
 import kotlinx.coroutines.runBlocking
@@ -8,6 +9,7 @@ import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -24,6 +26,7 @@ import java.time.LocalDate
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)
 class PendingFoodAnalysisDraftRecoveryTest {
+    @get:Rule val freshDataStore = FreshDataStoreRule()
     private val json = Json { ignoreUnknownKeys = true }
 
     private fun analysis(name: String = "Chicken rice") = FoodAnalysis(
