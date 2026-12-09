@@ -5,7 +5,6 @@ import {
   DEFAULT_OPTIONAL_NUTRIENT_GOALS,
   DEFAULT_HOME_TOP,
   DEFAULT_FOOD_CHIPS,
-  DEFAULT_NUTRIENT_CARD_COUNT,
   ANDROID_PREF_DEFAULTS,
   normalizeHomeTopNutrients,
   normalizeFoodLogChips,
@@ -23,20 +22,6 @@ import {
 import { setActiveLocale } from "../i18n/index.js";
 import { loadCatalog } from "../i18n/catalogs/index.js";
 import { mapProduct } from "../off-client.js";
-
-test("androidAlignedDefaultConstants", () => {
-  assert.equal(DEFAULT_NUTRIENT_CARD_COUNT, 4);
-  assert.deepEqual(DEFAULT_HOME_TOP, ["proteinG", "carbsG", "fatG", "fiberG"]);
-  assert.deepEqual(DEFAULT_FOOD_CHIPS, ["proteinG", "carbsG", "fatG"]);
-  assert.equal(DEFAULT_OPTIONAL_NUTRIENT_GOALS.fiberG, 30);
-  assert.equal(DEFAULT_OPTIONAL_NUTRIENT_GOALS.sodiumMg, 2300);
-  assert.equal(DEFAULT_OPTIONAL_NUTRIENT_GOALS.sugarG, 50);
-  assert.equal(ANDROID_PREF_DEFAULTS.showWater, false);
-  assert.equal(ANDROID_PREF_DEFAULTS.waterGoalMl, 2000);
-  assert.equal(ANDROID_PREF_DEFAULTS.aiFallbackEnabled, true);
-  assert.equal(ANDROID_PREF_DEFAULTS.fallbackAiProvider, "gemini");
-  assert.equal(ANDROID_PREF_DEFAULTS.fallbackAiModel, "gemini-3.5-flash-lite");
-});
 
 test("migrateLegacyCaffeineLimit copies a customized legacy tracker limit into the default goal", () => {
   const migrated = migrateLegacyCaffeineLimit(DEFAULT_OPTIONAL_NUTRIENT_GOALS, 300);

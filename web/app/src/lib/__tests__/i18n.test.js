@@ -108,11 +108,9 @@ describe("i18n catalogs", () => {
   });
 
   it("t() interpolates variables", () => {
-    // Use a synthetic path via replace on known string after set
     setActiveLocale("en");
-    // english has no template with vars in core set; exercise API
-    const out = t("nav.home", { x: 1 });
-    assert.equal(out, "Home");
+    const out = t("diary.calorie_budget_goal", { goal: 2000, unit: "kcal" });
+    assert.equal(out, "Daily goal 2000 kcal");
   });
 
   it("tp() selects CLDR plural categories (ru few vs many)", async () => {
@@ -134,9 +132,12 @@ describe("i18n catalogs", () => {
 
   it("formatNumber uses active locale", () => {
     setActiveLocale("de");
-    const n = formatNumber(12.5, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-    assert.match(n, /12[,.]5/);
-    setActiveLocale("en");
+    try {
+      const n = formatNumber(12.5, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+      assert.equal(n, "12,5");
+    } finally {
+      setActiveLocale("en");
+    }
   });
 });
 

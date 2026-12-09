@@ -309,3 +309,8 @@ test("displayUnit_packageLabelDoesNotLeakIntoOtherUnits", () => {
   const serving = { unit: "serving", gramsPerUnit: 250 };
   assert.equal(displayUnit(serving, 2, undefined, undefined, "Packung", "Packungen"), "servings");
 });
+
+test("formatQuantity renders non-finite values as empty", () => {
+  assert.equal(formatQuantity(NaN), "");
+  assert.equal(formatQuantity(Infinity), "");
+});

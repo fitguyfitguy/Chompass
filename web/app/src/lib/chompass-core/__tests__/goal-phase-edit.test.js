@@ -13,7 +13,7 @@ import {
   phaseContains,
   phaseSpanDays,
 } from "../goal-phase-edit.js";
-import { safetyFloorKcal, clampAutoCalories, dailyTargets } from "../formulas.js";
+import { safetyFloorKcal, dailyTargets } from "../formulas.js";
 
 const PROFILE = {
   sex: "male",
@@ -139,8 +139,7 @@ test("apply on no plan creates Base + phase and assigns the clipped range", () =
 test("applyPhase rebalances macros to the stored calories", () => {
   const next = applyPhase(profile(), phase(), TODAY);
   const stored = next.goalPhases[0];
-  const clamped = clampAutoCalories(1800, profile());
-  assert.equal(stored.calories, clamped);
+  assert.equal(stored.calories, 1800);
   const planProfile = next.macroPlan.profiles.find((x) => x.id === stored.profileId);
   // Stored phase and plan profile carry the same balanced grams.
   assert.equal(stored.proteinG, planProfile.proteinG);
@@ -148,7 +147,7 @@ test("applyPhase rebalances macros to the stored calories", () => {
   assert.equal(stored.fatG, planProfile.fatG);
   // STANDARD keep-protein/fat: macros add up to the stored total (≤3 kcal slack).
   const macroKcal = 4 * stored.proteinG + 4 * stored.carbsG + 9 * stored.fatG;
-  assert.ok(macroKcal >= clamped - 3 && macroKcal <= clamped, `macro kcal ${macroKcal} vs ${clamped}`);
+  assert.ok(macroKcal >= 1800 - 3 && macroKcal <= 1800, `macro kcal ${macroKcal} vs 1800`);
 });
 
 test("apply on an existing plan updates in place and keeps manual days", () => {
@@ -324,10 +323,9 @@ test("apply on a disabled plan revives it keeping the schedule", () => {
 
 test("apply clamps phase calories to the safety floor", () => {
   const p = profile();
-  const floor = safetyFloorKcal(p);
   const next = applyPhase(p, phase({ calories: 800 }), TODAY);
   const stored = next.goalPhases[0];
-  assert.equal(stored.calories, floor);
+  assert.equal(stored.calories, 1780);
   assert.equal(stored.calories, next.macroPlan.profiles.find((x) => x.id === stored.profileId).calories);
 });
 

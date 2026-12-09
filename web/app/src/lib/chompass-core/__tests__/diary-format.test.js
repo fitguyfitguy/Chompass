@@ -7,6 +7,14 @@ import { loadParityFixture } from "../../parity-fixtures.js";
 let seq = 0;
 const idGen = () => `test-id-${seq++}`;
 
+test("Android custom-meal diary fixture imports (parity)", () => {
+  const entries = importDiary(loadParityFixture("diary-custom-meal.json"), () => "fixed-id");
+  assert.equal(entries.length, 1);
+  assert.equal(entries[0].name, "Comida plate");
+  assert.equal(entries[0].calories, 500);
+  assert.equal(entries[0].mealType, "c_ab12cd34");
+});
+
 test("imports the parity diary fixture without throwing", () => {
   const doc = loadParityFixture("diary-sample.json");
   assert.ok(DIARY_IMPORT_VERSIONS.has(doc.export.format_version));

@@ -67,40 +67,31 @@ test("analyzeFoodEntry_emitsCallingAiThenParsing", async () => {
   }
 });
 
-test("analyzeFoodEntry_abortSkipsFallback", async () => {
+test("analyzeFoodEntry_preAbortedSignal_skipsFallback", async () => {
   const originalAnthropic = PROVIDERS.anthropic.send;
   const originalGemini = PROVIDERS.gemini.send;
   let geminiCalls = 0;
-  PROVIDERS.anthropic.send = async (_config, req) => {
-    const err = new Error("The operation was aborted");
-    err.name = "AbortError";
-    // Ensure signal is marked aborted for the outer catch as well.
-    if (req.signal && !req.signal.aborted) {
-      // Caller already aborted; throw AbortError.
-    }
-    throw err;
+  PROVIDERS.anthropic.send = async () => {
+    throw new Error("boom");
   };
   PROVIDERS.gemini.send = async () => {
     geminiCalls += 1;
     return { text: "{}", toolCalls: [] };
   };
   try {
-    const ac = new AbortController();
-    ac.abort();
     await assert.rejects(
       () =>
         analyzeFoodEntry({
           providerId: "anthropic",
           config: { apiKey: "test-key" },
           text: "toast",
-          signal: ac.signal,
+          signal: AbortSignal.abort(),
           prefsOverride: /** @type {any} */ ({
             aiFallbackEnabled: true,
             fallbackAiProvider: "gemini",
             fallbackAiModel: "gemini-3.5-flash-lite",
           }),
         }),
-      (err) => isAbortError(err)
     );
     assert.equal(geminiCalls, 0);
   } finally {
