@@ -8,11 +8,16 @@ name: Coach quick prompts customize and disable
 - launchApp:
     clearState: false
 - tapOn: "Einstellungen"
+# The Coach group sits below the fold on the settings hub.
+- scrollUntilVisible:
+    element:
+      text: "Coach-Tab, benutzerdefinierte Anweisungen"
+    direction: DOWN
 - tapOn: "Coach-Tab, benutzerdefinierte Anweisungen"
 - assertVisible: "Schnellprompts"
-- assertVisible: "3 angezeigt"
+- assertVisible: "4 angezeigt"   # LOSE goal defaults
 - tapOn: "Schnellprompts"
-- assertVisible: "Wie läuft es diese Woche?"
+- assertVisible: "Wie viel werde ich in 30 Tagen wiegen?"   # LOSE default chip
 - tapOn: "Eigenen hinzufügen"
 - tapOn: "Beschriftung"
 - inputText: "Salt check"
@@ -21,10 +26,10 @@ name: Coach quick prompts customize and disable
 - tapOn: "Speichern"
 - assertVisible: "Salt check"
 - tapOn: "Speichern"
-- assertVisible: "4 angezeigt"
+- assertVisible: "5 angezeigt"
 # Coach renders the custom chip and tapping sends its prompt verbatim.
 - tapOn: "Einstellungen"
-- tapOn: "Coach"
+- tapOn: "Trainer"                      # nav_coach
 - assertVisible: "Salt check"
 - tapOn: "Salt check"
 - assertVisible: "How much salt should I eat today?"
@@ -33,10 +38,15 @@ name: Coach quick prompts customize and disable
 - launchApp:
     clearState: false
 - tapOn: "Einstellungen"
+- scrollUntilVisible:
+    element:
+      text: "Coach-Tab, benutzerdefinierte Anweisungen"
+    direction: DOWN
 - tapOn: "Coach-Tab, benutzerdefinierte Anweisungen"
-- assertVisible: "4 angezeigt"
+- assertVisible: "5 angezeigt"
 # Disable: delete every entry and save the empty list.
 - tapOn: "Schnellprompts"
+- tapOn: "Löschen"
 - tapOn: "Löschen"
 - tapOn: "Löschen"
 - tapOn: "Löschen"
@@ -45,5 +55,5 @@ name: Coach quick prompts customize and disable
 - tapOn: "Speichern"
 - assertVisible: "0 angezeigt"
 - tapOn: "Einstellungen"
-- tapOn: "Coach"
+- tapOn: "Trainer"                      # nav_coach
 - assertNotVisible: "Salt check"

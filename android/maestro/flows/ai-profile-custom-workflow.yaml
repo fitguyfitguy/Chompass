@@ -50,25 +50,22 @@ name: AI profile add and custom endpoint workflow
 - extendedWaitUntil:
     visible: "Anthropic Claude"      # a provider row that exists only in this sheet
     timeout: 15000
-# The provider list is a LazyColumn that ignores Maestro's synthesized swipe, so
-# scroll it with explicit gestures (1080x2400: 58% → 29% is a full list pan).
-- swipe:
-    start: "50%, 58%"
-    end: "50%, 29%"
-- swipe:
-    start: "50%, 58%"
-    end: "50%, 29%"
-- assertVisible: "^Andere URL.*"   # anchored: not the row subtitle behind the sheet
+# The provider list is a LazyColumn; scroll until the row is on screen rather
+# than panning a fixed distance (a fixed pan scrolls past it when it already is).
+- scrollUntilVisible:
+    element:
+      text: "^Andere URL.*"
+    direction: DOWN
 - tapOn: "^Andere URL.*"
-# Activate-on-add plus the provider write both landed on the NEW profile.
-- assertVisible: "flow-custom · Andere URL .*"
-# Custom endpoint over loopback: cleartext is allowed without the insecure toggle.
+# The base-URL sheet opens; the provider commits when the URL is saved.
 - tapOn: "Basis-URL"
 - assertVisible: "https://your-endpoint.com/v1"
 - tapOn: "https://your-endpoint.com/v1"
 - inputText: "http://127.0.0.1:9/v1"
 - tapOn: "Speichern"
 - assertVisible: "http://127.0.0.1:9/v1"
+# Activate-on-add plus the provider write both landed on the NEW profile.
+- assertVisible: "flow-custom · Andere URL .*"
 # Key for the new profile only; shown masked as first4 + "..." + last4.
 - tapOn: "API-Schlüssel"
 - tapOn: ".*falls der Endpunkt keinen benötigt.*"
