@@ -1171,11 +1171,18 @@ object SyncDocument {
     ): JsonObject {
         val existing = root[key]?.asArrayOrNull()?.mapNotNull { it.asObjectOrNull() }.orEmpty().toMutableList()
         val present = existing.mapNotNull { it["id"]?.asString() }.toHashSet()
+        // First index per id, matching the old indexOfFirst scan without the
+        // O(live x deleted) cost on large sync documents.
+        val indexById = HashMap<String, Int>(existing.size)
+        existing.forEachIndexed { idx, row ->
+            val id = row["id"]?.asString()
+            if (id != null && id !in indexById) indexById[id] = idx
+        }
         var changed = false
         for ((id, rev) in revisions) {
             if (rev.kind != kind || rev.deletedAt.isNullOrBlank()) continue
             if (id in present) {
-                val idx = existing.indexOfFirst { it["id"]?.asString() == id }
+                val idx = indexById[id] ?: -1
                 if (idx >= 0) {
                     existing[idx] = buildJsonObject {
                         existing[idx].forEach { (k, v) -> put(k, v) }
@@ -1186,6 +1193,8 @@ object SyncDocument {
                 }
                 continue
             }
+            indexById[id] = existing.size
+            present += id
             existing += buildJsonObject {
                 put("id", id)
                 put("updated_at", rev.updatedAt)

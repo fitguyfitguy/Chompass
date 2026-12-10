@@ -17,6 +17,10 @@ import {
   goalJournal,
   prefs,
   withRevisionHooksSuppressed,
+  getSyncRevisions,
+  setSyncRevisions,
+  touchSyncRevision,
+  tombstoneSyncRevision,
 } from "./db.js";
 import {
   exportSyncDocument,
@@ -45,29 +49,22 @@ function goalJournalIdToDate(id) {
   return Number.isFinite(days) ? epochDayToIso(days) : null;
 }
 
-/** @returns {Promise<Record<string, { updatedAt: string, deletedAt?: string|null, kind?: string }>>} */
+/** Revisions come from the db.js in-memory cache (includes unflushed touches). */
 async function loadRevisions() {
-  const p = await prefs.load();
-  return p.syncRevisions ?? {};
+  return getSyncRevisions();
 }
 
 /** @param {Record<string, { updatedAt: string, deletedAt?: string|null, kind?: string }>} revisions */
 async function saveRevisions(revisions) {
-  await prefs.save({ syncRevisions: revisions });
+  await setSyncRevisions(revisions);
 }
 
 export async function touchRevision(id, kind = "food") {
-  const revisions = await loadRevisions();
-  const now = new Date().toISOString();
-  revisions[id] = { updatedAt: now, deletedAt: null, kind };
-  await saveRevisions(revisions);
+  await touchSyncRevision(id, kind);
 }
 
 export async function tombstoneRevision(id, kind = "food") {
-  const revisions = await loadRevisions();
-  const now = new Date().toISOString();
-  revisions[id] = { updatedAt: now, deletedAt: now, kind };
-  await saveRevisions(revisions);
+  await tombstoneSyncRevision(id, kind);
 }
 
 export async function buildLocalSyncDocument() {

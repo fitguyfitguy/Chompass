@@ -124,12 +124,91 @@ export async function withRevisionHooksSuppressed(fn) {
  * @param {string} id
  * @param {string} kind
  */
+/**
+ * Sync revisions live in one in-memory map, persisted to prefs in a single
+ * debounced write. The old path loaded prefs, cloned the whole revisions
+ * map, and saved it back on every record write, so a bulk import cost
+ * O(records^2) in cloning (2000 puts took ~8 s at 2000 revisions).
+ * @type {Record<string, { updatedAt: string, deletedAt?: string|null, kind?: string }> | null}
+ */
+let syncRevisionsCache = null;
+/** @type {Promise<Record<string, { updatedAt: string, deletedAt?: string|null, kind?: string }>> | null} */
+let syncRevisionsLoadPromise = null;
+let syncRevisionsDirty = false;
+/** @type {ReturnType<typeof setTimeout> | null} */
+let syncRevisionsTimer = null;
+
+async function ensureSyncRevisionsCache() {
+  if (syncRevisionsCache) return syncRevisionsCache;
+  if (!syncRevisionsLoadPromise) {
+    syncRevisionsLoadPromise = (async () => {
+      const p = await prefs.load();
+      syncRevisionsCache = p.syncRevisions ?? {};
+      return syncRevisionsCache;
+    })();
+  }
+  return syncRevisionsLoadPromise;
+}
+
+/** Current sync revisions, including touches not yet flushed to prefs. */
+export async function getSyncRevisions() {
+  return ensureSyncRevisionsCache();
+}
+
+/** Replace the whole revision map (sync apply) and persist it now. */
+export async function setSyncRevisions(revisions) {
+  if (syncRevisionsTimer) {
+    clearTimeout(syncRevisionsTimer);
+    syncRevisionsTimer = null;
+  }
+  syncRevisionsCache = revisions;
+  syncRevisionsLoadPromise = Promise.resolve(revisions);
+  syncRevisionsDirty = true;
+  await flushSyncRevisions();
+}
+
+/** Persist pending revision touches. No-op when nothing changed. */
+export async function flushSyncRevisions() {
+  if (!syncRevisionsCache || !syncRevisionsDirty) return;
+  syncRevisionsDirty = false;
+  await prefs.save({ syncRevisions: syncRevisionsCache });
+}
+
+// Flush pending touches when the tab hides, so a quick close cannot lose them.
+if (typeof document !== "undefined") {
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") flushSyncRevisions().catch(() => {});
+  });
+}
+
+function scheduleSyncRevisionsFlush() {
+  if (syncRevisionsTimer) clearTimeout(syncRevisionsTimer);
+  syncRevisionsTimer = setTimeout(() => {
+    syncRevisionsTimer = null;
+    flushSyncRevisions().catch(() => {});
+  }, 250);
+}
+
+/**
+ * @param {string} id
+ * @param {string} kind
+ * @param {boolean} deleted
+ */
+async function recordRevision(id, kind, deleted) {
+  const revisions = await ensureSyncRevisionsCache();
+  const now = new Date().toISOString();
+  revisions[id] = { updatedAt: now, deletedAt: deleted ? now : null, kind };
+  syncRevisionsDirty = true;
+  scheduleSyncRevisionsFlush();
+}
+
+/**
+ * @param {string} id
+ * @param {string} kind
+ */
 async function touchRevision(id, kind) {
   if (revisionHooksSuppressed > 0 || !id) return;
-  const p = await prefs.load();
-  const revisions = { ...(p.syncRevisions ?? {}) };
-  revisions[id] = { updatedAt: new Date().toISOString(), deletedAt: null, kind };
-  await prefs.save({ syncRevisions: revisions });
+  await recordRevision(id, kind, false);
 }
 
 /**
@@ -138,11 +217,19 @@ async function touchRevision(id, kind) {
  */
 async function tombstoneRevision(id, kind) {
   if (revisionHooksSuppressed > 0 || !id) return;
-  const p = await prefs.load();
-  const revisions = { ...(p.syncRevisions ?? {}) };
-  const now = new Date().toISOString();
-  revisions[id] = { updatedAt: now, deletedAt: now, kind };
-  await prefs.save({ syncRevisions: revisions });
+  await recordRevision(id, kind, true);
+}
+
+/** Touch a revision outside the collection hooks (sync.js entry points). */
+export async function touchSyncRevision(id, kind = "food") {
+  if (!id) return;
+  await recordRevision(id, kind, false);
+}
+
+/** Tombstone a revision outside the collection hooks (sync.js entry points). */
+export async function tombstoneSyncRevision(id, kind = "food") {
+  if (!id) return;
+  await recordRevision(id, kind, true);
 }
 
 export const foodEntries = {
@@ -682,6 +769,13 @@ export const keys = {
 };
 
 export async function clearAllUserData() {
+  if (syncRevisionsTimer) {
+    clearTimeout(syncRevisionsTimer);
+    syncRevisionsTimer = null;
+  }
+  syncRevisionsCache = {};
+  syncRevisionsLoadPromise = Promise.resolve(syncRevisionsCache);
+  syncRevisionsDirty = false;
   await Promise.all([
     foodEntries.clear(),
     untrackedDays.clear(),
