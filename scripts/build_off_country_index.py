@@ -123,6 +123,7 @@ def build_from_parquet(
 ) -> int:
     import pyarrow.parquet as pq
 
+    import pyarrow as pa
     pf = pq.ParquetFile(parquet_path)
     schema = pf.schema_arrow
     names = set(schema.names)
@@ -163,9 +164,27 @@ def build_from_parquet(
         create_barcode_pack(conn)
         for batch in pf.iter_batches(batch_size=65536, columns=COLUMNS):
             codes = batch.column("code").to_pylist()
+            brands = batch.column("brands").to_pylist()
+            countries = batch.column("countries_tags").to_pylist()
+            servings = batch.column("serving_quantity").to_pylist()
+            # Filter first on the scalar columns: the struct-list expansion
+            # below (product_name, nutriments) then runs only for candidate
+            # rows (about 5% for a single-country pack) via take(), instead
+            # of flattening every row in the batch.
+            candidates: list[int] = []
+            for i, raw_code in enumerate(codes):
+                code = (raw_code or "").strip() if isinstance(raw_code, str) else ""
+                if not code.isdigit():
+                    continue
+                if not matches_country(countries[i] or [], country_tag):
+                    continue
+                candidates.append(i)
+            if not candidates:
+                continue
+            cand_idx = pa.array(candidates, type=pa.int64())
             # product_name is a localized list of {lang, text} structs; resolve
             # the row name to its `main` entry, else the first non-empty text.
-            pname_col = batch.column("product_name")
+            pname_col = batch.column("product_name").take(cand_idx)
             pname_elems = pname_col.flatten()
             pname_langs = pname_elems.field("lang").to_pylist()
             pname_texts = pname_elems.field("text").to_pylist()
@@ -186,15 +205,12 @@ def build_from_parquet(
                         main = text
                         break
                 product_names.append(main or first)
-            brands = batch.column("brands").to_pylist()
-            countries = batch.column("countries_tags").to_pylist()
-            servings = batch.column("serving_quantity").to_pylist()
             nutr_lists: dict[str, list] = {f: [] for f in NUTRIENT_FIELDS}
             # nutriments is a list of {name, value, 100g, serving, …} structs per
             # row; the per-100g value of old flat key `energy-kcal_100g` is the
             # entry named `energy-kcal` with its `100g` field set. RecordBatch
             # columns are plain Arrays (no chunks).
-            nutr_col = batch.column("nutriments")
+            nutr_col = batch.column("nutriments").take(cand_idx)
             elems = nutr_col.flatten()
             entry_names = elems.field("name").to_pylist()
             per100 = elems.field("100g").to_pylist()
@@ -210,20 +226,16 @@ def build_from_parquet(
                 for field in NUTRIENT_FIELDS:
                     nutr_lists[field].append(row_values.get(field[:-5]))
 
-            for i, raw_code in enumerate(codes):
+            for j, i in enumerate(candidates):
+                raw_code = codes[i]
                 code = (raw_code or "").strip() if isinstance(raw_code, str) else ""
-                if not code.isdigit():
-                    continue
-                tags = countries[i] or []
-                if not matches_country(tags, country_tag):
-                    continue
-                raw_name = product_names[i]
+                raw_name = product_names[j]
                 name = raw_name.strip() if isinstance(raw_name, str) else ""
                 if not name:
                     continue
-                kcal = nutr_lists["energy-kcal_100g"][i]
-                if kcal is None and nutr_lists["energy_100g"][i] is not None:
-                    kcal = nutr_lists["energy_100g"][i] * KJ_TO_KCAL
+                kcal = nutr_lists["energy-kcal_100g"][j]
+                if kcal is None and nutr_lists["energy_100g"][j] is not None:
+                    kcal = nutr_lists["energy_100g"][j] * KJ_TO_KCAL
                 if kcal is None:
                     continue
                 if code in by_code:
@@ -236,12 +248,11 @@ def build_from_parquet(
                     name,
                     brand,
                     float(kcal),
-                    nutr_lists["proteins_100g"][i],
-                    nutr_lists["carbohydrates_100g"][i],
-                    nutr_lists["fat_100g"][i],
+                    nutr_lists["proteins_100g"][j],
+                    nutr_lists["carbohydrates_100g"][j],
+                    nutr_lists["fat_100g"][j],
                     serving_g,
                 )
-
         insert_barcode_pack_rows(conn, [(code, *row) for code, row in by_code.items()])
         insert_barcode_pack_meta(conn, {
             "pack_id": PACK_ID,

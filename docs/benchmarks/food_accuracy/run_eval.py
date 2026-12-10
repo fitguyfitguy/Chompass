@@ -65,6 +65,12 @@ def _write_results(path: Path, ordered_ids: list[str], records: dict[str, dict])
                 handle.write(json.dumps(records[sample_id], ensure_ascii=False) + "\n")
 
 
+def _append_record(path: Path, record: dict) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("a", encoding="utf-8") as handle:
+        handle.write(json.dumps(record, ensure_ascii=False) + "\n")
+
+
 def _evaluate_one(
     sample: Sample,
     *,
@@ -268,6 +274,11 @@ def main() -> None:
         return
 
     if todo:
+        if not args.resume:
+            # Fresh run: truncate any stale samples file in a reused out dir
+            # (mid-run appends below then mirror the old rewrite-from-empty).
+            per_sample_path.parent.mkdir(parents=True, exist_ok=True)
+            per_sample_path.write_text("", encoding="utf-8")
         provider = build_provider(args.provider, model=model)
         for idx, sample in enumerate(todo, start=1):
             if args.sleep > 0 and idx > 1:
@@ -281,7 +292,9 @@ def main() -> None:
                 use_video=args.video,
             )
             records[sample.id] = record
-            _write_results(per_sample_path, ordered_ids, records)
+            # Append one line per sample (crash-safe for --resume, whose loader is
+            # last-wins per id); the final rewrite below canonicalizes order.
+            _append_record(per_sample_path, record)
             if scored.parse_ok:
                 tok = ""
                 if record.get("prompt_tokens") is not None:
@@ -302,6 +315,8 @@ def main() -> None:
                 print(f" FAIL ({scored.error})", flush=True)
     else:
         print("Nothing to run.")
+
+
 
     _write_results(per_sample_path, ordered_ids, records)
     sample_scores = [_score_from_record(records[i]) for i in ordered_ids if i in records]

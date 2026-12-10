@@ -15,8 +15,16 @@ import sqlite3
 from datetime import datetime, timezone
 from pathlib import Path
 
+import re as _re
+
+_ASCII_NON_ALNUM = _re.compile(r"[^0-9a-z]+")
 
 def tokenize(text: str) -> str:
+    # ASCII fast path with identical output (ASCII alnum = [0-9a-z] after
+    # lowercasing). Non-ASCII text keeps the exact per-character semantics
+    # of the original loop (Unicode isalnum includes accented letters).
+    if text.isascii():
+        return " ".join(_ASCII_NON_ALNUM.split(text.lower())).strip()
     return " ".join("".join(ch.lower() if ch.isalnum() else " " for ch in text).split())
 
 
