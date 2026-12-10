@@ -108,20 +108,8 @@ export class ProgressView extends HTMLElement {
   }
 
   async render() {
-    const [allWeights, allEntries, allBf, allComp, prof, appPrefs, journal, untrackedRows, waterLogs, nicotineLogs, caffeineLogs] = await Promise.all([
-      weights.all(),
-      foodEntries.all(),
-      bodyFat.all(),
-      bodyComposition.all(),
-      profileStore.load(),
-      prefs.load(),
-      goalJournal.all(),
-      untrackedDays.all(),
-      water.all(),
-      nicotine.all(),
-      caffeine.all(),
-    ]);
-    const untrackedSet = new Set(untrackedRows.map((r) => r.date));
+    // Prefs/profile first: the selected range decides how much diary to read.
+    const [prof, appPrefs] = await Promise.all([profileStore.load(), prefs.load()]);
     this.rangeId = resolveProgressRangeId(
       this.rangeId ?? appPrefs.progressRangeId,
       appPrefs.progressDefaultRangeId,
@@ -129,6 +117,25 @@ export class ProgressView extends HTMLElement {
     );
     const activeRange = RANGES.find((r) => r.id === this.rangeId) ?? RANGES[0];
     const startIso = shiftDate(todayIso(), -(activeRange.days - 1));
+    // Food entries are the one large store. Read only since the earlier of
+    // the chart range and the forecast lookback (90 days, MAX_LOOKBACK_DAYS
+    // in forecast.js): every consumer below either filters to the chart
+    // range or windows to the same 90 days itself, so results are unchanged
+    // while a 1W view no longer clones a 10-year diary.
+    const forecastStartIso = shiftDate(todayIso(), -90);
+    const entriesSinceIso = startIso < forecastStartIso ? startIso : forecastStartIso;
+    const [allWeights, allEntries, allBf, allComp, journal, untrackedRows, waterLogs, nicotineLogs, caffeineLogs] = await Promise.all([
+      weights.all(),
+      foodEntries.since(entriesSinceIso),
+      bodyFat.all(),
+      bodyComposition.all(),
+      goalJournal.all(),
+      untrackedDays.all(),
+      water.all(),
+      nicotine.all(),
+      caffeine.all(),
+    ]);
+    const untrackedSet = new Set(untrackedRows.map((r) => r.date));
     const weightUnit = appPrefs.weightUnit === "lb" ? "lb" : "kg";
     const energyUnit = energyUnitFromPrefs(appPrefs);
     const toDisplay = (kg) => (weightUnit === "lb" ? kg * 2.20462 : kg);
@@ -248,7 +255,7 @@ export class ProgressView extends HTMLElement {
     const forecast = prof ? computeWeightForecast({ weights: allWeights, foods: allEntries, profile: prof, untrackedDates: [...untrackedSet] }) : null;
     const adaptive =
       prof && appPrefs.adaptiveGoals
-        ? suggestAdaptiveCalories({ profile: prof, weights: allWeights, foods: allEntries, untrackedDates: [...untrackedSet] })
+        ? suggestAdaptiveCalories({ profile: prof, weights: allWeights, foods: allEntries, untrackedDates: [...untrackedSet], forecast: forecast ?? undefined })
         : null;
 
     const completeMacroDays = [...totalsByDate.entries()]

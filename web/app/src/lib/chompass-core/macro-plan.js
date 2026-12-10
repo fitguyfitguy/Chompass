@@ -42,18 +42,71 @@ export function goalJournalIdFor(isoDate) {
  * @param {string} iso "2026-09-01"
  * @returns {number} epoch day; NaN for malformed input
  */
+const ISO_DAY_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
+const MONTH_DAYS = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+/** @param {number} y */
+const isLeapYear = (y) => (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+
+/**
+ * Days-from-civil (Howard Hinnant's algorithm). Exact inverse of the
+ * calendar below, no Date allocation. Callers validate fields first.
+ * @param {number} y @param {number} m @param {number} d
+ * @returns {number} epoch day
+ */
+function daysFromCivil(y, m, d) {
+  const yy = m <= 2 ? y - 1 : y;
+  const era = Math.floor(yy / 400);
+  const yoe = yy - era * 400;
+  const mp = m > 2 ? m - 3 : m + 9;
+  const doy = Math.floor((153 * mp + 2) / 5) + d - 1;
+  const doe = yoe * 365 + Math.floor(yoe / 4) - Math.floor(yoe / 100) + doy;
+  return era * 146097 + doe - 719468;
+}
+
+/**
+ * @param {number} z epoch day
+ * @returns {[number, number, number]} [year, month, day]
+ */
+function civilFromDays(z) {
+  const zz = z + 719468;
+  const era = Math.floor(zz / 146097);
+  const doe = zz - era * 146097;
+  const yoe = Math.floor(
+    (doe - Math.floor(doe / 1460) + Math.floor(doe / 36524) - Math.floor(doe / 146096)) / 365,
+  );
+  const y = yoe + era * 400;
+  const doy = doe - (365 * yoe + Math.floor(yoe / 4) - Math.floor(yoe / 100));
+  const mp = Math.floor((5 * doy + 2) / 153);
+  const d = doy - Math.floor((153 * mp + 2) / 5) + 1;
+  const m = mp < 10 ? mp + 3 : mp - 9;
+  return [m <= 2 ? y + 1 : y, m, d];
+}
+
 export function isoToEpochDay(iso) {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso ?? "");
+  const m = ISO_DAY_RE.exec(iso ?? "");
   if (!m) return Number.NaN;
   const [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])];
-  const utc = Date.UTC(y, mo - 1, d);
-  // Reject rollover dates like "2026-02-31" (UTC parse normalizes them).
-  if (new Date(utc).getUTCMonth() !== mo - 1) return Number.NaN;
-  return Math.round(utc / MS_PER_DAY);
+  // Years 0000-0099 keep the legacy Date.UTC path (it maps them onto the
+  // 1900s); no app date reaches them, but output must stay bit-identical.
+  if (y < 100) {
+    const utc = Date.UTC(y, mo - 1, d);
+    if (new Date(utc).getUTCMonth() !== mo - 1) return Number.NaN;
+    return Math.round(utc / MS_PER_DAY);
+  }
+  if (mo < 1 || mo > 12) return Number.NaN;
+  const maxDay = mo === 2 && isLeapYear(y) ? 29 : MONTH_DAYS[mo - 1];
+  if (d < 1 || d > maxDay) return Number.NaN;
+  return daysFromCivil(y, mo, d);
 }
 
 /** @param {number} epochDay */
 export function epochDayToIso(epochDay) {
+  // Integer epoch days in the 4-digit-year range use civil math; anything
+  // else keeps the legacy Date path (including its RangeError far out).
+  if (Number.isInteger(epochDay) && epochDay >= -719528 && epochDay <= 2932896) {
+    const [y, m, d] = civilFromDays(epochDay);
+    return `${String(y).padStart(4, "0")}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+  }
   return new Date(epochDay * MS_PER_DAY).toISOString().slice(0, 10);
 }
 
@@ -161,12 +214,15 @@ function cycleProfileId(plan, isoDate) {
  * @param {DayTargets} base
  * @param {string} isoDate
  * @param {string} isoToday
+ * @param {Map<string, GoalJournalEntry>|null} [journalByDate] optional buildJournalByDate index for per-day loops
  */
-export function resolveDayJournaled(journal, plan, base, isoDate, isoToday) {
+export function resolveDayJournaled(journal, plan, base, isoDate, isoToday, journalByDate = null) {
   const today = isoToEpochDay(isoToday);
   const d = isoToEpochDay(isoDate);
   if (Number.isFinite(today) && Number.isFinite(d) && d <= today) {
-    const entry = journal.find((e) => e.date === isoDate);
+    const entry = journalByDate
+      ? journalByDate.get(isoDate)
+      : journal.find((e) => e.date === isoDate);
     if (entry) {
       return {
         targets: { calories: entry.calories, proteinG: entry.proteinG, carbsG: entry.carbsG, fatG: entry.fatG },
@@ -176,6 +232,22 @@ export function resolveDayJournaled(journal, plan, base, isoDate, isoToday) {
     }
   }
   return resolveDay(plan, base, isoDate);
+}
+
+/**
+ * Date-indexed journal for per-day loops (settings export targets): first
+ * entry per date wins, matching the Array.find scan above. Mirrors Android
+ * MacroPlanResolver.journalByDate.
+ * @param {GoalJournalEntry[]} journal
+ * @returns {Map<string, GoalJournalEntry>}
+ */
+export function buildJournalByDate(journal) {
+  /** @type {Map<string, GoalJournalEntry>} */
+  const byDate = new Map();
+  for (const entry of journal) {
+    if (entry?.date && !byDate.has(entry.date)) byDate.set(entry.date, entry);
+  }
+  return byDate;
 }
 
 /**

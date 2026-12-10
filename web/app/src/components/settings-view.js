@@ -94,7 +94,7 @@ import {
   MIN_PROFILES,
   MAX_PROFILES,
 } from "../lib/chompass-core/macro-plan-edit.js";
-import { resolveDay, resolveDayJournaled } from "../lib/chompass-core/macro-plan.js";
+import { buildJournalByDate, resolveDay, resolveDayJournaled } from "../lib/chompass-core/macro-plan.js";
 import { applyPhase, removePhase, validatePhase, phaseAdherence, MAX_SPAN_DAYS } from "../lib/chompass-core/goal-phase-edit.js";
 import { applyingAiGoalsToPlan } from "../lib/chompass-core/macro-plan-edit.js";
 import { refreshGoalJournal } from "../lib/goal-journal-store.js";
@@ -2394,9 +2394,10 @@ export class SettingsView extends HTMLElement {
       // Day types (#60): journal-first (frozen actuals for past days), live
       // resolution for gaps/today — matches the Android DiaryExporter.
       const today = todayIso();
+      const journalByDate = buildJournalByDate(journal);
       for (const e of entries) {
         if (!targetsByDay[e.date]) {
-          targetsByDay[e.date] = resolveDayJournaled(journal, prof.macroPlan ?? null, targets, e.date, today).targets;
+          targetsByDay[e.date] = resolveDayJournaled(journal, prof.macroPlan ?? null, targets, e.date, today, journalByDate).targets;
         }
       }
     }

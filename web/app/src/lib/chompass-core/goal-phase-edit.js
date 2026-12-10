@@ -30,7 +30,7 @@ import {
   deleteProfile,
   isProfileReferenced,
 } from "./macro-plan-edit.js";
-import { isoToEpochDay, epochDayToIso, resolveDayJournaled } from "./macro-plan.js";
+import { isoToEpochDay, epochDayToIso, resolveDay } from "./macro-plan.js";
 
 /** @typedef {import('./macro-plan.js').MacroPlan} MacroPlan */
 /** @typedef {import('./macro-plan.js').MacroDayProfile} MacroDayProfile */
@@ -311,6 +311,17 @@ export function phaseAdherence(phase, intakeByDay, journal, plan, base, untracke
   if (startDay != null && endDay != null) {
     const get = /** @param {string} d */ (d) =>
       intakeByDay instanceof Map ? intakeByDay.get(d) : intakeByDay[d];
+    // Journal-first lookup by date, first entry wins to match the old
+    // Array.find semantics in resolveDayJournaled. The rollup runs per day
+    // per phase, so the linear scan cost O(days x journal) per phase.
+    /** @type {Map<string, GoalJournalEntry>} */
+    const journalByDate = new Map();
+    for (const entry of journal) {
+      if (entry?.date && !journalByDate.has(entry.date)) journalByDate.set(entry.date, entry);
+    }
+    // Journal-first applies only when today parses (the old guard); loop
+    // days here are always before isoToday by the string check below.
+    const journalFirst = parseIsoOrNull(isoToday) != null;
     for (let d = startDay; d <= endDay; d++) {
       const iso = epochDayToIso(d);
       if (!(iso < isoToday)) continue; // today + future excluded (isBefore(today))
@@ -318,7 +329,11 @@ export function phaseAdherence(phase, intakeByDay, journal, plan, base, untracke
       const intake = get(iso);
       if (intake == null || !Number.isFinite(intake)) continue; // nothing logged
       if (!phaseContains(phase, iso)) continue;
-      deltas.push(Math.round(intake) - Math.round(resolveDayJournaled(journal, plan, base, iso, isoToday).targets.calories));
+      const journaled = journalFirst ? journalByDate.get(iso) : undefined;
+      const targetCalories = journaled
+        ? journaled.calories
+        : resolveDay(plan, base, iso).targets.calories;
+      deltas.push(Math.round(intake) - Math.round(targetCalories));
     }
   }
   if (deltas.length === 0) return { overlapDays: 0, avgDelta: null, netKcal: null };
