@@ -56,6 +56,7 @@ import app.chompass.services.ai.RecalcSheetSource
 import app.chompass.services.FastingAutoPlanner
 import app.chompass.services.FastingGoalPlanner
 import app.chompass.services.FastingReminderPlanner
+import app.chompass.services.SupplementReminderPlanner
 import app.chompass.services.LauncherShortcuts
 import app.chompass.services.PerfLog
 import app.chompass.data.SettingsPrefsHydration
@@ -157,6 +158,7 @@ data class SettingsUiState(
     /** Logged-entry count per kind id (preset delete confirms with N). */
     val caffeineKindUsage: Map<String, Int> = emptyMap(),
     val fastingEnabled: Boolean = false,
+    val supplementReminders: List<app.chompass.models.SupplementReminder> = emptyList(),
     val fastingGoalHours: Int = 16,
     val fastingEatHours: Int = 8,
     val fastingGoalNotificationEnabled: Boolean = true,
@@ -651,6 +653,7 @@ class SettingsViewModel(val container: AppContainer) : ViewModel() {
                     caffeineQuickKinds = snap.caffeineQuickKinds,
                     caffeinePresets = snap.caffeinePresets,
                     fastingEnabled = snap.fastingEnabled,
+                    supplementReminders = snap.supplementReminders,
                     fastingGoalHours = snap.fastingGoalHours,
                     fastingEatHours = snap.fastingEatHours,
                     fastingGoalNotificationEnabled = snap.fastingGoalNotificationEnabled,
@@ -1853,6 +1856,7 @@ class SettingsViewModel(val container: AppContainer) : ViewModel() {
                     container.notifications.cancelWeightReminder()
                     container.notifications.cancelBodyFatReminder()
                     container.notifications.cancelWaterReminder()
+                    container.notifications.cancelSupplementReminder()
                     return@withContext
                 }
 
@@ -1910,6 +1914,7 @@ class SettingsViewModel(val container: AppContainer) : ViewModel() {
                 // Water uses the adaptive chain (interval from goal ÷ cup ÷ awake window,
                 // recomputed after every entry, issue #3). rearm cancels when off.
                 WaterReminderPlanner.rearm(container)
+                SupplementReminderPlanner.rearm(container)
             } catch (t: Throwable) {
                 android.util.Log.w("Chompass", "notification rearm failed", t)
             }
@@ -2004,6 +2009,14 @@ class SettingsViewModel(val container: AppContainer) : ViewModel() {
         }
     }
 
+    /** Whole-list supplement edits; [SupplementReminderPlanner.rearm] arms or cancels the chain. */
+    fun setSupplementReminders(reminders: List<app.chompass.models.SupplementReminder>) = updateUiPref(
+        {
+            container.prefs.setSupplementReminders(reminders)
+            SupplementReminderPlanner.rearm(container)
+        },
+        { copy(supplementReminders = reminders) },
+    )
     fun setFastingEnabled(v: Boolean) = updateUiPref(
         {
             container.prefs.setFastingEnabled(v)

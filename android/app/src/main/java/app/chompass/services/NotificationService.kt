@@ -122,6 +122,11 @@ class NotificationService(private val context: Context) {
             NotificationManager.IMPORTANCE_DEFAULT
         ).apply { description = localizedContext.getString(R.string.notif_channel_fasting_desc) }
 
+        val supplement = NotificationChannel(
+            CHANNEL_SUPPLEMENT,
+            localizedContext.getString(R.string.notif_channel_supplement),
+            NotificationManager.IMPORTANCE_DEFAULT
+        ).apply { description = localizedContext.getString(R.string.notif_channel_supplement_desc) }
         val modelDownload = NotificationChannel(
             CHANNEL_MODEL_DOWNLOAD,
             localizedContext.getString(R.string.notif_channel_model_download),
@@ -131,7 +136,7 @@ class NotificationService(private val context: Context) {
             setSound(null, null)
         }
 
-        mgr.createNotificationChannels(listOf(streak, daily, ongoing, goal, weight, bodyFat, appUpdate, water, fasting, modelDownload))
+        mgr.createNotificationChannels(listOf(streak, daily, ongoing, goal, weight, bodyFat, appUpdate, water, fasting, supplement, modelDownload))
     }
 
     fun canPostNotifications(): Boolean {
@@ -368,6 +373,30 @@ class NotificationService(private val context: Context) {
     fun cancelWaterReminder() = cancel(REQUEST_WATER)
 
     /**
+     * Arms the single-chain supplement nudge to fire at [fireAtMillis] for the
+     * supplements configured at [minutesOfDay]. The receiver re-reads live
+     * prefs at fire time, posts the supplements due at those minutes, then
+     * re-arms the chain. The text extra is a static fallback only.
+     */
+    fun scheduleSupplementReminderAt(fireAtMillis: Long, minutesOfDay: Int) {
+        val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        val intent = Intent(context, ReminderReceiver::class.java).apply {
+            putExtra(EXTRA_CHANNEL, CHANNEL_SUPPLEMENT)
+            putExtra(EXTRA_TITLE, localizedContext.getString(R.string.notif_supplement_title))
+            putExtra(EXTRA_TEXT, localizedContext.getString(R.string.notif_supplement_text_generic))
+            putExtra(EXTRA_MINUTES_OF_DAY, minutesOfDay)
+            putExtra(EXTRA_REQUEST, REQUEST_SUPPLEMENT)
+        }
+        val pi = PendingIntent.getBroadcast(
+            context, REQUEST_SUPPLEMENT, intent,
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        )
+        am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, fireAtMillis, pi)
+    }
+
+    fun cancelSupplementReminder() = cancel(REQUEST_SUPPLEMENT)
+
+    /**
      * Arms the break-fast nudge to fire at [fireAtMillis] (goal time − lead).
      * The receiver re-checks the session at fire time and latches the
      * notification, so a fast stopped before the fire never notifies. Copy is
@@ -477,6 +506,7 @@ class NotificationService(private val context: Context) {
         cancelWeightReminder()
         cancelBodyFatReminder()
         cancelWaterReminder()
+        cancelSupplementReminder()
         cancelFastingGoal()
         cancelFastingStartReminder()
         cancelFastingAutoStart()
@@ -555,6 +585,7 @@ class NotificationService(private val context: Context) {
         const val CHANNEL_APP_UPDATE = "app_update"
         const val CHANNEL_WATER = "water_reminder"
         const val CHANNEL_FASTING = "fasting_goal"
+        const val CHANNEL_SUPPLEMENT = "supplement_reminder"
         const val CHANNEL_WIDGET_MIDNIGHT = "widget_midnight_refresh"
         const val CHANNEL_MODEL_DOWNLOAD = "model_download"
 
@@ -576,6 +607,7 @@ class NotificationService(private val context: Context) {
         const val EXTRA_TITLE = "title"
         const val EXTRA_TEXT = "text"
         const val EXTRA_REQUEST = "request"
+        const val EXTRA_MINUTES_OF_DAY = "minutes_of_day"
         private const val GOAL_NOTIFICATION_ID = 4242
         private const val APP_UPDATE_NOTIFICATION_ID = 5555
         private const val ONGOING_NOTIFICATION_ID = 4343
@@ -592,6 +624,7 @@ class NotificationService(private val context: Context) {
         private const val REQUEST_WIDGET_MIDNIGHT = 1007
         private const val REQUEST_GOAL = 1008
         private const val REQUEST_ONGOING = 1013
+        private const val REQUEST_SUPPLEMENT = 1014
     }
 }
 
@@ -680,6 +713,7 @@ class ReminderReceiver : BroadcastReceiver() {
                         FastingReminderPlanner.rearmStartReminder(container)
                         FastingAutoPlanner.rearm(container)
                         FastingAutoPlanner.heal(container)
+                        SupplementReminderPlanner.rearm(container)
                         // Reboot clears posted notifications; rewrite today's
                         // snapshot so the ongoing summary (issue #169) returns.
                         container.widgetSnapshotWriter.refresh()
@@ -775,6 +809,27 @@ class ReminderReceiver : BroadcastReceiver() {
                     null
                 }
 
+                // Supplement reminders re-read live prefs for the scheduled
+                // minutes of day, so disabled or deleted supplements never
+                // post, and a late or DST-shifted fire still matches.
+                val supplementDueNames = if (
+                    channel == NotificationService.CHANNEL_SUPPLEMENT && container != null
+                ) {
+                    val minutesOfDay = intent.getIntExtra(NotificationService.EXTRA_MINUTES_OF_DAY, -1)
+                    val masterOn = container.prefs.notificationsEnabled.first() &&
+                        NotificationService(context).canPostNotifications()
+                    if (masterOn && minutesOfDay >= 0) {
+                        SupplementReminderPlanner.dueNamesAtMinutes(
+                            container.prefs.supplementReminders.first(),
+                            minutesOfDay,
+                        )
+                    } else {
+                        emptyList()
+                    }
+                } else {
+                    emptyList()
+                }
+
                 val dailyCopy = if (channel == NotificationService.CHANNEL_DAILY && container != null) {
                     buildDailySummaryNotification(ctx, container, title, text)
                 } else {
@@ -853,6 +908,10 @@ class ReminderReceiver : BroadcastReceiver() {
                     (waterPlan != null).also { post ->
                         if (!post) skipReason = "reminderDisabled"
                     }
+                } else if (channel == NotificationService.CHANNEL_SUPPLEMENT) {
+                    supplementDueNames.isNotEmpty().also { post ->
+                        if (!post) skipReason = "reminderDisabled"
+                    }
                 } else if (channel == NotificationService.CHANNEL_DAILY && container != null) {
                     (dailyCopy != null).also { post ->
                         if (!post) skipReason = "summaryUnavailable"
@@ -911,6 +970,11 @@ class ReminderReceiver : BroadcastReceiver() {
                         } else {
                             ctx.getString(R.string.notif_water_text_qty, qty)
                         }
+                    } else if (channel == NotificationService.CHANNEL_SUPPLEMENT) {
+                        ctx.getString(
+                            R.string.notif_supplement_text,
+                            supplementDueNames.joinToString(", "),
+                        )
                     } else {
                         dailyCopy?.text ?: text
                     }
@@ -938,6 +1002,8 @@ class ReminderReceiver : BroadcastReceiver() {
                     } else {
                         NotificationService(context).cancelWaterReminder()
                     }
+                } else if (channel == NotificationService.CHANNEL_SUPPLEMENT) {
+                    container?.let { SupplementReminderPlanner.rearm(it) }
                 } else if (!rearmConfiguredBodyMetric(context, container, channel)) {
                     // Re-arm at the next local midnight so the reminder fires
                     // daily (even when the streak post was skipped) and stays

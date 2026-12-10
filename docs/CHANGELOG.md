@@ -8,6 +8,8 @@ Style: entries follow the release-text style guide (maintainer-local, not publis
 
 ### Added
 
+- **Supplement reminders** (Android): add creatine, vitamins, or any supplement by name under Settings → Trackers & Reminders → Supplements, turn each one on or off, and set one or more times a day to be reminded. Reminders only. Nothing is logged when one fires, and there are no streaks to keep. Closes Codeberg [#201](https://codeberg.org/fitguy/Chompass/issues/201)
+
 - **New ingredients can be given their own macros** (Android): a hand-added ingredient in a meal now opens an editor for calories, protein, carbs and fat, so it no longer stays at 0 kcal and forces you to adjust the meal totals.
 
 ### Fixed
