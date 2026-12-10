@@ -709,6 +709,8 @@ class PreferencesStore(private val appContext: Context) : NutritionSyncStore {
     val webDavUrl: Flow<String> get() = webDavUrlImpl
     suspend fun setWebDavUrl(url: String) = setWebDavUrlImpl(url)
     val mealieBaseUrl: Flow<String> get() = mealieBaseUrlImpl
+    val tandoorBaseUrl: Flow<String> get() = tandoorBaseUrlImpl
+    suspend fun setTandoorBaseUrl(url: String) = setTandoorBaseUrlImpl(url)
     suspend fun setMealieBaseUrl(url: String) = setMealieBaseUrlImpl(url)
     val webDavUsername: Flow<String> get() = webDavUsernameImpl
     suspend fun setWebDavUsername(username: String) = setWebDavUsernameImpl(username)

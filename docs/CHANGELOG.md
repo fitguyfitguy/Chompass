@@ -9,6 +9,7 @@ Style: entries follow the release-text style guide (maintainer-local, not publis
 ### Added
 
 - **New ingredients can be given their own macros** (Android): a hand-added ingredient in a meal now opens an editor for calories, protein, carbs and fat, so it no longer stays at 0 kcal and forces you to adjust the meal totals.
+- **Recipes import from Tandoor** (Android): Saved Meals → Recipes gains an import option for a self-hosted Tandoor instance. Enter the host and an access token, pick recipes from the list, and they land in Saved Meals as named meals, ready to log. Recipes without nutrition values in Tandoor arrive with ingredient names and amounts only. Closes Codeberg [#197](https://codeberg.org/fitguy/Chompass/issues/197)
 
 ### Fixed
 

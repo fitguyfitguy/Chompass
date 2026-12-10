@@ -97,6 +97,11 @@ class KeyStore(context: Context, prefsOverride: SharedPreferences? = null) {
         if (token.isNullOrEmpty()) delete(MEALIE_TOKEN_KEY) else save(MEALIE_TOKEN_KEY, token)
     }
 
+    fun tandoorToken(): String? = load(TANDOOR_TOKEN_KEY)
+    fun setTandoorToken(token: String?) {
+        if (token.isNullOrEmpty()) delete(TANDOOR_TOKEN_KEY) else save(TANDOOR_TOKEN_KEY, token)
+    }
+
     fun clearAll() {
         prefs.edit().clear().apply()
     }
@@ -110,6 +115,7 @@ class KeyStore(context: Context, prefsOverride: SharedPreferences? = null) {
         private const val STT_PREFIX = "speechApiKey_"
         private const val WEBDAV_PASSWORD_KEY = "webdav_password"
         private const val MEALIE_TOKEN_KEY = "mealie_token"
+        private const val TANDOOR_TOKEN_KEY = "tandoor_token"
 
         /**
          * Open EncryptedSharedPreferences. On Android 14/15 (and occasionally
