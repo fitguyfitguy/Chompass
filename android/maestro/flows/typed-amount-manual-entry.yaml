@@ -17,15 +17,16 @@ name: Typed amount manual entry round trip
 - assertVisible: "Kalorien"
 - tapOn: "z. B. Selbstgemachter Salat"      # name field placeholder
 - inputText: "Radtest"
+- hideKeyboard                              # the IME shifts the wheel; the 45% tap needs the full layout
 - tapOn: "Kalorien"                          # summary row expands the wheel
 - tapOn:                                     # center row tap → typed mode
-    point: "50%, 45%"
+    point: "50%, 54%"
 - assertVisible: "Wert eintippen"            # typed field content-desc present
 - eraseText                                  # field starts as current value "0"
 - inputText: "421"
 - tapOn: "Rad verwenden"                     # flip icon: commits draft, returns to wheel
 - tapOn:                                     # center row tap → typed mode again
-    point: "50%, 45%"
+    point: "50%, 54%"
 - assertVisible: "421"                       # committed host value in the typed field
 - eraseText                                  # leave "521" as an uncommitted draft
 - inputText: "521"
