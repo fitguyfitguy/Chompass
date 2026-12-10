@@ -11,8 +11,9 @@
 # Fixture days: 28.09 note-only, 29.09 untracked, 30.09 one breakfast entry,
 # plus custom meal label "Testmahlzeit Import" in export.meal_catalog.
 # Run from a clean state: the picker task stays on top of launchApp, so kill
-# it first — note the Google package name, not com.android.documentsui:
-#   adb shell am force-stop com.google.android.documentsui app.chompass.debug
+# it first. The package is ROM-dependent — com.google.android.documentsui on
+# the OnePlus, com.android.documentsui on the Pixel 9a:
+#   adb shell am force-stop com.android.documentsui com.google.android.documentsui app.chompass.debug
 # Selectors use the German strings (set the per-app locale if the device is
 # not German: adb shell cmd locale set-app-locales app.chompass.debug --locales de-DE).
 appId: app.chompass.debug
