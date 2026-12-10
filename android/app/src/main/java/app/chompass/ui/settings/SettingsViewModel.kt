@@ -445,6 +445,14 @@ class SettingsViewModel(val container: AppContainer) : ViewModel() {
         }
 
         viewModelScope.launch {
+            // The diary import merges the meal catalog from the store; follow it
+            // so the meal-times sheet shows the imported labels without a restart.
+            container.prefs.mealCatalog.collect { catalog ->
+                _ui.value = _ui.value.copy(mealCatalog = catalog)
+            }
+        }
+
+        viewModelScope.launch {
             // The AI profile slice follows the store rather than the one-shot
             // hydration snapshot: profile operations run from this screen, and the
             // slow hydrate (Health Connect, KeyStore, weather) can otherwise land

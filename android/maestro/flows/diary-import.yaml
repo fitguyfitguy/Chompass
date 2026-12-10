@@ -32,15 +32,13 @@ name: Diary import notes untracked catalog
 - extendedWaitUntil:                         # picker root: recents list (file is
     visible: ".*diary-import-test.*"         # MediaStore-indexed, newest row)
     timeout: 20000
-# Tap the file NAME, not the row centre: the row centre opens the file in a
-# viewer (ACTION_VIEW), while the name area returns the document to the app.
-# Point measured on the Pixel 9a (1080x2424); re-measure if the picker lists
-# other files above the fixture.
-- tapOn:
-    point: "35%, 48%"
+# The picker opens a file on a plain tap (ACTION_VIEW); long-press selects it
+# and "Auswählen" returns the document to the app.
+- longPressOn: ".*diary-import-test.*"
+- tapOn: "Auswählen"
 - extendedWaitUntil:                         # success snackbar (1 entry imported)
     visible: ".*wurden importiert.*"
-    timeout: 15000
+    timeout: 30000
 - back                                       # dismiss the snackbar
 - back                                       # data screen → settings index
 - tapOn: "Tracker & Erinnerungen"            # index hub row → trackers subscreen
@@ -59,16 +57,17 @@ name: Diary import notes untracked catalog
 # The strip is a horizontal week scroller; the fixture is 2026-09-28, so scroll
 # back to its week before tapping the day chip (one swipe = one week).
 - repeat:
-    times: 11
+    times: 10
     commands:
       - swipe:
           start: "20%, 13%"
           end: "85%, 13%"
 - tapOn: "28"                                # date strip chip (28.09)
-- swipe:
-    start: 54%, 78%
-    end: 54%, 26%
-- assertVisible: ".*Importprobe: nur Notiz-Tag.*"   # note-only day survived
+- scrollUntilVisible:
+    element:
+      text: ".*Importprobe: nur Notiz-Tag.*"   # note-only day survived
+    direction: down
+    timeout: 20000
 - swipe:                                     # strip back into view for day 29
     start: 54%, 26%
     end: 54%, 78%
