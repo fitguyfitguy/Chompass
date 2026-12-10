@@ -30,6 +30,13 @@ name: Coach quick prompts customize and disable
 # Coach renders the custom chip and tapping sends its prompt verbatim.
 - tapOn: "Einstellungen"
 - tapOn: "Trainer"                      # nav_coach
+# The chip row is a horizontal LazyRow; the custom chip is the fifth.
+- swipe:
+    start: "90%, 77%"
+    end: "10%, 77%"
+- swipe:
+    start: "90%, 77%"
+    end: "10%, 77%"
 - assertVisible: "Salt check"
 - tapOn: "Salt check"
 - assertVisible: "How much salt should I eat today?"
@@ -53,7 +60,7 @@ name: Coach quick prompts customize and disable
 - tapOn: "Löschen"
 - assertVisible: "Schnellprompts sind ausgeblendet.*"
 - tapOn: "Speichern"
-- assertVisible: "0 angezeigt"
+- assertVisible: "Ausgeblendet"   # empty list renders the hidden summary, not "0 angezeigt"
 - tapOn: "Einstellungen"
 - tapOn: "Trainer"                      # nav_coach
 - assertNotVisible: "Salt check"

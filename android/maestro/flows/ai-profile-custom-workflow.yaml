@@ -58,14 +58,13 @@ name: AI profile add and custom endpoint workflow
     direction: DOWN
 - tapOn: "^Andere URL.*"
 # The base-URL sheet opens; the provider commits when the URL is saved.
-- tapOn: "Basis-URL"
 - assertVisible: "https://your-endpoint.com/v1"
 - tapOn: "https://your-endpoint.com/v1"
 - inputText: "http://127.0.0.1:9/v1"
 - tapOn: "Speichern"
 - assertVisible: "http://127.0.0.1:9/v1"
 # Activate-on-add plus the provider write both landed on the NEW profile.
-- assertVisible: "flow-custom · Andere URL .*"
+- assertVisible: "flow-custom · Andere URL.*"
 # Key for the new profile only; shown masked as first4 + "..." + last4.
 - tapOn: "API-Schlüssel"
 - tapOn: ".*falls der Endpunkt keinen benötigt.*"
