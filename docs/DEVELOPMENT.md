@@ -105,11 +105,22 @@ Automated device passes use [Maestro](https://maestro.dev) YAML flows (single bi
 devenv tasks run device:maestro           # build + install + seed_full + all flows
 ./scripts/device_pass_maestro.sh --no-build untracked   # reuse APK, one flow
 ./scripts/device_pass_maestro.sh --fresh  # pm clear first (fresh-state semantics)
+./scripts/device_pass_maestro.sh --emulator            # same pass on the headless AVD, no phone
+./scripts/device_pass_maestro.sh --serial emulator-5554 untracked   # pick one of several devices
 ```
 
 - Flows live in `android/maestro/flows/*.yaml` (JUnit XML + failure screenshots land in `android/build/maestro/<ts>/`). Each flow maps to a device-pass item (`progress-range-chips`, `add-food-off-chip`, `untracked-day-mark`).
 - Selectors are the German UI strings from `values-de/strings.xml` (maintainer device is de-DE). Debug builds expose Compose `testTag`s as resource-ids (`MainActivity` sets `testTagsAsResourceId` under `BuildConfig.DEBUG`), so id-based selectors are available for locale-proof flows.
-- Caveats: Maestro sees only devices on the WSL adb server (not USB phones on the Windows adb); emulator-free — the runner fails fast with the `adb_wifi.sh` hint when no device is present. Perf benchmarks keep running on the physical device per `docs/PERFORMANCE.md` (maintainer-local); the emulator story (Windows-side AVD) is tracked separately.
+- Caveats: Maestro sees only devices on the WSL adb server (not USB phones on the Windows adb). With no device the runner fails fast with the `adb_wifi.sh` and `--emulator` hints; with several online it requires `--serial`. Perf benchmarks keep running on the physical device per `docs/PERFORMANCE.md` (maintainer-local).
+
+### Emulator device pass
+
+`--emulator` runs the flows on a headless AVD through [`scripts/emulator.sh`](../scripts/emulator.sh) (Android 17 / API 37.1 x86_64 `google_apis` image, Pixel 9a panel geometry) and stops it again afterwards (`--keep-emulator` leaves it up):
+
+- Needs x86_64 Linux with a usable `/dev/kvm` (WSL2 nested virtualization) and ~5 GB free RAM; the image forces a 4 GB guest.
+- The emulator SDK is composed with nixpkgs `androidenv` at the `devenv.lock` nixpkgs pin, outside devenv, so the default shell stays emulator-free. First run: ~2.5 GB download, ~11 GB store, about half an hour; cached under `~/.local/share/chompass/emulator` afterwards. `scripts/emulator.sh ensure` pre-warms it.
+- The pass installs the universal debug APK (the ABI splits are arm64-only), switches the app to German (per-app locale; the flow selectors are the `values-de` strings) and zeroes the animation scales. `start` boots from the quick-boot snapshot (~10 s; cold boot 30-70 s), `reset` wipes the AVD for fresh-install state.
+- Not for the emulator: perf baselines, on-device LLM, BLE scale, published release screenshots.
 
 ### Release screenshots from the device
 
