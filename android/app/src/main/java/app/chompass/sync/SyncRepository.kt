@@ -30,11 +30,13 @@ import java.util.UUID
  */
 class SyncRepository(
     private val prefs: PreferencesStore,
-    private val keyStore: KeyStore,
+    private val keyStore: KeyStore? = null,
     private val webDav: WebDavClient = WebDavClient(),
     private val appContext: Context,
     /** Local photo bytes + hashing for the opt-in WebDAV photo phase (#122). */
     private val imageStore: app.chompass.services.FoodImageStore? = null,
+    /** Deferred KeyStore (cold-start: AppContainer passes { keyStore }). */
+    private val keyStoreProvider: (() -> KeyStore?)? = null,
 ) {
     private val json = Json { ignoreUnknownKeys = true; isLenient = true }
 
@@ -106,7 +108,7 @@ class SyncRepository(
     suspend fun maybeAutoSyncWebDav(zone: ZoneId = ZoneId.systemDefault()): SyncResult? {
         val url = normalizeWebDavUrl(prefs.webDavUrl.first())
         val user = prefs.webDavUsername.first().trim()
-        val password = keyStore.webDavPassword().orEmpty()
+        val password = (keyStoreProvider?.invoke() ?: keyStore)?.webDavPassword().orEmpty()
         val today = LocalDate.now(zone)
         if (!shouldAutoRunOnOpen(
                 enabled = prefs.webDavEnabled.first(),
@@ -180,7 +182,7 @@ class SyncRepository(
     ): SyncResult {
         val url = normalizeWebDavUrl(prefs.webDavUrl.first())
         val user = prefs.webDavUsername.first().trim()
-        val password = keyStore.webDavPassword().orEmpty()
+        val password = (keyStoreProvider?.invoke() ?: keyStore)?.webDavPassword().orEmpty()
         if (url.isEmpty() || user.isEmpty() || password.isEmpty()) {
             return SyncResult.Failed(appContext.getString(R.string.sync_error_configure_webdav))
         }

@@ -15,14 +15,16 @@ import java.io.File
  */
 class SpeechService(
     private val prefs: PreferencesStore,
-    private val keyStore: KeyStore,
+    private val keyStore: KeyStore? = null,
+    /** Deferred KeyStore (cold-start: AppContainer passes { keyStore }). */
+    private val keyStoreProvider: (() -> KeyStore)? = null,
     private val okHttp: OkHttpClient = FoodAnalysisService.defaultClient
 ) {
     /** Returns the transcript text. Throws [SttApiError] on any failure. */
     suspend fun transcribeRemote(audio: File): String {
         val provider = prefs.selectedSpeechProvider.first()
         val languageCode = prefs.selectedSpeechLanguage(provider).first().remoteLanguageCode()
-        val apiKey = keyStore.speechApiKey(provider)
+        val apiKey = checkNotNull(keyStoreProvider?.invoke() ?: keyStore) { "SpeechService requires a KeyStore" }.speechApiKey(provider)
 
         if (provider.requiresApiKey && apiKey.isNullOrEmpty()) throw SttApiError.NoApiKey
 
