@@ -3,6 +3,7 @@
 import { escapeHtml, escapeAttr } from "./ui/html.js";
 import { energyQuantity, energyUnitLabel } from "./energy-format.js";
 import { formatNumber } from "./i18n/index.js";
+import { toleranceBand } from "./chompass-core/progress-tolerance.js";
 
 /**
  * Downsample chronological points to at most maxPoints (keep ends).
@@ -190,8 +191,9 @@ export function barChartSvg(points, opts = {}) {
     return `<svg viewBox="0 0 ${width} ${height}" class="chart-svg"><text x="${width / 2}" y="${height / 2}" text-anchor="middle" class="chart-empty">No data yet</text></svg>`;
   }
 
+  const band = target != null ? toleranceBand(target) : null;
   const values = series.map((p) => p.value);
-  if (target != null) values.push(target);
+  if (band) values.push(band[1]);
   const max = Math.max(...values, 1);
   const barW = Math.max(2, (width - padding * 2) / series.length - 2);
   const targetY = target != null ? height - padding - (target / max) * (height - padding * 2) : null;
@@ -208,6 +210,11 @@ export function barChartSvg(points, opts = {}) {
     })
     .join("");
 
+  // ±10% band around the target line, behind the bars (#206).
+  const bandRect = band
+    ? `<rect x="${padding}" y="${(height - padding - (band[1] / max) * (height - padding * 2)).toFixed(1)}" width="${width - padding * 2}" height="${(((band[1] - band[0]) / max) * (height - padding * 2)).toFixed(1)}" fill="var(--teal)" opacity="0.18" />`
+    : "";
+
   return `
     <svg viewBox="0 0 ${width} ${height}" class="chart-svg chart-svg--interactive" preserveAspectRatio="none">
       ${
@@ -215,7 +222,7 @@ export function barChartSvg(points, opts = {}) {
           ? `<line x1="${padding}" y1="${targetY.toFixed(1)}" x2="${width - padding}" y2="${targetY.toFixed(1)}" stroke="var(--muted)" stroke-width="1" stroke-dasharray="3 3" />`
           : ""
       }
-      ${bars}
+      ${bandRect}${bars}
       <text x="${padding}" y="12" class="chart-label">${formatNum(energyQuantity(max, energyUnit))}</text>
     </svg>`;
 }

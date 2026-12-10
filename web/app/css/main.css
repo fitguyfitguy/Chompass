@@ -2293,12 +2293,32 @@ body:has(coach-view) .toast {
   border-radius: 0.25rem;
   background: color-mix(in srgb, var(--teal) 16%, transparent);
   overflow: hidden;
+  position: relative;
 }
 
 .macro-progress__fill {
+  position: relative;
   height: 0.5rem;
   border-radius: 0.25rem;
   transition: width 300ms ease;
+}
+
+/* ±10% tolerance band segment (#206): stronger tint over the track, plus the
+   target tick at the goal position. Sits under the fill in paint order. */
+.macro-progress__band {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: color-mix(in srgb, var(--tube-color) 30%, transparent);
+}
+
+.macro-progress__tick {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: color-mix(in srgb, var(--text) 65%, transparent);
 }
 
 /* Android BodyMetricToggle segmented control */

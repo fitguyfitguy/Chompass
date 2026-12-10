@@ -22,6 +22,7 @@ import { escapeHtml } from "../lib/ui/html.js";
 import { shiftDate, todayIso } from "../lib/date.js";
 import { chevronRight } from "../lib/icons.js";
 import { trackerDailyAverage } from "../lib/chompass-core/tracker-averages.js";
+import { toleranceBand, toleranceStatus } from "../lib/chompass-core/progress-tolerance.js";
 
 const RANGES = [
   { id: "1W", labelKey: "progress.range_1w", days: 7 },
@@ -74,16 +75,33 @@ const ICONS = {
  * Home-tube palette.
  */
 function macroRow(label, current, goal, tubeCss, unit = "g") {
-  const pct = goal > 0 ? Math.min(100, (current / goal) * 100) : 0;
+  const band = toleranceBand(goal);
+  const status = toleranceStatus(current, goal);
+  // Scale tops out at the band's high edge so the ±10% band segment and the
+  // target tick sit inside the track (#206), mirroring Android.
+  const scaleMax = band ? band[1] : goal;
+  const pct = scaleMax > 0 ? Math.min(100, (current / scaleMax) * 100) : 0;
   const cur = Math.round(current);
   const g = Math.round(goal);
+  const fillColor = status === "over" ? "var(--over)" : "var(--tube-color)";
+  const fillOpacity = status === "under" ? "0.55" : "1";
+  const statusLabel = status ? t(`progress.tolerance_${status}`) : null;
+  const aria = statusLabel
+    ? ` role="img" aria-label="${escapeHtml(`${label}, ${cur}${unit} / ${g}${unit}, ${statusLabel}`)}"`
+    : "";
+  const bandSegment = band
+    ? `<div class="macro-progress__band" style="left:${((band[0] / scaleMax) * 100).toFixed(2)}%;width:${(((band[1] - band[0]) / scaleMax) * 100).toFixed(2)}%"></div>`
+    : "";
+  const tick = band
+    ? `<div class="macro-progress__tick" style="left:${((goal / scaleMax) * 100).toFixed(2)}%"></div>`
+    : "";
   return `
-    <div class="macro-progress macro-row--${tubeCss}">
+    <div class="macro-progress macro-row--${tubeCss}"${aria}>
       <div class="macro-progress__head">
         <span style="color:var(--tube-color)">${label}</span>
         <span>${cur}${unit} / ${g}${unit}</span>
       </div>
-      <div class="macro-progress__track"><div class="macro-progress__fill" style="width:${Math.max(2, pct)}%;background:var(--tube-color)"></div></div>
+      <div class="macro-progress__track">${bandSegment}<div class="macro-progress__fill" style="width:${Math.max(2, pct)}%;background:${fillColor};opacity:${fillOpacity}"></div>${tick}</div>
     </div>`;
 }
 
@@ -598,7 +616,10 @@ export class ProgressView extends HTMLElement {
         ${
           calorieBars.length === 0
             ? `<p class="progress-empty">${t("progress.no_food")}</p>`
-            : barChartSvg(calorieBars, { target: targets?.calories ?? null, energyUnit })
+            : barChartSvg(calorieBars, { target: targets?.calories ?? null, energyUnit }) +
+              (targets?.calories
+                ? `<p class="progress-empty">${t("progress.calorie_tolerance_legend")}</p>`
+                : "")
         }
       </div>
 

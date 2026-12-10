@@ -233,16 +233,24 @@ internal fun CalorieSection(
                         untrackedDays = untrackedDays,
                         typeColorOf = typeColorOf,
                     )
-                    if (untrackedCount > 0) {
+                    if (untrackedCount > 0 || calorieGoal > 0) {
                         Row(
                             horizontalArrangement = Arrangement.spacedBy(16.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            LegendSwatch(
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                label = stringResource(R.string.progress_untracked_legend),
-                                dashed = true,
-                            )
+                            if (calorieGoal > 0) {
+                                LegendSwatch(
+                                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.35f),
+                                    label = stringResource(R.string.progress_calorie_tolerance_legend),
+                                )
+                            }
+                            if (untrackedCount > 0) {
+                                LegendSwatch(
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    label = stringResource(R.string.progress_untracked_legend),
+                                    dashed = true,
+                                )
+                            }
                         }
                     }
                 }
