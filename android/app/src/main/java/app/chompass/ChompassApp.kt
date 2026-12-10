@@ -261,7 +261,7 @@ class AppContainer(app: ChompassApp) {
     val health = HealthConnectManager(app)
     val homeActivityReader = HomeActivityReader(health, prefs)
 
-    val syncRepository = SyncRepository(prefs, appContext = appContext, imageStore = imageStore, keyStoreProvider = { keyStore })
+    val syncRepository = SyncRepository(prefs, appContext = appContext, imageStore = imageStore, scope = app.applicationScope, keyStoreProvider = { keyStore })
     val profileRepository = ProfileRepository(prefs)
     val goalJournalService = GoalJournalService(prefs, profileRepository)
     val foodRepository = FoodRepository(prefs, health, imageStore, syncRepository)

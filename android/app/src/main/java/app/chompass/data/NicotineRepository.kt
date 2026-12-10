@@ -65,7 +65,7 @@ class NicotineRepository(
             list.map { it.copy(kind = to) }
         }
         prefs.applyNicotineBucketChanges(upsertsByMonth = byMonth)
-        moved.forEach { sync?.touch(it.id, "nicotine") }
+        sync?.touchMany(moved.map { it.id to "nicotine" })
     }
 
     private fun NicotineEntry.month(): YearMonth = YearMonth.from(date.atZone(ZoneId.systemDefault()))

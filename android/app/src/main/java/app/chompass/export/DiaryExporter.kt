@@ -110,8 +110,9 @@ object DiaryExporter {
         if (byDay.isEmpty() && format == DiaryFormat.CSV) return null
         if (byDay.isEmpty() && noteByDay.isEmpty() && untrackedInRange.isEmpty()) return null
 
+        val journalByDate = MacroPlanResolver.journalByDate(goalJournal)
         val targetsForDay: (LocalDate) -> Targets = { date ->
-            val resolved = MacroPlanResolver.targetsForJournaled(goalJournal, profile, date, today)
+            val resolved = MacroPlanResolver.targetsForJournaled(journalByDate, profile, date, today)
             Targets(
                 calories = resolved.targets.calories,
                 protein = resolved.targets.proteinG.toDouble(),
@@ -156,7 +157,13 @@ object DiaryExporter {
         // duplicate refs so identical bytes produce a single ZIP entry.
         val refsByEntryId = mutableMapOf<String, List<String>>()
         val fileByRef = linkedMapOf<String, File>()
+        // Only in-range entries hash photos (same window build() applies);
+        // a 7-day export must not read years of photo files.
+        val lo = if (start.isAfter(end)) end else start
+        val hi = if (start.isAfter(end)) start else end
         for (e in entries) {
+            val day = e.timestamp.atZone(zone).toLocalDate()
+            if (day.isBefore(lo) || day.isAfter(hi)) continue
             val refs = mutableListOf<String>()
             for (file in photoFilesByEntryId[e.id.toString()].orEmpty()) {
                 if (!file.canRead() || file.length() == 0L) continue

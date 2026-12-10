@@ -155,7 +155,11 @@ fun ExportDiarySheet(
                     val chooserTitle = context.getString(R.string.export_diary_title)
                     try {
                         if (includePhotos && format == DiaryFormat.JSON) {
+                            val expLo = if (lo.isAfter(hi)) hi else lo
+                            val expHi = if (lo.isAfter(hi)) lo else hi
                             val photoFilesByEntryId = entries.mapNotNull { e ->
+                                val day = e.timestamp.atZone(java.time.ZoneId.systemDefault()).toLocalDate()
+                                if (day.isBefore(expLo) || day.isAfter(expHi)) return@mapNotNull null
                                 val file = e.imageFilename
                                     ?.let { container.imageStore.file(it) }
                                     ?.takeIf { it.canRead() && it.length() > 0 }
@@ -192,14 +196,16 @@ fun ExportDiarySheet(
                                 chooserTitle = chooserTitle,
                             )
                         } else {
-                            val result = DiaryExporter.build(
-                                entries = entries, start = lo, end = hi, format = format,
-                                profile = profile, mealDisplay = { mealNames[it] ?: it },
-                                notes = notes,
-                                goalJournal = goalJournal,
-                                untrackedDates = untrackedDates,
-                                untrackedKcalByDay = untrackedKcalByDay,
-                            )
+                            val result = withContext(Dispatchers.Default) {
+                                DiaryExporter.build(
+                                    entries = entries, start = lo, end = hi, format = format,
+                                    profile = profile, mealDisplay = { mealNames[it] ?: it },
+                                    notes = notes,
+                                    goalJournal = goalJournal,
+                                    untrackedDates = untrackedDates,
+                                    untrackedKcalByDay = untrackedKcalByDay,
+                                )
+                            }
                             if (result == null) {
                                 status = context.getString(R.string.export_no_meals)
                                 return@launch

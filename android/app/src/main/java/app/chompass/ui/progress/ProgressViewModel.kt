@@ -574,11 +574,12 @@ private fun ProgressSnapshot.toUiState(anchorDate: LocalDate = LocalDate.now()):
     val baseTargets = base.profile?.let { MacroPlanResolver.baseTargets(it) }
     val rangeTargets = MacroPlanResolver.journalAverage(base.goalJournal, rangeStartDay, rangeEndDay)
         ?: baseTargets
+    val journalByDate = MacroPlanResolver.journalByDate(base.goalJournal)
     val dailyCalorieGoals = calorieSlots
         .filter { it.kcal != null }
         .associate { slot ->
             slot.day to MacroPlanResolver
-                .targetsForJournaled(base.goalJournal, base.profile, slot.day, anchorDate)
+                .targetsForJournaled(journalByDate, base.profile, slot.day, anchorDate)
                 .targets.calories
         }
     // Marker-lane inputs: one resolver pass per day in range (pure math).
@@ -587,7 +588,7 @@ private fun ProgressSnapshot.toUiState(anchorDate: LocalDate = LocalDate.now()):
     var dayTypeDay = chartStartDay
     while (!dayTypeDay.isAfter(rangeEndDay)) {
         val resolved = MacroPlanResolver
-            .targetsForJournaled(base.goalJournal, base.profile, dayTypeDay, anchorDate)
+            .targetsForJournaled(journalByDate, base.profile, dayTypeDay, anchorDate)
         resolved.profileId?.let { id ->
             val key = dayTypeDay.toString()
             dayTypeByDay[key] = id

@@ -10,6 +10,9 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
@@ -71,7 +74,7 @@ internal class JsonBucketStore<T>(
     suspend fun warm(months: Collection<YearMonth>) = mutex.withLock {
         val missing = months.filter { it !in cache.value }
         if (missing.isEmpty()) return
-        val loaded = missing.associateWith { decodeFile(it) }
+        val loaded = loadMissingLocked(missing)
         cache.value = cache.value + loaded
     }
 
@@ -181,7 +184,7 @@ internal class JsonBucketStore<T>(
     private suspend fun warmLocked(months: List<YearMonth>) {
         val missing = months.filter { it !in cache.value }
         if (missing.isEmpty()) return
-        cache.value = cache.value + missing.associateWith { decodeFile(it) }
+        cache.value = cache.value + loadMissingLocked(missing)
     }
 
     private suspend fun monthsOnDiskLocked(): List<YearMonth> = withContext(io) {
@@ -196,20 +199,32 @@ internal class JsonBucketStore<T>(
             ?: emptyList()
     }
 
-    private suspend fun decodeFile(month: YearMonth): List<T> = withContext(io) {
+    private suspend fun decodeFileResult(month: YearMonth): Pair<List<T>, Boolean> = withContext(io) {
         val file = monthFile(month)
-        if (!file.isFile) return@withContext emptyList()
+        if (!file.isFile) return@withContext emptyList<T>() to false
         when (val decoded = LenientJsonList.decode(json, serializer, file.readText())) {
-            is PersistedListDecode.Corrupt -> {
-                needsPreservation += month
-                emptyList()
-            }
-            is PersistedListDecode.Decoded -> {
-                if (decoded.dropped > 0) needsPreservation += month
-                decoded.items
-            }
-            PersistedListDecode.Missing -> emptyList()
+            is PersistedListDecode.Corrupt -> emptyList<T>() to true
+            is PersistedListDecode.Decoded -> decoded.items to (decoded.dropped > 0)
+            PersistedListDecode.Missing -> emptyList<T>() to false
         }
+    }
+
+    /**
+     * Decodes [missing] month files concurrently. Callers hold [mutex], so
+     * merging the preservation flags back into [needsPreservation] here is
+     * race-free even though the decodes themselves run in parallel.
+     */
+    private suspend fun loadMissingLocked(missing: List<YearMonth>): Map<YearMonth, List<T>> {
+        if (missing.isEmpty()) return emptyMap()
+        val decoded = coroutineScope {
+            missing.map { month -> async(io) { month to decodeFileResult(month) } }.awaitAll()
+        }
+        val loaded = LinkedHashMap<YearMonth, List<T>>(decoded.size)
+        for ((month, result) in decoded) {
+            if (result.second) needsPreservation += month
+            loaded[month] = result.first
+        }
+        return loaded
     }
 
     private suspend fun writeFileLocked(month: YearMonth, entries: List<T>) = withContext(io) {

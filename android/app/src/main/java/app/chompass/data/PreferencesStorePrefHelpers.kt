@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.builtins.ListSerializer
@@ -62,8 +63,10 @@ private const val TAG = "PreferencesStore"
 internal fun <T> PreferencesStore.listPref(
     key: Preferences.Key<String>,
     serializer: KSerializer<T>,
-): Flow<List<T>> = dataStore.data.map { prefs -> prefs.decodeList(key, serializer, json) }
-
+): Flow<List<T>> = dataStore.data
+    .map { it[key] }
+    .distinctUntilChanged()
+    .map { raw -> decodeRawList(raw, key, serializer, json) }
 internal suspend fun <T> PreferencesStore.setListPref(
     key: Preferences.Key<String>,
     serializer: KSerializer<T>,
@@ -97,15 +100,18 @@ internal suspend fun <T> PreferencesStore.editListPref(
 internal fun <T> PreferencesStore.objectPref(
     key: Preferences.Key<String>,
     serializer: KSerializer<T>,
-): Flow<T?> = dataStore.data.map { prefs ->
-    prefs[key]?.let { raw ->
-        runCatching { json.decodeFromString(serializer, raw) }
-            .onFailure { e ->
-                Log.w(TAG, "Undecodable object pref '${key.name}' — treating as null until it is preserved on next write", e)
-            }
-            .getOrNull()
+): Flow<T?> = dataStore.data
+    .map { it[key] }
+    .distinctUntilChanged()
+    .map { raw ->
+        raw?.let {
+            runCatching { json.decodeFromString(serializer, it) }
+                .onFailure { e ->
+                    Log.w(TAG, "Undecodable object pref '${key.name}' — treating as null until it is preserved on next write", e)
+                }
+                .getOrNull()
+        }
     }
-}
 
 internal suspend fun <T> PreferencesStore.setObjectPref(
     key: Preferences.Key<String>,
@@ -143,8 +149,16 @@ internal fun <T> Preferences.decodeList(
     key: Preferences.Key<String>,
     serializer: KSerializer<T>,
     json: Json,
+): List<T> = decodeRawList(this[key], key, serializer, json)
+
+/** [decodeList] from a raw string, so [listPref] can dedupe on the raw blob before decoding. */
+internal fun <T> decodeRawList(
+    raw: String?,
+    key: Preferences.Key<String>,
+    serializer: KSerializer<T>,
+    json: Json,
 ): List<T> {
-    val decoded = LenientJsonList.decode(json, serializer, this[key])
+    val decoded = LenientJsonList.decode(json, serializer, raw)
     when (decoded) {
         is PersistedListDecode.Corrupt ->
             Log.w(TAG, "Stored '${key.name}' could not be decoded; showing empty until it is preserved on next write")
