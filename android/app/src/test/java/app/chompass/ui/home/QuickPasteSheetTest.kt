@@ -47,7 +47,7 @@ class QuickPasteSheetTest {
                 state = state,
                 isSaving = isSaving,
                 onDismiss = { dismissed++ },
-                onSave = { saved += it },
+                onSave = { saved.addAll(it) },
             )
         }
     }
@@ -245,18 +245,19 @@ class QuickPasteSheetTest {
     }
 
     @Test
-    fun `explicit zero is kept and saved as zero`() {
+    fun `zero calories block save like manual entry`() {
         render()
         type("苏打水 0大卡 0蛋白 0碳水 0脂肪")
 
         assertEquals("0", fieldText(QuickPasteTestTags.KCAL))
         assertEquals("0", fieldText(QuickPasteTestTags.CARBS))
-
-        saveButton().performScrollTo().performClick()
+        saveButton().assertIsNotEnabled()
+        composeRule.onNodeWithText("Calories must be above 0, like Manual entry.").assertExists()
+        assertTrue(saved.isEmpty())
+        // Fixing the calories unblocks the same row.
+        composeRule.onNodeWithTag(QuickPasteTestTags.KCAL).performTextReplacement("10")
         composeRule.waitForIdle()
-
-        assertEquals(0, saved.single().caloriesKcal)
-        assertEquals(0.0, saved.single().carbsG, 0.001)
+        saveButton().assertIsEnabled()
     }
 
     // --------------------------------- optional-field parity (review round 3)
@@ -330,5 +331,106 @@ class QuickPasteSheetTest {
         composeRule.onNodeWithText("Enter a number for Protein.").assertExists()
         composeRule.onAllNodesWithText("Not found: Protein. The diary needs these; type a value (0 is fine).")
             .assertCountEquals(0)
+    }
+
+    // --------------------------------------------- bulk paste (#165)
+
+    @Test
+    fun `multiple lines become one editable row per line and save in order`() {
+        render()
+        type(
+            "Chicken rice bowl | 520 kcal | 42 g protein | 51 g carbs | 15 g fat | 4 g fiber\n" +
+                "Greek yogurt | 340 kcal | 24 g protein | 48 g carbs | 8 g fat | 6 g fiber",
+        )
+
+        assertEquals("Chicken rice bowl", fieldText(QuickPasteTestTags.NAME))
+        assertEquals("520", fieldText(QuickPasteTestTags.KCAL))
+        assertEquals("Greek yogurt", fieldText(QuickPasteTestTags.name(1)))
+        assertEquals("340", fieldText(QuickPasteTestTags.kcal(1)))
+        assertEquals("24", fieldText(QuickPasteTestTags.protein(1)))
+        assertEquals("6", fieldText(QuickPasteTestTags.fiber(1)))
+
+        // Editing the second row does not touch the first.
+        composeRule.onNodeWithTag(QuickPasteTestTags.kcal(1)).performTextReplacement("341")
+        composeRule.waitForIdle()
+        assertEquals("520", fieldText(QuickPasteTestTags.KCAL))
+
+        saveButton().performScrollTo().performClick()
+        composeRule.waitForIdle()
+
+        assertEquals(2, saved.size)
+        assertEquals("Chicken rice bowl", saved[0].name)
+        assertEquals(520, saved[0].caloriesKcal)
+        assertEquals(4.0, saved[0].fiberG!!, 0.001)
+        assertEquals("Greek yogurt", saved[1].name)
+        assertEquals(341, saved[1].caloriesKcal)
+    }
+
+    @Test
+    fun `one invalid line blocks the whole save until it is fixed`() {
+        render()
+        type(
+            "Chicken 350 kcal 30 protein 20 carbs 10 fat\n" +
+                "Mystery bowl 300 kcal 20 protein",
+        )
+
+        saveButton().assertIsNotEnabled()
+        composeRule.onNodeWithText("Not found: Carbs, Fat. The diary needs these; type a value (0 is fine).")
+            .assertExists()
+        assertTrue(saved.isEmpty())
+
+        composeRule.onNodeWithTag(QuickPasteTestTags.carbs(1)).performTextReplacement("40")
+        composeRule.onNodeWithTag(QuickPasteTestTags.fat(1)).performTextReplacement("9")
+        composeRule.waitForIdle()
+        saveButton().assertIsEnabled()
+
+        saveButton().performScrollTo().performClick()
+        composeRule.waitForIdle()
+        assertEquals(2, saved.size)
+        assertEquals("Mystery bowl", saved[1].name)
+        assertEquals(40.0, saved[1].carbsG, 0.001)
+    }
+
+    @Test
+    fun `unparseable line stays as a flagged row and is never saved`() {
+        render()
+        type(
+            "Chicken 350 kcal 30 protein 20 carbs 10 fat\n" +
+                "今天吃了点东西",
+        )
+
+        saveButton().assertIsNotEnabled()
+        composeRule.onNodeWithText("No nutrition numbers found. Try “Chicken 350 kcal 30 protein”.")
+            .assertExists()
+        assertTrue(saved.isEmpty())
+    }
+
+    @Test
+    fun `blank lines between foods produce no rows`() {
+        render()
+        type(
+            "\nChicken 350 kcal 30 protein 20 carbs 10 fat\n\n" +
+                "Chicken 350 kcal 30 protein 20 carbs 10 fat\n",
+        )
+
+        saveButton().performScrollTo().performClick()
+        composeRule.waitForIdle()
+        assertEquals(2, saved.size)
+    }
+
+    @Test
+    fun `state keeps bulk rows and per row edits`() {
+        val state = QuickPasteState()
+        state.onTextChange(
+            "Chicken 350 kcal 30 protein 20 carbs 10 fat\n" +
+                "Mystery bowl 300 kcal 20 protein 40 carbs 9 fat",
+        )
+        state.rows[1].onKcalChange("301")
+
+        assertEquals(2, state.rows.size)
+        assertEquals("Chicken", state.rows[0].name)
+        assertEquals("301", state.rows[1].kcalText)
+        assertEquals(2, state.drafts?.size)
+        assertEquals(301, state.drafts!![1].caloriesKcal)
     }
 }

@@ -176,6 +176,19 @@ object NutritionTextParser {
         )
     }
 
+    /**
+     * Parse multi-line paste input (issue #165): one [QuickPasteLine] per
+     * non-blank line, in order. Blank lines carry no food and produce no row.
+     * A non-blank line that parses to nothing still returns a row carrying
+     * [QuickPasteIssue.NoNutritionFound], so the preview can flag it for
+     * correction instead of dropping it silently.
+     */
+    fun parseLines(raw: String): List<QuickPasteLine> =
+        raw.lineSequence()
+            .filter { it.isNotBlank() }
+            .map { line -> QuickPasteLine(rawLine = line.trim(), result = parse(line)) }
+            .toList()
+
     // ---------------------------------------------------------------- grammar
 
     /** Calorie/protein/carbs/fat are non-null columns in [app.chompass.models.FoodEntry]. */
@@ -640,5 +653,11 @@ data class QuickPasteParseResult(
     val conflicts: List<QuickPasteIssue.ConflictingValues>
         get() = issues.filterIsInstance<QuickPasteIssue.ConflictingValues>()
 }
+
+/** One non-blank pasted line and its parse outcome, kept together for the bulk preview. */
+data class QuickPasteLine(
+    val rawLine: String,
+    val result: QuickPasteParseResult,
+)
 
 private enum class UnitFamily { NONE, KCAL, KJ, MASS, OTHER }

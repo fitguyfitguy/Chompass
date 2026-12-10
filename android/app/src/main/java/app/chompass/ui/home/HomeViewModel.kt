@@ -4122,37 +4122,20 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
             if (_ui.value.saving) return@launch
             _ui.update { it.copy(saving = true) }
             try {
-                val entry = micronutrients.applyTo(
-                    FoodEntry(
-                        name = disambiguateFoodName(
-                            name,
-                            container.foodRepository.existingFoodIdentityKeys(),
-                        ),
-                        calories = calories,
-                        protein = protein,
-                        carbs = carbs,
-                        fat = fat,
-                        timestamp = timestampForLogging(
-                            _selectedDate.value,
-                            Instant.now(),
-                            ZoneId.systemDefault(),
-                            logTime,
-                        ),
-                        source = FoodSource.MANUAL,
-                        mealType = mealType,
-                        servingSizeGrams = servingSizeGrams,
-                        servingUnitOptions = servingUnitOptions,
-                        selectedServingUnit = if (servingUnitOptions.isEmpty()) null else selectedServingUnit,
-                        selectedServingQuantity = if (servingUnitOptions.isEmpty()) null else selectedServingQuantity,
-                        planned = plannedFor(
-                            _ui.value.mealPlanningEnabled,
-                            planAction = false,
-                            targetDate = _selectedDate.value,
-                            today = LocalDate.now(),
-                        ),
-                    )
+                val entry = persistManualEntry(
+                    name = name,
+                    calories = calories,
+                    protein = protein,
+                    carbs = carbs,
+                    fat = fat,
+                    micronutrients = micronutrients,
+                    mealType = mealType,
+                    servingSizeGrams = servingSizeGrams,
+                    servingUnitOptions = servingUnitOptions,
+                    selectedServingUnit = selectedServingUnit,
+                    selectedServingQuantity = selectedServingQuantity,
+                    logTime = logTime,
                 )
-                container.foodRepository.addEntry(entry, writeHealth = false)
                 // Health Connect mirroring is the slowest save step (IPC). Run it
                 // in the background so the sheet can dismiss as soon as the diary
                 // row is on disk (same contract as saveAnalysis).
@@ -4164,28 +4147,104 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
     }
 
     /**
-     * Quick Paste Nutrition Entry: the parser already produced a confirmed
-     * draft, and this hands it to the exact same manual-entry save as the
-     * "Manual entry" dialog — name disambiguation, planned-entry handling,
-     * Health Connect mirroring and the `saving` re-entrancy guard all come
-     * along for free. Fiber is the one field [saveManualEntry] cannot take as a
-     * positional argument, so it rides [MicronutrientValues].
+     * Build and store one manual entry. Callers own the `saving` flag, so a
+     * bulk save can persist every row under one flag. Name disambiguation
+     * re-reads the saved identities on each call, so two same-name rows in
+     * one bulk paste still get distinct identities.
      */
+    private suspend fun persistManualEntry(
+        name: String,
+        calories: Int,
+        protein: Double,
+        carbs: Double,
+        fat: Double,
+        micronutrients: MicronutrientValues = MicronutrientValues(),
+        mealType: String = MealType.currentMealId,
+        servingSizeGrams: Double = 0.0,
+        servingUnitOptions: List<ServingUnitOption> = emptyList(),
+        selectedServingUnit: String? = null,
+        selectedServingQuantity: Double? = null,
+        logTime: LocalTime,
+    ): FoodEntry {
+        val entry = micronutrients.applyTo(
+            FoodEntry(
+                name = disambiguateFoodName(
+                    name,
+                    container.foodRepository.existingFoodIdentityKeys(),
+                ),
+                calories = calories,
+                protein = protein,
+                carbs = carbs,
+                fat = fat,
+                timestamp = timestampForLogging(
+                    _selectedDate.value,
+                    Instant.now(),
+                    ZoneId.systemDefault(),
+                    logTime,
+                ),
+                source = FoodSource.MANUAL,
+                mealType = mealType,
+                servingSizeGrams = servingSizeGrams,
+                servingUnitOptions = servingUnitOptions,
+                selectedServingUnit = if (servingUnitOptions.isEmpty()) null else selectedServingUnit,
+                selectedServingQuantity = if (servingUnitOptions.isEmpty()) null else selectedServingQuantity,
+                planned = plannedFor(
+                    _ui.value.mealPlanningEnabled,
+                    planAction = false,
+                    targetDate = _selectedDate.value,
+                    today = LocalDate.now(),
+                ),
+            )
+        )
+        container.foodRepository.addEntry(entry, writeHealth = false)
+        return entry
+    }
+
+    /**
+     * Quick Paste Nutrition Entry: the parser already produced confirmed
+     * drafts, and this hands each one to the exact same manual-entry save as
+     * the "Manual entry" dialog, per row (issue #165 bulk paste). Name
+     * disambiguation, planned-entry handling, Health Connect mirroring and
+     * the `saving` re-entrancy guard all come along. Fiber is the one field
+     * [saveManualEntry] cannot take as a positional argument, so it rides
+     * [MicronutrientValues]. The bulk loop runs under one `saving` flag, so
+     * the per-call guard in [saveManualEntry] cannot drop rows 2..n.
+     */
+    fun saveQuickPasteEntries(
+        drafts: List<app.chompass.services.quickpaste.QuickPasteDraft>,
+        mealType: String = MealType.currentMealId,
+        logTime: LocalTime,
+    ) {
+        if (drafts.isEmpty() || _ui.value.saving) return
+        viewModelScope.launch {
+            if (_ui.value.saving) return@launch
+            _ui.update { it.copy(saving = true) }
+            try {
+                val saved = drafts.map { draft ->
+                    persistManualEntry(
+                        name = draft.name,
+                        calories = draft.caloriesKcal,
+                        protein = draft.proteinG,
+                        carbs = draft.carbsG,
+                        fat = draft.fatG,
+                        micronutrients = MicronutrientValues(fiber = draft.fiberG),
+                        mealType = mealType,
+                        logTime = logTime,
+                    )
+                }
+                mirrorToHealthBackground(saved)
+            } finally {
+                _ui.update { it.copy(saving = false) }
+            }
+        }
+    }
+
     fun saveQuickPasteEntry(
         draft: app.chompass.services.quickpaste.QuickPasteDraft,
         mealType: String = MealType.currentMealId,
         logTime: LocalTime,
     ) {
-        saveManualEntry(
-            name = draft.name,
-            calories = draft.caloriesKcal,
-            protein = draft.proteinG,
-            carbs = draft.carbsG,
-            fat = draft.fatG,
-            micronutrients = MicronutrientValues(fiber = draft.fiberG),
-            mealType = mealType,
-            logTime = logTime,
-        )
+        saveQuickPasteEntries(drafts = listOf(draft), mealType = mealType, logTime = logTime)
     }
 
     /**

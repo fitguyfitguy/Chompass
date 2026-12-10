@@ -394,4 +394,53 @@ class NutritionTextParserTest {
             assertTrue("name longer than input for ${text.take(20)}", r.foodName.length <= text.length)
         }
     }
+
+    // ------------------------------------------------- bulk lines (#165)
+
+    @Test
+    fun `parseLines parses the issue example one row per line`() {
+        // The trailing serving grams are not a nutrient keyword, so the
+        // #183 grammar leaves them in the name. The preview name is editable,
+        // which is where the user removes them before saving.
+        val lines = NutritionTextParser.parseLines(
+            """
+            Chicken rice bowl with vegetables | 520 kcal | 42 g protein | 51 g carbs | 15 g fat | 4 g fiber | 450 g
+            Greek yogurt with berries and oats | 340 kcal | 24 g protein | 48 g carbs | 8 g fat | 6 g fiber | 320 g
+            Protein pancakes with banana | 410 kcal | 32 g protein | 52 g carbs | 9 g fat | 5 g fiber | 280 g
+            """.trimIndent(),
+        )
+
+        assertEquals(3, lines.size)
+        assertAll(lines[0].result, name = "Chicken rice bowl with vegetables 450 g", kcal = 520.0, protein = 42.0, carbs = 51.0, fat = 15.0, fiber = 4.0)
+        assertAll(lines[1].result, name = "Greek yogurt with berries and oats 320 g", kcal = 340.0, protein = 24.0, carbs = 48.0, fat = 8.0, fiber = 6.0)
+        assertAll(lines[2].result, name = "Protein pancakes with banana 280 g", kcal = 410.0, protein = 32.0, carbs = 52.0, fat = 9.0, fiber = 5.0)
+        assertTrue(lines[0].rawLine.startsWith("Chicken rice bowl"))
+    }
+
+    @Test
+    fun `parseLines skips blank lines and handles CRLF`() {
+        val lines = NutritionTextParser.parseLines(
+            "\nChicken 350 kcal 30 protein 20 carbs 10 fat\r\n\r\nChicken 350 kcal 30 protein 20 carbs 10 fat\n  \n",
+        )
+
+        assertEquals(2, lines.size)
+    }
+
+    @Test
+    fun `parseLines keeps an unparseable line as a flagged row`() {
+        val lines = NutritionTextParser.parseLines(
+            "今天吃了点东西\nChicken 350 kcal 30 protein 20 carbs 10 fat",
+        )
+
+        assertEquals(2, lines.size)
+        assertEquals("今天吃了点东西", lines[0].rawLine)
+        assertTrue(lines[0].result.issues.contains(QuickPasteIssue.NoNutritionFound))
+        assertTrue(lines[1].result.issues.isEmpty())
+    }
+
+    @Test
+    fun `parseLines of blank input is empty`() {
+        assertTrue(NutritionTextParser.parseLines("").isEmpty())
+        assertTrue(NutritionTextParser.parseLines("\n\n  \n").isEmpty())
+    }
 }

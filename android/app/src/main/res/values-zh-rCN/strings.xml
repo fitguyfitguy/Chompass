@@ -267,7 +267,7 @@
     <string name="home_menu_quick_paste">快捷粘贴</string>
     <!-- 快捷粘贴营养录入：本地解析，不调用 AI。 -->
     <string name="quick_paste_title">快捷粘贴</string>
-    <string name="quick_paste_input_placeholder">粘贴营养文本，例如 鸡胸肉 350 kcal 30蛋白 20碳水 10脂肪</string>
+    <string name="quick_paste_input_placeholder">粘贴营养文本，每行一个食物，例如 鸡胸肉 350 kcal 30蛋白 20碳水 10脂肪</string>
     <string name="quick_paste_name_label">食物名称</string>
     <string name="quick_paste_name_placeholder">食物名称</string>
     <string name="quick_paste_field_label">%1$s（%2$s）</string>
@@ -282,6 +282,9 @@
     <string name="quick_paste_out_of_range">「%1$s」超出单条日记记录可接受的范围。</string>
     <string name="quick_paste_negative">「%1$s」是负数，请填写正数。</string>
     <string name="quick_paste_implausible">「%1$s」的数值 %2$s 超过单条记录的上限。</string>
+    <string name="quick_paste_zero_calories">热量必须大于 0，与手动输入一致。</string>
+    <string name="quick_paste_language_note">每行一个食物。识别英文和简体中文营养文本。其他语言可能需要在下方预览中修正。</string>
+    <string name="quick_paste_line_label">第 %1$d 行</string>
     <string name="home_menu_saved_meals">已保存的餐食</string>
     <string name="home_menu_barcode">条形码</string>
     <string name="shortcut_camera_short">相机</string>

@@ -12,6 +12,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -34,6 +35,7 @@ import app.chompass.services.quickpaste.NutrientField
 import app.chompass.services.quickpaste.NutritionTextParser
 import app.chompass.services.quickpaste.QuickPasteDraft
 import app.chompass.services.quickpaste.QuickPasteIssue
+import app.chompass.services.quickpaste.QuickPasteParseResult
 import app.chompass.ui.components.ChompassBottomSheet
 import app.chompass.ui.components.ChompassPrimaryButton
 import app.chompass.ui.components.ChompassTextField
@@ -43,20 +45,21 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /**
- * Quick Paste Nutrition Entry (prototype).
+ * Quick Paste Nutrition Entry.
  *
  * One text box, a deterministic local parse (see
- * [app.chompass.services.quickpaste.NutritionTextParser]), six editable fields,
- * and a Save that goes through the same manual-entry path as the existing
- * "Manual entry" dialog. Nothing is written to the diary until the user taps
- * Save, and nothing here touches an AI provider.
+ * [app.chompass.services.quickpaste.NutritionTextParser]), and one editable
+ * preview row per pasted line (issue #165 bulk paste). Save goes through the
+ * same manual-entry path as the existing "Manual entry" dialog, once per
+ * preview row, and only fires when every row is valid. Nothing is written to
+ * the diary until the user taps Save, and nothing here touches an AI provider.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun QuickPasteSheet(
     isSaving: Boolean,
     onDismiss: () -> Unit,
-    onSave: (QuickPasteDraft) -> Unit,
+    onSave: (List<QuickPasteDraft>) -> Unit,
 ) {
     val state = rememberSaveable(saver = QuickPasteState.Saver) { QuickPasteState() }
     val scrollState = rememberScrollState()
@@ -83,7 +86,7 @@ internal fun QuickPasteSheetContent(
     state: QuickPasteState,
     isSaving: Boolean,
     onDismiss: () -> Unit,
-    onSave: (QuickPasteDraft) -> Unit,
+    onSave: (List<QuickPasteDraft>) -> Unit,
     modifier: Modifier = Modifier,
     scrollState: androidx.compose.foundation.ScrollState = rememberScrollState(),
 ) {
@@ -111,86 +114,32 @@ internal fun QuickPasteSheetContent(
                     .testTag(QuickPasteTestTags.INPUT),
             )
 
-            if (state.text.isNotBlank()) {
-                QuickPasteIssueLines(state)
-            }
+            Text(
+                stringResource(R.string.quick_paste_language_note),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
 
-            Column {
-                Text(
-                    stringResource(R.string.quick_paste_name_label),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Spacer(Modifier.height(4.dp))
-                val nameLabel = stringResource(R.string.quick_paste_name_label)
-                ChompassTextField(
-                    value = state.name,
-                    onValueChange = state::onNameChange,
-                    placeholder = stringResource(R.string.quick_paste_name_placeholder),
-                    singleLine = true,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag(QuickPasteTestTags.NAME)
-                        // The visible caption is a sibling Text, so the field
-                        // needs its own accessible name for screen readers.
-                        .semantics { contentDescription = nameLabel },
-                )
-            }
-
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                NumberField(
-                    label = stringResource(R.string.nutrition_label_calories),
-                    unit = stringResource(R.string.unit_kcal),
-                    value = state.kcalText,
-                    onValueChange = { state.onKcalChange(it) },
-                    tag = QuickPasteTestTags.KCAL,
-                    modifier = Modifier.weight(1f),
-                )
-                NumberField(
-                    label = stringResource(R.string.nutrition_label_protein),
-                    unit = stringResource(R.string.unit_g),
-                    value = state.proteinText,
-                    onValueChange = { state.onProteinChange(it) },
-                    tag = QuickPasteTestTags.PROTEIN,
-                    modifier = Modifier.weight(1f),
-                )
-            }
-
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                NumberField(
-                    label = stringResource(R.string.nutrition_label_carbs),
-                    unit = stringResource(R.string.unit_g),
-                    value = state.carbsText,
-                    onValueChange = { state.onCarbsChange(it) },
-                    tag = QuickPasteTestTags.CARBS,
-                    modifier = Modifier.weight(1f),
-                )
-                NumberField(
-                    label = stringResource(R.string.nutrition_label_fat),
-                    unit = stringResource(R.string.unit_g),
-                    value = state.fatText,
-                    onValueChange = { state.onFatChange(it) },
-                    tag = QuickPasteTestTags.FAT,
-                    modifier = Modifier.weight(1f),
-                )
-            }
-
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                NumberField(
-                    label = stringResource(R.string.nutrition_label_fiber),
-                    unit = stringResource(R.string.unit_g),
-                    value = state.fiberText,
-                    onValueChange = { state.onFiberChange(it) },
-                    tag = QuickPasteTestTags.FIBER,
-                    modifier = Modifier.weight(1f),
-                )
-                Spacer(Modifier.weight(1f))
+            state.rows.forEachIndexed { index, row ->
+                if (index > 0) {
+                    HorizontalDivider()
+                }
+                if (state.rows.size > 1) {
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            stringResource(R.string.quick_paste_line_label, index + 1),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Text(
+                            row.rawLine,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 2,
+                        )
+                    }
+                }
+                QuickPasteRowFields(row = row, index = index)
             }
 
             ChompassPrimaryButton(
@@ -203,6 +152,91 @@ internal fun QuickPasteSheetContent(
             )
 
             Spacer(Modifier.height(24.dp))
+        }
+    }
+}
+
+@Composable
+private fun QuickPasteRowFields(row: QuickPasteRowState, index: Int) {
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        if (row.rawLine.isNotBlank()) {
+            QuickPasteIssueLines(row)
+        }
+
+        Column {
+            Text(
+                stringResource(R.string.quick_paste_name_label),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.height(4.dp))
+            val nameLabel = stringResource(R.string.quick_paste_name_label)
+            ChompassTextField(
+                value = row.name,
+                onValueChange = row::onNameChange,
+                placeholder = stringResource(R.string.quick_paste_name_placeholder),
+                singleLine = true,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag(QuickPasteTestTags.name(index))
+                    .semantics { contentDescription = nameLabel },
+            )
+        }
+
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            NumberField(
+                label = stringResource(R.string.nutrition_label_calories),
+                unit = stringResource(R.string.unit_kcal),
+                value = row.kcalText,
+                onValueChange = { row.onKcalChange(it) },
+                tag = QuickPasteTestTags.kcal(index),
+                modifier = Modifier.weight(1f),
+            )
+            NumberField(
+                label = stringResource(R.string.nutrition_label_protein),
+                unit = stringResource(R.string.unit_g),
+                value = row.proteinText,
+                onValueChange = { row.onProteinChange(it) },
+                tag = QuickPasteTestTags.protein(index),
+                modifier = Modifier.weight(1f),
+            )
+        }
+
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            NumberField(
+                label = stringResource(R.string.nutrition_label_carbs),
+                unit = stringResource(R.string.unit_g),
+                value = row.carbsText,
+                onValueChange = { row.onCarbsChange(it) },
+                tag = QuickPasteTestTags.carbs(index),
+                modifier = Modifier.weight(1f),
+            )
+            NumberField(
+                label = stringResource(R.string.nutrition_label_fat),
+                unit = stringResource(R.string.unit_g),
+                value = row.fatText,
+                onValueChange = { row.onFatChange(it) },
+                tag = QuickPasteTestTags.fat(index),
+                modifier = Modifier.weight(1f),
+            )
+        }
+
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            NumberField(
+                label = stringResource(R.string.nutrition_label_fiber),
+                unit = stringResource(R.string.unit_g),
+                value = row.fiberText,
+                onValueChange = { row.onFiberChange(it) },
+                tag = QuickPasteTestTags.fiber(index),
+                modifier = Modifier.weight(1f),
+            )
+            Spacer(Modifier.weight(1f))
         }
     }
 }
@@ -239,22 +273,25 @@ private fun NumberField(
 }
 
 /**
- * Human-readable parse feedback. Errors (conflict, bad unit, missing required
- * column) are painted in the error colour; the kJ conversion and the untrusted
- * P/C/F note are neutral.
+ * Human-readable parse feedback for one preview row. Errors (conflict, bad
+ * unit, missing required column) are painted in the error colour; the kJ
+ * conversion and the untrusted P/C/F note are neutral.
  */
 @Composable
-private fun QuickPasteIssueLines(state: QuickPasteState) {
+private fun QuickPasteIssueLines(row: QuickPasteRowState) {
     val lines = mutableListOf<Pair<String, Boolean>>()
     // Both of these are computed from what the fields hold right now, because
     // the user can type something the parser never saw.
-    for (field in state.invalidNumberFields) {
+    for (field in row.invalidNumberFields) {
         lines += stringResource(R.string.quick_paste_invalid_number, fieldLabel(field)) to true
     }
-    for (field in state.outOfRangeFields) {
+    for (field in row.outOfRangeFields) {
         lines += stringResource(R.string.quick_paste_out_of_range, fieldLabel(field)) to true
     }
-    for (issue in state.visibleIssues()) {
+    if (row.zeroCalories) {
+        lines += stringResource(R.string.quick_paste_zero_calories) to true
+    }
+    for (issue in row.visibleIssues()) {
         when (issue) {
             QuickPasteIssue.NoNutritionFound ->
                 lines += stringResource(R.string.quick_paste_no_nutrition) to true
@@ -350,7 +387,7 @@ internal fun formatQuantity(value: Double?): String {
     return String.format(Locale.US, "%.2f", value).trimEnd('0').trimEnd('.')
 }
 
-/** Test tags for the Quick Paste sheet. */
+/** Test tags for the Quick Paste sheet. Row 0 keeps the unindexed tag. */
 internal object QuickPasteTestTags {
     const val INPUT = "quick-paste-input"
     const val NAME = "quick-paste-name"
@@ -360,44 +397,139 @@ internal object QuickPasteTestTags {
     const val FAT = "quick-paste-fat"
     const val FIBER = "quick-paste-fiber"
     const val SAVE = "quick-paste-save"
+
+    fun name(index: Int): String = if (index == 0) NAME else "$NAME-$index"
+    fun kcal(index: Int): String = if (index == 0) KCAL else "$KCAL-$index"
+    fun protein(index: Int): String = if (index == 0) PROTEIN else "$PROTEIN-$index"
+    fun carbs(index: Int): String = if (index == 0) CARBS else "$CARBS-$index"
+    fun fat(index: Int): String = if (index == 0) FAT else "$FAT-$index"
+    fun fiber(index: Int): String = if (index == 0) FIBER else "$FIBER-$index"
 }
 
 /**
- * Editable state behind the sheet. Parsing is pure; this class only decides
- * what lands in the fields, which issues are shown, and when a save may fire.
+ * Editable state behind the sheet. Parsing is pure; this class only splits
+ * the pasted text into one row per line, holds the rows, and gates the save.
  */
 @Stable
 internal class QuickPasteState {
     var text by mutableStateOf("")
         private set
-    var name by mutableStateOf("")
-        private set
-    var kcalText by mutableStateOf("")
-        private set
-    var proteinText by mutableStateOf("")
-        private set
-    var carbsText by mutableStateOf("")
-        private set
-    var fatText by mutableStateOf("")
-        private set
-    var fiberText by mutableStateOf("")
-        private set
-    var issues by mutableStateOf<List<QuickPasteIssue>>(emptyList())
+
+    var rows by mutableStateOf<List<QuickPasteRowState>>(emptyList())
         private set
 
-    /** Fields whose duplicate values made the parse ambiguous. */
-    var conflictFields by mutableStateOf<Set<NutrientField>>(emptySet())
-        private set
-
-    /** True once Save fired, so a double tap cannot create two diary rows. */
+    /** True once Save fired, so a double tap cannot create diary rows. */
     var saveRequested by mutableStateOf(false)
         private set
 
     fun onTextChange(value: String) {
         text = value
         saveRequested = false
-        applyParse(NutritionTextParser.parse(value))
+        rows = NutritionTextParser.parseLines(value).map { line ->
+            QuickPasteRowState(rawLine = line.rawLine, result = line.result)
+        }
     }
+
+    /**
+     * Every row as a draft, in pasted order, or null while any row is not
+     * saveable. An invalid line blocks the whole save until the user fixes
+     * it in its preview fields or removes it from the pasted text. Nothing
+     * is dropped or saved as a zero row.
+     */
+    val drafts: List<QuickPasteDraft>?
+        get() {
+            if (rows.isEmpty()) return null
+            val result = rows.map { it.draft ?: return null }
+            return result
+        }
+
+    val canSave: Boolean get() = drafts != null && !saveRequested
+
+    /**
+     * Claim the one save this sheet is allowed to perform. Returns the drafts
+     * on the first call after a successful parse, null for every later call.
+     */
+    fun requestSave(isSaving: Boolean): List<QuickPasteDraft>? {
+        if (isSaving || saveRequested) return null
+        val result = drafts ?: return null
+        saveRequested = true
+        return result
+    }
+
+    companion object {
+        val Saver: Saver<QuickPasteState, Any> = listSaver(
+            save = { state ->
+                val saved = mutableListOf(state.text, if (state.saveRequested) "1" else "0")
+                saved += state.rows.size.toString()
+                for (row in state.rows) {
+                    saved += listOf(
+                        row.rawLine,
+                        row.name,
+                        row.kcalText,
+                        row.proteinText,
+                        row.carbsText,
+                        row.fatText,
+                        row.fiberText,
+                    )
+                }
+                saved.toList()
+            },
+            restore = { saved -> restore(saved) },
+        )
+
+        private fun restore(saved: List<String>): QuickPasteState = QuickPasteState().apply {
+            text = saved.getOrElse(0) { "" }
+            saveRequested = saved.getOrNull(1) == "1"
+            // Re-derive the advice lines from the text; the field values the
+            // user may have edited are restored verbatim per row below.
+            val parsedRows = NutritionTextParser.parseLines(text).map { line ->
+                QuickPasteRowState(rawLine = line.rawLine, result = line.result)
+            }
+            val rowCount = saved.getOrNull(2)?.toIntOrNull() ?: parsedRows.size
+            rows = (0 until minOf(rowCount, parsedRows.size)).map { index ->
+                val base = 3 + index * 7
+                parsedRows[index].apply {
+                    restoreFields(
+                        name = saved.getOrElse(base + 1) { name },
+                        kcalText = saved.getOrElse(base + 2) { kcalText },
+                        proteinText = saved.getOrElse(base + 3) { proteinText },
+                        carbsText = saved.getOrElse(base + 4) { carbsText },
+                        fatText = saved.getOrElse(base + 5) { fatText },
+                        fiberText = saved.getOrElse(base + 6) { fiberText },
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * One editable preview row, from one pasted line. The field logic is the
+ * single-line Quick Paste logic applied per row.
+ */
+@Stable
+internal class QuickPasteRowState(
+    val rawLine: String,
+    result: QuickPasteParseResult,
+) {
+    var name by mutableStateOf(result.foodName)
+        private set
+    var kcalText by mutableStateOf(formatQuantity(result.caloriesKcal))
+        private set
+    var proteinText by mutableStateOf(formatQuantity(result.proteinG))
+        private set
+    var carbsText by mutableStateOf(formatQuantity(result.carbsG))
+        private set
+    var fatText by mutableStateOf(formatQuantity(result.fatG))
+        private set
+    var fiberText by mutableStateOf(formatQuantity(result.fiberG))
+        private set
+    var issues by mutableStateOf(result.issues)
+        private set
+
+    /** Fields whose duplicate values made the parse ambiguous. */
+    var conflictFields by mutableStateOf(result.conflicts.map { it.field }.toSet())
+        private set
 
     fun onNameChange(value: String) {
         name = value
@@ -426,6 +558,22 @@ internal class QuickPasteState {
     fun onFiberChange(value: String) {
         fiberText = value
         clearConflict(NutrientField.FIBER)
+    }
+
+    internal fun restoreFields(
+        name: String,
+        kcalText: String,
+        proteinText: String,
+        carbsText: String,
+        fatText: String,
+        fiberText: String,
+    ) {
+        this.name = name
+        this.kcalText = kcalText
+        this.proteinText = proteinText
+        this.carbsText = carbsText
+        this.fatText = fatText
+        this.fiberText = fiberText
     }
 
     private fun textOf(field: NutrientField): String = when (field) {
@@ -468,7 +616,18 @@ internal class QuickPasteState {
         }
 
     /**
-     * What the sheet should say right now. Re-derived from the fields instead
+     * Calories typed as zero. Manual entry refuses a 0 kcal row, so Quick
+     * Paste holds every row to the same rule instead of saving a zero row
+     * the fill-missing banner would flag as a gap.
+     */
+    val zeroCalories: Boolean
+        get() {
+            val value = valueOf(NutrientField.CALORIES) ?: return false
+            return value >= 0 && value.roundToInt() <= 0
+        }
+
+    /**
+     * What this row should say right now. Re-derived from the fields instead
      * of replaying the parse, so a message disappears as soon as the user fixes
      * the thing it complained about (typing the missing carb, resolving a
      * duplicate, naming the food).
@@ -488,7 +647,7 @@ internal class QuickPasteState {
         if (hasAnyNumber && missing.isNotEmpty()) {
             visible += QuickPasteIssue.MissingFields(missing)
         }
-        if (name.isBlank() && text.isNotBlank()) {
+        if (name.isBlank() && rawLine.isNotBlank()) {
             visible += QuickPasteIssue.NoFoodName
         }
         return visible
@@ -502,6 +661,7 @@ internal class QuickPasteState {
             if (missingRequiredFields.isNotEmpty()) return null
             if (outOfRangeFields.isNotEmpty()) return null
             val kcal = valueOf(NutrientField.CALORIES) ?: return null
+            if (kcal.roundToInt() <= 0) return null
             val protein = valueOf(NutrientField.PROTEIN) ?: return null
             val carbs = valueOf(NutrientField.CARBS) ?: return null
             val fat = valueOf(NutrientField.FAT) ?: return null
@@ -518,65 +678,7 @@ internal class QuickPasteState {
             )
         }
 
-    val canSave: Boolean get() = draft != null && !saveRequested
-
-    /**
-     * Claim the one save this sheet is allowed to perform. Returns the draft on
-     * the first call after a successful parse, null for every later call.
-     */
-    fun requestSave(isSaving: Boolean): QuickPasteDraft? {
-        if (isSaving || saveRequested) return null
-        val d = draft ?: return null
-        saveRequested = true
-        return d
-    }
-
     private fun clearConflict(field: NutrientField) {
         if (field in conflictFields) conflictFields = conflictFields - field
-    }
-
-    private fun applyParse(result: app.chompass.services.quickpaste.QuickPasteParseResult) {
-        name = result.foodName
-        kcalText = formatQuantity(result.caloriesKcal)
-        proteinText = formatQuantity(result.proteinG)
-        carbsText = formatQuantity(result.carbsG)
-        fatText = formatQuantity(result.fatG)
-        fiberText = formatQuantity(result.fiberG)
-        issues = result.issues
-        conflictFields = result.conflicts.map { it.field }.toSet()
-    }
-
-    companion object {
-        val Saver: Saver<QuickPasteState, Any> = listSaver(
-            save = { state ->
-                listOf(
-                    state.text,
-                    state.name,
-                    state.kcalText,
-                    state.proteinText,
-                    state.carbsText,
-                    state.fatText,
-                    state.fiberText,
-                    if (state.saveRequested) "1" else "0",
-                )
-            },
-            restore = { saved -> restore(saved) },
-        )
-
-        private fun restore(saved: List<String>): QuickPasteState = QuickPasteState().apply {
-            text = saved[0]
-            name = saved[1]
-            kcalText = saved[2]
-            proteinText = saved[3]
-            carbsText = saved[4]
-            fatText = saved[5]
-            fiberText = saved[6]
-            saveRequested = saved[7] == "1"
-            // Re-derive the advice lines; the field values the user may have
-            // edited are restored verbatim above.
-            val parsed = NutritionTextParser.parse(text)
-            issues = parsed.issues
-            conflictFields = parsed.conflicts.map { it.field }.toSet()
-        }
     }
 }
