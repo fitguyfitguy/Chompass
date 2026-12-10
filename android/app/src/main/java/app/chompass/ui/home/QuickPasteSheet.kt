@@ -463,7 +463,6 @@ internal class QuickPasteState {
                 saved += state.rows.size.toString()
                 for (row in state.rows) {
                     saved += listOf(
-                        row.rawLine,
                         row.name,
                         row.kcalText,
                         row.proteinText,
@@ -487,15 +486,15 @@ internal class QuickPasteState {
             }
             val rowCount = saved.getOrNull(2)?.toIntOrNull() ?: parsedRows.size
             rows = (0 until minOf(rowCount, parsedRows.size)).map { index ->
-                val base = 3 + index * 7
+                val base = 3 + index * 6
                 parsedRows[index].apply {
                     restoreFields(
-                        name = saved.getOrElse(base + 1) { name },
-                        kcalText = saved.getOrElse(base + 2) { kcalText },
-                        proteinText = saved.getOrElse(base + 3) { proteinText },
-                        carbsText = saved.getOrElse(base + 4) { carbsText },
-                        fatText = saved.getOrElse(base + 5) { fatText },
-                        fiberText = saved.getOrElse(base + 6) { fiberText },
+                        name = saved.getOrElse(base) { name },
+                        kcalText = saved.getOrElse(base + 1) { kcalText },
+                        proteinText = saved.getOrElse(base + 2) { proteinText },
+                        carbsText = saved.getOrElse(base + 3) { carbsText },
+                        fatText = saved.getOrElse(base + 4) { fatText },
+                        fiberText = saved.getOrElse(base + 5) { fiberText },
                     )
                 }
             }
@@ -639,6 +638,9 @@ internal class QuickPasteRowState(
                 is QuickPasteIssue.ConflictingValues -> if (issue.field in conflictFields) visible += issue
                 // Recomputed below from the live fields.
                 is QuickPasteIssue.MissingFields, QuickPasteIssue.NoFoodName -> Unit
+                // A row the user filled in by hand is saveable, so the parse-time
+                // "nothing found" no longer applies to it.
+                QuickPasteIssue.NoNutritionFound -> if (draft == null) visible += issue
                 else -> visible += issue
             }
         }

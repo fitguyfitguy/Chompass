@@ -4239,14 +4239,6 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
         }
     }
 
-    fun saveQuickPasteEntry(
-        draft: app.chompass.services.quickpaste.QuickPasteDraft,
-        mealType: String = MealType.currentMealId,
-        logTime: LocalTime,
-    ) {
-        saveQuickPasteEntries(drafts = listOf(draft), mealType = mealType, logTime = logTime)
-    }
-
     /**
      * Water / non-food: selected day + wall clock. Food logs use
      * [timestampForFoodLog] so a session stamp does not move sips.

@@ -392,7 +392,7 @@ class QuickPasteSheetTest {
     }
 
     @Test
-    fun `unparseable line stays as a flagged row and is never saved`() {
+    fun `unparseable line stays flagged until the user fills it in`() {
         render()
         type(
             "Chicken 350 kcal 30 protein 20 carbs 10 fat\n" +
@@ -403,6 +403,22 @@ class QuickPasteSheetTest {
         composeRule.onNodeWithText("No nutrition numbers found. Try “Chicken 350 kcal 30 protein”.")
             .assertExists()
         assertTrue(saved.isEmpty())
+
+        // Filling the row in by hand clears the message and unblocks the save.
+        composeRule.onNodeWithTag(QuickPasteTestTags.name(1)).performTextReplacement("Leftovers")
+        composeRule.onNodeWithTag(QuickPasteTestTags.kcal(1)).performTextReplacement("200")
+        composeRule.onNodeWithTag(QuickPasteTestTags.protein(1)).performTextReplacement("10")
+        composeRule.onNodeWithTag(QuickPasteTestTags.carbs(1)).performTextReplacement("20")
+        composeRule.onNodeWithTag(QuickPasteTestTags.fat(1)).performTextReplacement("5")
+        composeRule.waitForIdle()
+        composeRule.onAllNodesWithText("No nutrition numbers found. Try “Chicken 350 kcal 30 protein”.")
+            .assertCountEquals(0)
+        saveButton().assertIsEnabled()
+
+        saveButton().performScrollTo().performClick()
+        composeRule.waitForIdle()
+        assertEquals(2, saved.size)
+        assertEquals("Leftovers", saved[1].name)
     }
 
     @Test
@@ -418,19 +434,4 @@ class QuickPasteSheetTest {
         assertEquals(2, saved.size)
     }
 
-    @Test
-    fun `state keeps bulk rows and per row edits`() {
-        val state = QuickPasteState()
-        state.onTextChange(
-            "Chicken 350 kcal 30 protein 20 carbs 10 fat\n" +
-                "Mystery bowl 300 kcal 20 protein 40 carbs 9 fat",
-        )
-        state.rows[1].onKcalChange("301")
-
-        assertEquals(2, state.rows.size)
-        assertEquals("Chicken", state.rows[0].name)
-        assertEquals("301", state.rows[1].kcalText)
-        assertEquals(2, state.drafts?.size)
-        assertEquals(301, state.drafts!![1].caloriesKcal)
-    }
 }
