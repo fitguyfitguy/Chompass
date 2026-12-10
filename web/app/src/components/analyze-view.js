@@ -11,7 +11,6 @@ import { shouldUseNativeCaptureHint } from "../lib/media-devices.js";
 import { renderAnalyzeOverlayHtml } from "../lib/ui/analyze-overlay.js";
 import { formatNumber, t } from "../lib/i18n/index.js";
 import { energyUnitFromPrefs, formatEnergy } from "../lib/energy-format.js";
-import { DEMO_PLATE_ESTIMATE, runDemoAnalyze } from "../demo/mock-ai.js";
 import { escapeHtml, escapeAttr } from "../lib/ui/html.js";
 import { todayIso } from "../lib/date.js";
 
@@ -502,6 +501,9 @@ export class AnalyzeView extends HTMLElement {
 
     try {
       if (DEMO) {
+        // Demo-only scripted estimates: load the mock stack on demand so the
+        // production analyze route never downloads it.
+        const { DEMO_PLATE_ESTIMATE, runDemoAnalyze } = await import("../demo/mock-ai.js");
         const estimate = await runDemoAnalyze({
           signal: ac.signal,
           onPhase: (phase) => this.setPhase(phase, generation),

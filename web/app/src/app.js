@@ -1,16 +1,10 @@
 // @ts-check
+// Only the default route (Home/diary) loads eagerly. Every other view is
+// dynamic-imported by its route in render(), so first paint on Home does not
+// download settings/coach/progress/onboarding/barcode code. entry-form is
+// pulled in by diary-view itself; its route loader below is then a cache hit.
 import "./components/diary-view.js";
-import "./components/entry-form.js";
-import "./components/settings-view.js";
-import "./components/coach-view.js";
-import "./components/barcode-scanner.js";
-import "./components/progress-view.js";
-import "./components/analyze-view.js";
-import "./components/onboarding-view.js";
-import "./components/measurements-view.js";
-import "./components/add-meal-view.js";
 import { removeFillGapsBanner } from "./components/fill-gaps-view.js";
-import { maybeSeedFromUrl } from "./lib/dev-seed.js";
 import { prefs, profile } from "./lib/db.js";
 import { initInstallPrompt, maybeShowInstallBanner } from "./lib/install-prompt.js";
 import { initUpdatePrompt } from "./lib/update-prompt.js";
@@ -50,17 +44,17 @@ function applyNavLabels() {
 }
 
 const ROUTES = {
-  home: () => "<diary-view></diary-view>",
-  diary: () => "<diary-view></diary-view>",
-  entry: () => "<entry-form></entry-form>",
-  analyze: () => "<analyze-view></analyze-view>",
-  coach: () => "<coach-view></coach-view>",
-  scan: () => "<barcode-scanner></barcode-scanner>",
-  progress: () => "<progress-view></progress-view>",
-  settings: () => "<settings-view></settings-view>",
-  onboarding: () => "<onboarding-view></onboarding-view>",
-  measurements: () => "<measurements-view></measurements-view>",
-  "add-meal": () => "<add-meal-view></add-meal-view>",
+  home: { tag: "<diary-view></diary-view>", load: () => import("./components/diary-view.js") },
+  diary: { tag: "<diary-view></diary-view>", load: () => import("./components/diary-view.js") },
+  entry: { tag: "<entry-form></entry-form>", load: () => import("./components/entry-form.js") },
+  analyze: { tag: "<analyze-view></analyze-view>", load: () => import("./components/analyze-view.js") },
+  coach: { tag: "<coach-view></coach-view>", load: () => import("./components/coach-view.js") },
+  scan: { tag: "<barcode-scanner></barcode-scanner>", load: () => import("./components/barcode-scanner.js") },
+  progress: { tag: "<progress-view></progress-view>", load: () => import("./components/progress-view.js") },
+  settings: { tag: "<settings-view></settings-view>", load: () => import("./components/settings-view.js") },
+  onboarding: { tag: "<onboarding-view></onboarding-view>", load: () => import("./components/onboarding-view.js") },
+  measurements: { tag: "<measurements-view></measurements-view>", load: () => import("./components/measurements-view.js") },
+  "add-meal": { tag: "<add-meal-view></add-meal-view>", load: () => import("./components/add-meal-view.js") },
 };
 
 const HIDE_NAV = new Set(["entry", "analyze", "scan", "onboarding", "measurements", "add-meal"]);
@@ -73,8 +67,8 @@ function currentRoute() {
   return segment in ROUTES ? segment : "home";
 }
 
-async function applyThemeAndLocale() {
-  const p = await prefs.load();
+async function applyThemeAndLocale(prefetched = null) {
+  const p = prefetched ?? (await prefs.load());
   await activateFromPrefs(p);
   applyNavLabels();
   // Codeberg #20: coach tab hidden when the tab toggle or the master
@@ -93,8 +87,8 @@ async function applyThemeAndLocale() {
   if (meta) meta.setAttribute("content", getComputedStyle(root).getPropertyValue("--bg").trim() || "#170e16");
 }
 
-async function ensureOnboarding() {
-  const p = await prefs.load();
+async function ensureOnboarding(prefetched = null) {
+  const p = prefetched ?? (await prefs.load());
   const route = currentRoute();
   if (!p.onboardingComplete) {
     const existing = await profile.load();
@@ -110,17 +104,20 @@ async function ensureOnboarding() {
   return true;
 }
 
+let renderToken = 0;
+
 async function render() {
-  await applyThemeAndLocale();
-  const ok = await ensureOnboarding();
+  const myToken = ++renderToken;
+  const appPrefs = await prefs.load();
+  await applyThemeAndLocale(appPrefs);
+  const ok = await ensureOnboarding(appPrefs);
   if (!ok && currentRoute() !== "onboarding") return;
 
   const route = currentRoute();
   // Codeberg #20: with the coach tab or AI features off, a stale #/coach
   // deep link (or tab hidden mid-session) lands on Home like on Android.
   if (route === "coach") {
-    const p = await prefs.load();
-    if (p.coachTabEnabled === false || p.aiFeaturesEnabled === false) {
+    if (appPrefs.coachTabEnabled === false || appPrefs.aiFeaturesEnabled === false) {
       location.hash = "#/home";
       return;
     }
@@ -129,7 +126,10 @@ async function render() {
   // The fill-gaps banner belongs to Home: left mounted, its fixed strip
   // covers the Save button of subpages (Codeberg #181).
   if (route !== "home" && route !== "diary") removeFillGapsBanner();
-  view.innerHTML = ROUTES[route]();
+  await ROUTES[route].load();
+  // A newer render (rapid hash change) superseded this one while loading.
+  if (renderToken !== myToken) return;
+  view.innerHTML = ROUTES[route].tag;
   navLinks().forEach((a) => {
     const href = a.getAttribute("href") || "";
     const tab = href.replace("#/", "");
@@ -158,7 +158,12 @@ window.addEventListener("chompass-prefs-changed", () => {
 });
 
 if (!location.hash || location.hash === "#/") location.hash = "#/home";
-maybeSeedFromUrl()
+// Dev seed code loads only when the URL asks for it (?seed=1 in the hash),
+// never on a normal boot.
+const seedPromise = location.hash.includes("seed=1")
+  ? import("./lib/dev-seed.js").then((m) => m.maybeSeedFromUrl())
+  : Promise.resolve();
+seedPromise
   .then(render)
   // App-start journal trigger (#60): gap-fill days missed while the app was
   // closed; no-op while the day plan is off.
@@ -177,3 +182,11 @@ if ("serviceWorker" in navigator) {
 }
 
 initInstallPrompt();
+
+// Preload the two most likely next views after first paint, keeping taps instant without competing with the Home load.
+const preloadIdle = () => {
+  ROUTES.progress.load().catch(() => {});
+  ROUTES.entry.load().catch(() => {});
+};
+if (typeof requestIdleCallback === "function") requestIdleCallback(preloadIdle, { timeout: 3000 });
+else setTimeout(preloadIdle, 1500);
