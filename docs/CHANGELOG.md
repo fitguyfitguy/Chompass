@@ -20,6 +20,8 @@ Style: entries follow the release-text style guide (maintainer-local, not publis
 
 - **Clearing a body-fat reading keeps the accuracy you typed** (Android): the Clear action now saves the accuracy value you entered instead of dropping it.
 
+- **Fixed Launcher Icon holds through dark mode** (Android): with the switch on, the home-screen tile now stays the brand icon when the system changes between light and dark mode, so it no longer swaps on its own and vanishes from launchers that react badly to a swap. Closes Codeberg [#221](https://codeberg.org/fitguy/Chompass/issues/221) by @debitux
+
 ## [6.3.1] - 2026-12-02
 
 ### Changed
