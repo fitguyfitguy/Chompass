@@ -124,12 +124,172 @@ export async function withRevisionHooksSuppressed(fn) {
  * @param {string} id
  * @param {string} kind
  */
+/**
+ * Sync revisions live in one in-memory map, persisted to prefs in a single
+ * debounced write. The old path loaded prefs, cloned the whole revisions
+ * map, and saved it back on every record write, so a bulk import cost
+ * O(records^2) in cloning (2000 puts took ~8 s at 2000 revisions).
+ * @type {Record<string, { updatedAt: string, deletedAt?: string|null, kind?: string }> | null}
+ */
+let syncRevisionsCache = null;
+/** @type {Promise<Record<string, { updatedAt: string, deletedAt?: string|null, kind?: string }>> | null} */
+let syncRevisionsLoadPromise = null;
+let syncRevisionsDirty = false;
+/** @type {ReturnType<typeof setTimeout> | null} */
+let syncRevisionsTimer = null;
+/**
+ * Keys changed locally since the last successful flush. A flush overlays only
+ * these onto the map currently in prefs, so a stale tab cannot overwrite
+ * another tab's touches with its outdated snapshot of the whole map.
+ * @type {Set<string>}
+ */
+let syncRevisionsDirtyKeys = new Set();
+/** Whole-map replace pending (setSyncRevisions): flush saves the cache as-is. */
+let syncRevisionsReplaceAll = false;
+/** Serializes flushes within this tab so saves never overtake each other. */
+let syncRevisionsFlushChain = Promise.resolve();
+
+async function ensureSyncRevisionsCache() {
+  if (syncRevisionsCache) return syncRevisionsCache;
+  if (!syncRevisionsLoadPromise) {
+    syncRevisionsLoadPromise = (async () => {
+      const p = await prefs.load();
+      syncRevisionsCache = p.syncRevisions ?? {};
+      return syncRevisionsCache;
+    })();
+  }
+  return syncRevisionsLoadPromise;
+}
+
+/** Current sync revisions, including touches not yet flushed to prefs. */
+export async function getSyncRevisions() {
+  return ensureSyncRevisionsCache();
+}
+
+/** Replace the whole revision map (sync apply) and persist it now. */
+export async function setSyncRevisions(revisions) {
+  if (syncRevisionsTimer) {
+    clearTimeout(syncRevisionsTimer);
+    syncRevisionsTimer = null;
+  }
+  syncRevisionsCache = { ...revisions };
+  syncRevisionsLoadPromise = Promise.resolve(syncRevisionsCache);
+  syncRevisionsDirtyKeys = new Set(Object.keys(revisions));
+  syncRevisionsReplaceAll = true;
+  syncRevisionsDirty = true;
+  await flushSyncRevisions();
+}
+
+/** Persist pending revision touches. No-op when nothing changed. */
+export function flushSyncRevisions() {
+  const run = () => flushSyncRevisionsOnce();
+  const result = syncRevisionsFlushChain.then(run, run);
+  syncRevisionsFlushChain = result.then(
+    () => undefined,
+    () => undefined,
+  );
+  return result;
+}
+
+async function flushSyncRevisionsOnce() {
+  if (!syncRevisionsCache || !syncRevisionsDirty) return;
+  const cache = syncRevisionsCache;
+  const replaceAll = syncRevisionsReplaceAll;
+  const snapshot = new Map(Object.entries(cache));
+  const dirtyKeys = [...syncRevisionsDirtyKeys];
+  const dirtyValues = new Map(dirtyKeys.map((id) => [id, cache[id]]));
+  /** @type {Record<string, { updatedAt: string, deletedAt?: string|null, kind?: string }>} */
+  let toSave;
+  if (replaceAll) {
+    toSave = { ...cache };
+  } else {
+    const p = await prefs.load();
+    toSave = { ...(p.syncRevisions ?? {}) };
+    for (const [id, rev] of dirtyValues) toSave[id] = rev;
+  }
+  await prefs.save({ syncRevisions: toSave });
+  // Flags clear only after the save resolves. A rejected save keeps the dirty
+  // keys, so the next touch or flush retries instead of dropping tombstones.
+  // If the cache was replaced wholesale during the save, the newer replace
+  // owns the flags and its own queued flush persists it.
+  if (syncRevisionsCache !== cache) return;
+  for (const id of dirtyKeys) {
+    if (cache[id] === dirtyValues.get(id)) syncRevisionsDirtyKeys.delete(id);
+  }
+  if (replaceAll) syncRevisionsReplaceAll = false;
+  if (!replaceAll) {
+    // Adopt the merged map (this tab's dirty keys over the latest prefs, so
+    // other tabs' touches included) without clobbering touches made while
+    // the save was in flight: those hold newer value objects.
+    for (const [id, rev] of Object.entries(toSave)) {
+      if (cache[id] === undefined || cache[id] === snapshot.get(id)) cache[id] = rev;
+    }
+    for (const [id, rev] of snapshot) {
+      if (!(id in toSave) && cache[id] === rev) delete cache[id];
+    }
+  }
+  syncRevisionsDirty = syncRevisionsReplaceAll || syncRevisionsDirtyKeys.size > 0;
+}
+
+/** Reload from prefs after another tab may have flushed, when locally clean. */
+async function reloadSyncRevisionsIfClean() {
+  const cache = syncRevisionsCache;
+  if (!cache || syncRevisionsDirty || syncRevisionsReplaceAll) return;
+  const p = await prefs.load();
+  if (syncRevisionsCache !== cache || syncRevisionsDirty || syncRevisionsReplaceAll) return;
+  syncRevisionsCache = p.syncRevisions ?? {};
+  syncRevisionsLoadPromise = Promise.resolve(syncRevisionsCache);
+}
+
+// Flush pending touches when the tab hides, so a quick close cannot lose them.
+if (typeof document !== "undefined") {
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") {
+      flushSyncRevisions().catch(() => {});
+    } else if (document.visibilityState === "visible") {
+      reloadSyncRevisionsIfClean().catch(() => {});
+    }
+  });
+}
+
+function scheduleSyncRevisionsFlush() {
+  if (syncRevisionsTimer) clearTimeout(syncRevisionsTimer);
+  syncRevisionsTimer = setTimeout(() => {
+    syncRevisionsTimer = null;
+    flushSyncRevisions().catch(() => {});
+  }, 250);
+}
+
+/**
+ * @param {string} id
+ * @param {string} kind
+ * @param {boolean} deleted
+ */
+async function recordRevision(id, kind, deleted) {
+  const revisions = await ensureSyncRevisionsCache();
+  const now = new Date().toISOString();
+  revisions[id] = { updatedAt: now, deletedAt: deleted ? now : null, kind };
+  syncRevisionsDirty = true;
+  syncRevisionsDirtyKeys.add(id);
+  if (deleted) {
+    // A tombstone reaches prefs at once, ahead of the debounce kept for live
+    // touches. A kill inside the debounce window would lose it, and nothing
+    // can backfill a lost tombstone.
+    await flushSyncRevisions().catch(() => {
+      scheduleSyncRevisionsFlush();
+    });
+  } else {
+    scheduleSyncRevisionsFlush();
+  }
+}
+
+/**
+ * @param {string} id
+ * @param {string} kind
+ */
 async function touchRevision(id, kind) {
   if (revisionHooksSuppressed > 0 || !id) return;
-  const p = await prefs.load();
-  const revisions = { ...(p.syncRevisions ?? {}) };
-  revisions[id] = { updatedAt: new Date().toISOString(), deletedAt: null, kind };
-  await prefs.save({ syncRevisions: revisions });
+  await recordRevision(id, kind, false);
 }
 
 /**
@@ -138,11 +298,19 @@ async function touchRevision(id, kind) {
  */
 async function tombstoneRevision(id, kind) {
   if (revisionHooksSuppressed > 0 || !id) return;
-  const p = await prefs.load();
-  const revisions = { ...(p.syncRevisions ?? {}) };
-  const now = new Date().toISOString();
-  revisions[id] = { updatedAt: now, deletedAt: now, kind };
-  await prefs.save({ syncRevisions: revisions });
+  await recordRevision(id, kind, true);
+}
+
+/** Touch a revision outside the collection hooks (sync.js entry points). */
+export async function touchSyncRevision(id, kind = "food") {
+  if (!id) return;
+  await recordRevision(id, kind, false);
+}
+
+/** Tombstone a revision outside the collection hooks (sync.js entry points). */
+export async function tombstoneSyncRevision(id, kind = "food") {
+  if (!id) return;
+  await recordRevision(id, kind, true);
 }
 
 export const foodEntries = {
@@ -682,6 +850,15 @@ export const keys = {
 };
 
 export async function clearAllUserData() {
+  if (syncRevisionsTimer) {
+    clearTimeout(syncRevisionsTimer);
+    syncRevisionsTimer = null;
+  }
+  syncRevisionsCache = {};
+  syncRevisionsLoadPromise = Promise.resolve(syncRevisionsCache);
+  syncRevisionsDirty = false;
+  syncRevisionsDirtyKeys = new Set();
+  syncRevisionsReplaceAll = false;
   await Promise.all([
     foodEntries.clear(),
     untrackedDays.clear(),
