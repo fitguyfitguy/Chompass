@@ -118,6 +118,8 @@ internal object Keys {
         val CAFFEINE_PRESETS = stringPreferencesKey("caffeinePresetsJson")
         val NICOTINE_PRESETS = stringPreferencesKey("nicotinePresetsJson")
         val MANUAL_ACTIVE_ENTRIES = stringPreferencesKey("manualActiveEntries")
+        // Supplement reminders (Codeberg #201): device-local JSON list, Android-only.
+        val SUPPLEMENT_REMINDERS = stringPreferencesKey("supplementRemindersJson")
         // Optional intermittent-fasting timer (docs/local/PLAN_FASTING_TRACKER.md).
         // Session state is three scalars (state is a pure function of them).
         val FASTING_ENABLED = booleanPreferencesKey("fastingEnabled")

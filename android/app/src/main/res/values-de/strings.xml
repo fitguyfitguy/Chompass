@@ -3709,6 +3709,11 @@ für dich ein</string>
     <string name="shortcut_fasting_short">Fasten</string>
     <string name="shortcut_fasting_long">Fasten starten oder stoppen</string>
     <string name="fasting_goal_unit_h">h</string>
+    <string name="notif_channel_supplement">Erinnerung an Nahrungsergänzung</string>
+    <string name="notif_channel_supplement_desc">Erinnerung zur Einnahme eines Nahrungsergänzungsmittels zur festgelegten Zeit.</string>
+    <string name="notif_supplement_title">Zeit für dein Nahrungsergänzungsmittel</string>
+    <string name="notif_supplement_text">Nimm dein %1$s ein.</string>
+    <string name="notif_supplement_text_generic">Nimm dein Nahrungsergänzungsmittel ein.</string>
     <string name="notif_channel_fasting">Fasten</string>
     <string name="notif_channel_fasting_desc">Einmalige Mitteilung, wenn ein Fastenziel erreicht ist.</string>
     <string name="notif_fasting_goal_title">Fastenziel erreicht</string>
@@ -3789,6 +3794,24 @@ für dich ein</string>
     <string name="settings_caffeine_section_tracking">Erfassung</string>
     <string name="settings_caffeine_quick_kinds_help">Voreinstellungen, die als +1-Chips auf dem „Mahlzeit hinzufügen“-Sheet erscheinen.</string>
     <string name="settings_caffeine_limit_wheel_help">Scrolle, um ein tägliches Koffeinlimit von 0 (kein Limit) bis 1000 mg zu setzen.</string>
+    <!-- Supplement reminders (Codeberg #201): reminder-only, no intake logging. -->
+    <string name="settings_supplements_title">Nahrungsergänzung</string>
+    <string name="settings_supplements_intro">Erhalte zu den Zeiten, die du festlegst, eine Erinnerung, ein Nahrungsergänzungsmittel einzunehmen, zum Beispiel Kreatin oder Vitamine. Du benennst jedes selbst.</string>
+    <string name="settings_supplements_section">Nahrungsergänzung</string>
+    <string name="settings_supplements_summary">%1$d aktiv</string>
+    <string name="settings_supplements_empty">Noch keine Nahrungsergänzungsmittel. Füge eines hinzu und wähle die Zeiten für deine Erinnerung.</string>
+    <string name="settings_supplements_add">Nahrungsergänzungsmittel hinzufügen</string>
+    <string name="settings_supplements_times">Zeiten</string>
+    <string name="settings_supplements_time">Erinnerungszeit</string>
+    <string name="settings_supplements_add_time">Zeit hinzufügen</string>
+    <string name="settings_supplements_name_hint">Kreatin, Vitamin D, Omega-3 …</string>
+    <string name="settings_supplements_editor_title_add">Neues Nahrungsergänzungsmittel</string>
+    <string name="settings_supplements_editor_title_edit">Nahrungsergänzungsmittel bearbeiten</string>
+    <string name="settings_supplements_delete">Nahrungsergänzungsmittel löschen</string>
+    <string name="settings_supplements_delete_title">Nahrungsergänzungsmittel löschen?</string>
+    <string name="settings_supplements_delete_named">„%1$s“ wird gelöscht. Die Erinnerungen dazu werden gestoppt.</string>
+    <string name="settings_supplements_needs_notifications">Benachrichtigungen sind ausgeschaltet. Schalte sie ein, um Erinnerungen an Nahrungsergänzungsmittel zu erhalten.</string>
+    <string name="settings_supplements_privacy_note">Nur Erinnerungen. Die Einnahme wird nie erfasst, und es gibt keine Serien oder Dosen zu zählen. Deine Nahrungsergänzungsmittel bleiben auf diesem Gerät und werden nie synchronisiert, exportiert oder an einen KI-Anbieter gesendet.</string>
     <string name="settings_caffeine_privacy_note">Koffein-Einträge bleiben auf diesem Gerät und in deiner WebDAV-Synchronisation. Sie sind nie in geteilten Mahlzeiten enthalten und werden nie an einen KI-Anbieter gesendet.</string>
     <!-- Tracker preset managers (custom/renamed caffeine + nicotine presets, #55 follow-up). -->
     <string name="settings_tracker_presets_section">Voreinstellungen</string>
@@ -4287,6 +4310,13 @@ für dich ein</string>
         <item>Timer</item>
         <item>Ziel</item>
         <item>Fasten</item>
+    </string-array>
+    <string-array name="settings_search_kw_supplements">
+        <item>Nahrungsergänzung</item>
+        <item>Nahrungsergänzungsmittel</item>
+        <item>Kreatin</item>
+        <item>Vitamine</item>
+        <item>Erinnerung</item>
     </string-array>
     <string-array name="settings_search_kw_notifications">
         <item>Erinnerungen</item>

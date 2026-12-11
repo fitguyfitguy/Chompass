@@ -32,6 +32,7 @@ import app.chompass.services.BarcodePhotoStore
 import app.chompass.services.FastingAutoPlanner
 import app.chompass.services.FastingGoalPlanner
 import app.chompass.services.FastingReminderPlanner
+import app.chompass.services.SupplementReminderPlanner
 import app.chompass.services.FillGapsEngine
 import app.chompass.services.FoodImageStore
 import app.chompass.services.FoodPhotoSession
@@ -216,6 +217,7 @@ class ChompassApp : Application() {
             // Catch up any auto transition whose boundary passed while the app
             // was closed (missed alarm) so the cycle stays on schedule.
             FastingAutoPlanner.heal(container)
+            SupplementReminderPlanner.rearm(container)
             // Re-publish launcher shortcuts with the real fasting pref (the
             // onCreate publish ran before DataStore was readable).
             LauncherShortcuts.publish(this@ChompassApp, container.prefs.fastingEnabled.first())

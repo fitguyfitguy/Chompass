@@ -333,6 +333,10 @@ class PreferencesStore(private val appContext: Context) : NutritionSyncStore {
     ) = applyCaffeineBucketChangesImpl(upsertsByMonth, removalIdsByMonth)
     val manualActiveEntries: Flow<List<ManualActiveEntry>> get() = manualActiveEntriesImpl
     suspend fun setManualActiveEntries(entries: List<ManualActiveEntry>) = setManualActiveEntriesImpl(entries)
+    // Supplement reminders (Codeberg #201); local-only, reminder config only.
+    val supplementReminders: Flow<List<app.chompass.models.SupplementReminder>> get() = supplementRemindersImpl
+    suspend fun setSupplementReminders(reminders: List<app.chompass.models.SupplementReminder>) =
+        setSupplementRemindersImpl(reminders)
     // Optional intermittent-fasting timer (docs/local/PLAN_FASTING_TRACKER.md); local-only.
     val fastingEnabled: Flow<Boolean> get() = fastingEnabledImpl
     suspend fun setFastingEnabled(v: Boolean) = setFastingEnabledImpl(v)

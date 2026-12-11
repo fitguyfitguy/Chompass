@@ -574,6 +574,24 @@
     <string name="settings_caffeine_section_quick">Quick log</string>
     <string name="settings_caffeine_quick_kinds_help">Presets shown as +1 chips on the Add food sheet.</string>
     <string name="settings_caffeine_limit_wheel_help">Scroll to set a daily caffeine limit from 0 (no limit) to 1000 mg.</string>
+    <!-- Supplement reminders (Codeberg #201): reminder-only, no intake logging. -->
+    <string name="settings_supplements_title">Supplements</string>
+    <string name="settings_supplements_intro">Get a nudge at the times you set to take a supplement, such as creatine or vitamins. You name each one yourself.</string>
+    <string name="settings_supplements_section">Supplements</string>
+    <string name="settings_supplements_summary">%1$d on</string>
+    <string name="settings_supplements_empty">No supplements yet. Add one and pick the times you want to be reminded.</string>
+    <string name="settings_supplements_add">Add supplement</string>
+    <string name="settings_supplements_times">Times</string>
+    <string name="settings_supplements_time">Reminder time</string>
+    <string name="settings_supplements_add_time">Add time</string>
+    <string name="settings_supplements_name_hint">Creatine, vitamin D, omega-3…</string>
+    <string name="settings_supplements_editor_title_add">New supplement</string>
+    <string name="settings_supplements_editor_title_edit">Edit supplement</string>
+    <string name="settings_supplements_delete">Delete supplement</string>
+    <string name="settings_supplements_delete_title">Delete supplement?</string>
+    <string name="settings_supplements_delete_named">“%1$s” will be deleted. Its reminders will stop.</string>
+    <string name="settings_supplements_needs_notifications">Notifications are off. Turn them on to receive supplement reminders.</string>
+    <string name="settings_supplements_privacy_note">Reminders only. Taking a supplement is never logged, and there are no streaks or doses to count. Your supplements stay on this device and are never synced, exported, or sent to an AI provider.</string>
     <string name="settings_caffeine_privacy_note">Caffeine logs stay on this device and in your WebDAV sync only. They are never included in shared meals and never sent to an AI provider.</string>
     <!-- Tracker preset managers (custom/renamed caffeine + nicotine presets, #55 follow-up). -->
     <string name="settings_tracker_presets_section">Presets</string>
@@ -1498,6 +1516,13 @@
         <item>timer</item>
         <item>goal</item>
         <item>fast</item>
+    </string-array>
+    <string-array name="settings_search_kw_supplements">
+        <item>supplement</item>
+        <item>supplements</item>
+        <item>creatine</item>
+        <item>vitamins</item>
+        <item>reminder</item>
     </string-array>
     <string-array name="settings_search_kw_notifications">
         <item>reminders</item>
@@ -2831,6 +2856,11 @@
     <string name="notif_water_text">Have some water and log it in Chompass.</string>
     <string name="notif_water_text_qty">Drink %1$s and log it in Chompass.</string>
     <string name="notif_water_text_next_qty">Drink %1$s · next in ~%2$d min</string>
+    <string name="notif_channel_supplement">Supplement reminder</string>
+    <string name="notif_channel_supplement_desc">Nudge to take a supplement at the time you set.</string>
+    <string name="notif_supplement_title">Time for your supplement</string>
+    <string name="notif_supplement_text">Take your %1$s.</string>
+    <string name="notif_supplement_text_generic">Take your supplement.</string>
     <string name="notif_channel_fasting">Fasting</string>
     <string name="notif_channel_fasting_desc">One-time note when a fasting goal is reached.</string>
     <string name="notif_fasting_goal_title">Fasting goal reached</string>
