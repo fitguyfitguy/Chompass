@@ -18,6 +18,8 @@ Style: entries follow the release-text style guide (maintainer-local, not publis
 
 - **Swiss food search shows omega-3** (Android): foods from the Swiss Food Composition Database now carry omega-3 (ALA + EPA + DHA), so salmon, flaxseed oil and the other database hits no longer show it as missing. Vitamin K and added sugar are not published by the Swiss database, so those stay blank.
 
+- **Checking off a meal-prepped item records the time you ate it** (Android): tapping the tick on a planned item now stamps the current device time and the meal slot for that time. Before, an item planned for today or an earlier day kept its planned time, so the diary showed the prep time instead of the meal time. Closes Codeberg [#199](https://codeberg.org/fitguy/Chompass/issues/199)
+
 - **Clearing a body-fat reading keeps the accuracy you typed** (Android): the Clear action now saves the accuracy value you entered instead of dropping it.
 
 - **Fixed Launcher Icon holds through dark mode** (Android): with the switch on, the home-screen tile now stays the brand icon when the system changes between light and dark mode, so it no longer swaps on its own and vanishes from launchers that react badly to a swap. Closes Codeberg [#221](https://codeberg.org/fitguy/Chompass/issues/221) by @debitux

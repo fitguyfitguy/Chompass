@@ -76,28 +76,32 @@ class MealPlanningLogTimeTest {
     }
 
     @Test
-    fun confirm_todayPlanned_clearsFlagOnly() {
+    fun confirm_todayPlanned_stampsCurrentTimeWithSlotAndClearsFlag() {
         val stamp = today.atTime(12, 0).atZone(zone).toInstant()
         val source = entry("Curry", stamp, MealType.LUNCH.id).copy(planned = true)
         val confirmed = confirmPlannedEntry(
             source, today, now, zone,
             timesEnabled = true, catalog = catalog,
         )
-        assertEquals(stamp, confirmed.timestamp)
-        assertEquals(MealType.LUNCH.id, confirmed.mealType)
+        val zoned = confirmed.timestamp.atZone(zone)
+        assertEquals(today, zoned.toLocalDate())
+        assertEquals(java.time.LocalTime.of(19, 30), zoned.toLocalTime())
+        assertEquals("dinner", confirmed.mealType)
         assertFalse(confirmed.planned)
     }
 
     @Test
-    fun confirm_pastPlanned_clearsFlagOnly() {
+    fun confirm_pastPlanned_stampsCurrentTimeWithSlotAndClearsFlag() {
         val stamp = today.minusDays(1).atTime(9, 0).atZone(zone).toInstant()
         val source = entry("Curry", stamp, MealType.BREAKFAST.id).copy(planned = true)
         val confirmed = confirmPlannedEntry(
             source, today, now, zone,
             timesEnabled = true, catalog = catalog,
         )
-        assertEquals(stamp, confirmed.timestamp)
-        assertEquals(MealType.BREAKFAST.id, confirmed.mealType)
+        val zoned = confirmed.timestamp.atZone(zone)
+        assertEquals(today, zoned.toLocalDate())
+        assertEquals(java.time.LocalTime.of(19, 30), zoned.toLocalTime())
+        assertEquals("dinner", confirmed.mealType)
         assertFalse(confirmed.planned)
     }
 
