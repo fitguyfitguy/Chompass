@@ -202,9 +202,32 @@ const preloadIdle = () => {
   // it here (the service worker runtime-caches it) so the first scan works
   // offline instead of needing the network in a shop.
   if (!("BarcodeDetector" in window)) {
-    import("./lib/barcode-detect.js")
-      .then((m) => m.precacheWasmReader())
-      .catch(() => {});
+    // Wait until a service worker controls this page before fetching. On a
+    // first install this idle callback fires about 120 ms after first paint,
+    // before activation and claim, so an immediate fetch would bypass the
+    // worker and land only in the HTTP cache, leaving the first offline scan
+    // with no reader. ready resolves at activation; the controller arrives
+    // with the activate handler's clients.claim(). Time out into the fetch
+    // anyway: later launches start controlled and retry via this same idle.
+    (async () => {
+      if ("serviceWorker" in navigator) {
+        await navigator.serviceWorker.ready;
+        if (!navigator.serviceWorker.controller) {
+          await Promise.race([
+            new Promise((resolve) => {
+              navigator.serviceWorker.addEventListener(
+                "controllerchange",
+                () => resolve(undefined),
+                { once: true },
+              );
+            }),
+            new Promise((resolve) => setTimeout(() => resolve(undefined), 10000)),
+          ]);
+        }
+      }
+      const m = await import("./lib/barcode-detect.js");
+      await m.precacheWasmReader();
+    })().catch(() => {});
   }
 };
 if (typeof requestIdleCallback === "function") requestIdleCallback(preloadIdle, { timeout: 3000 });
