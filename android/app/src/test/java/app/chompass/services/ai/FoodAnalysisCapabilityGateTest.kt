@@ -8,6 +8,8 @@ import app.chompass.models.AIProvider
 import app.chompass.models.AiFeature
 import app.chompass.models.AiProfile
 import app.chompass.models.ServingUnitInferenceMode
+import app.chompass.ui.home.EntryAnalysisPhase
+import app.chompass.ui.home.FoodAnalysisProgress
 import kotlinx.coroutines.runBlocking
 import okhttp3.OkHttpClient
 import okhttp3.mockwebserver.MockResponse
@@ -288,6 +290,28 @@ class FoodAnalysisCapabilityGateTest {
             "the cloud reply's constituent rows must survive the parse gate",
             1,
             result.constituents.size,
+        )
+    }
+
+    // -- Privacy gate: no Open Food Facts lookup on-device ------------------
+
+    @Test
+    fun `on-device photo analysis skips the OFF barcode lookup`() = runBlocking {
+        val device = onDeviceProfile()
+        install(device, active = device)
+        val phases = mutableListOf<FoodAnalysisProgress>()
+        val service = FoodAnalysisService(
+            prefs = prefs,
+            callAiDelegate = { _, _, _ -> mealJson() },
+            inferenceModeForTest = ServingUnitInferenceMode.GRAMS_ONLY,
+        )
+
+        service.analyzeAuto(byteArrayOf(1, 2, 3)) { phases += it }
+
+        assertFalse(
+            "on-device analysis must not reach Open Food Facts",
+            phases.filterIsInstance<FoodAnalysisProgress.Phase>()
+                .any { it.phase == EntryAnalysisPhase.LookingUpBarcode },
         )
     }
 }

@@ -45,11 +45,12 @@ Chompass may contact external services only when you use a feature that requires
 | Barcode scan | Scanned barcode. When Open Food Facts has a front product photo, it is also fetched from Open Food Facts' image CDN for display on your device | Open Food Facts public API / image CDN |
 | Offline barcode packs (Android) | Nothing about your scans. A one-off download fetches a static pack file (barcode → name, brand, per-100g macros) from this project's Codeberg releases — only when you tap Download in Settings → Food & Entry → Offline product data, Wi-Fi-only by default. Scans themselves never query anywhere new | Codeberg release assets |
 | Packaged-product search (Android) | The product or brand search string you type, while Open Food Facts search is on (on by default; switch it off in Settings or on the Add Food sheet's databases heading). Query only, never diary data | Open Food Facts public API |
-| Food photos (barcode hint) | Barcodes decoded from food photos are looked up on Open Food Facts | Open Food Facts public API |
+| Food photos (barcode hint) | Barcodes decoded from food photos are looked up on Open Food Facts when the analysis runs on a cloud provider; on-device analysis skips the lookup | Open Food Facts public API |
 | Weather widget | Your chosen city name and its coordinates | Open-Meteo (openweather-style forecast API, no account) |
 | Voice entry (cloud STT providers) | The recorded audio clip, only when you select Whisper / Gemini / Deepgram / AssemblyAI in Settings | Your configured STT provider. **Default voice input is on-device and sends nothing.** |
 | Health Connect | Nutrition, weight, body fat, height (write); bone mass, body water, lean body mass, sleep, resting heart rate, hydration, steps, energy (read) if you enable sync | Google Health Connect **on-device** (Android 14+: system module; Android 13 and lower: optional Play Store APK). No Chompass cloud. |
-| User-hosted sync | Sync document (diary, metrics, water, favorites, recipes; not API keys or food photos) | WebDAV URL you configure |
+| User-hosted sync | Sync document (diary, metrics, water, favorites, recipes; not API keys; food photos only when you enable photo sync) | WebDAV URL you configure |
+| Android Auto Backup | Diary, profile, photos and Coach chat, when the platform backup is enabled | Your device backup provider (Google or the OS vendor) |
 | Recipe import (Android, optional) | The host and API token you enter, sent only to that host to list and fetch recipes. Nothing is sent until you enter both and tap Test connection or Import. The token is stored encrypted on device, excluded from sync and backups, and never logged | Mealie or Tandoor instance you configure |
 | App update check | Nothing app-specific: one anonymous request for the latest release tag, compared locally. Runs at app start and when you open Settings → About | Codeberg releases API |
 
@@ -73,7 +74,7 @@ Chompass routes all AI features to the provider you choose in **Settings → AI 
 
 Your API key goes only to the provider you configured; Chompass has no server in between. Providers' own privacy policies govern how they store or train on data you send them.
 
-**On-device Gemma 4 (Android) is the only fully private configuration.** Food analysis, "What if?", and goal estimates run on your phone and nothing is uploaded for those paths. Coach, meal ingredient breakdown, and grounded entry are not available on-device yet. The model file itself is downloaded from Hugging Face, a third-party host.
+**On-device Gemma 4 (Android) is the only fully private configuration.** Food analysis, "What if?", and goal estimates run on your phone and nothing is uploaded for those paths with cloud fallback off. Coach, meal ingredient breakdown, and grounded entry are not available on-device yet. The model file itself is downloaded from Hugging Face, a third-party host.
 
 If you enable the **Fallback Provider** setting, failed requests are retried with a second provider, and the same data goes to whichever provider actually answers. Local Ollama (localhost) sends requests to your own machine, not a cloud provider.
 

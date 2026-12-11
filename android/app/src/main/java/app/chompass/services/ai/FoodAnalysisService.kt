@@ -1591,7 +1591,7 @@ class FoodAnalysisService(
         profileOverride: AiProfile? = null,
         onProgress: (FoodAnalysisProgress) -> Unit = {},
     ): FoodAnalysis {
-        val off = collectOffBarcodeContext(listOf(imageBytes), onProgress)
+        val off = collectOffBarcodeContext(listOf(imageBytes), onProgress, profileOverride = profileOverride)
         val analysis = try {
             analyzeEntryReply(
                 op = "analyzeFood",
@@ -1648,7 +1648,7 @@ class FoodAnalysisService(
         }
         val images = imageBytesList.filter { it.isNotEmpty() }
         if (images.isEmpty()) throw AiError.InvalidResponse
-        val off = collectOffBarcodeContext(images, onProgress)
+        val off = collectOffBarcodeContext(images, onProgress, profileOverride = profileOverride)
         val analysis = try {
             analyzeEntryReply(
                 op = "analyzeFoodMulti",
@@ -1724,7 +1724,13 @@ class FoodAnalysisService(
     private suspend fun collectOffBarcodeContext(
         imageBytesList: List<ByteArray>,
         onProgress: (FoodAnalysisProgress) -> Unit,
+        profileOverride: AiProfile? = null,
+        feature: AiFeature = AiFeature.FOOD_PHOTO,
     ): OffPromptContext.OffContextResult? {
+        // On-device analysis must not reach the network: skip the OFF lookup
+        // entirely when the routed provider for this call is the local model.
+        val routed = prefs?.aiCallConfig(profileOverride, feature)?.provider
+        if (routed == AIProvider.ON_DEVICE) return null
         onProgress(FoodAnalysisProgress.Phase(EntryAnalysisPhase.LookingUpBarcode))
         return OffPromptContext.collectFromImages(imageBytesList, prefs)
     }
