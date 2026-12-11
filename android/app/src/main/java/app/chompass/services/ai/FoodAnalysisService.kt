@@ -9,8 +9,8 @@ import app.chompass.data.PreferencesStore
 import app.chompass.data.responseCapFor
 import app.chompass.data.effectiveReadTimeoutSeconds
 import app.chompass.services.ai.ProviderDirectory.Companion.findEntry
-import app.chompass.data.defaultAiProfileSnapshot
 import app.chompass.models.AIProvider
+import app.chompass.models.AiFeature
 import app.chompass.models.AiProfile
 import app.chompass.R
 import app.chompass.models.BodyMeasurement
@@ -299,6 +299,14 @@ internal class EntryAttemptState {
 
     /** Constituent prompt kind the dispatched leg actually used (null before dispatch). */
     var kind: EntryConstituentPromptKind? = null
+
+    /**
+     * Provider that actually produced the reply — the primary leg, or the
+     * fallback leg when the primary failed. Parse-side capability gates read
+     * this instead of the selected profile, so they judge the provider that
+     * answered rather than the one configured as active.
+     */
+    var provider: AIProvider? = null
 }
 
 /**
@@ -392,7 +400,10 @@ class FoodAnalysisService(
             - Use integers only.
         """.trimIndent()
         return FoodJsonParser.parseOptionalNutrientGoals(
-            callAi(prompt, imageBytes = null, op = "optionalNutrients", reportPhases = false),
+            callAi(
+                prompt, imageBytes = null, op = "optionalNutrients", reportPhases = false,
+                feature = AiFeature.GOAL_RECALC,
+            ),
         )
     }
 
@@ -459,7 +470,9 @@ class FoodAnalysisService(
             - Basal energy average: ${energy.basalAverageCalories?.let { "$it kcal/day" } ?: "not available"}
             - Health total: $healthTotalLine
         """.trimIndent()
-        val suggestion = FoodJsonParser.parseHealthEnergyGoalSuggestion(callAi(prompt, imageBytes = null))
+        val suggestion = FoodJsonParser.parseHealthEnergyGoalSuggestion(
+            callAi(prompt, imageBytes = null, feature = AiFeature.GOAL_RECALC),
+        )
         return suggestion.copy(calories = CalorieSafety.clampAuto(suggestion.calories, profile))
     }
 
@@ -567,6 +580,7 @@ class FoodAnalysisService(
             callAi(
                 safePrompt, imageBytes = null, op = "calculateGoals", reportPhases = false,
                 smartPrompt = smartPrompt, trace = trace,
+                feature = AiFeature.GOAL_RECALC,
             ),
         )
         val safeCalories = CalorieSafety.clampAuto(parsed.calories, profile)
@@ -1073,11 +1087,20 @@ class FoodAnalysisService(
         return store.mealConstituentsEnabled.first()
     }
 
-    /** Parse-time gate: drop rows when the toggle is off or the selected provider is on-device. */
-    private suspend fun mealConstituentsRequested(): Boolean {
+    /**
+     * Parse-time gate: drop rows when the toggle is off or the provider that
+     * answered this reply is on-device. [provider] is the leg that produced the
+     * text (primary or fallback), not the selected profile: with per-feature
+     * routing the two can differ, and dropping a cloud reply's constituents
+     * because the *active* profile happens to be on-device loses data.
+     *
+     * Internal so the capability-gate tests can exercise both providers; the
+     * on-device branch cannot be reached end-to-end on the JVM.
+     */
+    internal suspend fun mealConstituentsRequested(provider: AIProvider?): Boolean {
         if (!mealConstituentsToggleOn()) return false
-        val store = prefs ?: return true
-        return store.selectedAIProvider.first() != AIProvider.ON_DEVICE
+        if (provider == null) return true
+        return provider != AIProvider.ON_DEVICE
     }
 
     private suspend fun entryKind(provider: AIProvider, model: String): EntryConstituentPromptKind =
@@ -1190,7 +1213,9 @@ class FoodAnalysisService(
             onProgress(FoodAnalysisProgress.Phase(EntryAnalysisPhase.Parsing))
             if (BuildConfig.DEBUG && raw.length < 200) PerfLog.warn("op=$op raw=$raw")
             try {
-                return PerfLog.measure(op, "parse", "chars=${raw.length}") { parseEntryFood(raw, postParse) }
+                return PerfLog.measure(op, "parse", "chars=${raw.length}") {
+                    parseEntryFood(raw, postParse, attempt.provider)
+                }
             } catch (e: AiError.InvalidResponse) {
                 val recovery = entryRecoveryFor(e, op, attempt, finishlessAvailable, downshiftAvailable) ?: throw e
                 applyRecovery(recovery)
@@ -1201,9 +1226,10 @@ class FoodAnalysisService(
     private suspend fun parseEntryFood(
         raw: String,
         postParse: ((FoodAnalysis, JSONObject) -> FoodAnalysis)? = null,
+        provider: AIProvider? = null,
     ): FoodAnalysis {
         val parsed = FoodJsonParser.parseFood(raw, postParse)
-        return if (mealConstituentsRequested()) parsed else parsed.copy(constituents = emptyList())
+        return if (mealConstituentsRequested(provider)) parsed else parsed.copy(constituents = emptyList())
     }
 
     suspend fun analyzeText(
@@ -1751,13 +1777,16 @@ class FoodAnalysisService(
     }
 
     /**
-     * True when the selected primary provider can run the grounded tool loop
-     * (cloud BYOK). On-device falls back to deterministic retrieve/rank.
+     * True when the provider that will actually run the grounded tool loop can
+     * run it (cloud BYOK). The loop is photo/vision work, so the gate reads the
+     * same Food-photos slot [runGroundedToolLoop] dispatches on — reading the
+     * active profile here disabled the loop whenever photos were routed
+     * elsewhere. On-device falls back to deterministic retrieve/rank.
      */
     suspend fun supportsGroundedToolLoop(): Boolean {
         if (callAiDelegate != null) return false
-        val primary = prefs!!.selectedAIProvider.first()
-        return primary.apiFormat != AIProvider.ApiFormat.ON_DEVICE
+        val routed = prefs!!.aiCallConfig(feature = AiFeature.FOOD_PHOTO).provider
+        return routed.apiFormat != AIProvider.ApiFormat.ON_DEVICE
     }
 
     /**
@@ -1773,7 +1802,8 @@ class FoodAnalysisService(
         if (callAiDelegate != null) {
             throw AiError.Api("Grounded tool loop requires a live AI provider.", messageRes = R.string.ai_error_grounded_requires_provider)
         }
-        val ap = prefs!!.activeAiProfile.first() ?: defaultAiProfileSnapshot()
+        // Grounded loops are photo/vision work, so they follow the Food-photos slot.
+        val ap = prefs!!.aiCallConfig(feature = AiFeature.FOOD_PHOTO).profile
         val primary = ap.provider
         if (primary.apiFormat == AIProvider.ApiFormat.ON_DEVICE) {
             throw AiError.Api("Grounded tool loop is not available for on-device models.", messageRes = R.string.ai_error_grounded_on_device)
@@ -1828,7 +1858,8 @@ class FoodAnalysisService(
                 onProgress = onProgress,
             )
         } catch (primaryError: Throwable) {
-            val fallback = currentFallbackConfig(primary, primaryModel, prefs!!.aiCallConfig()) ?: throw primaryError
+            if (!isFallbackEligible(primaryError)) throw primaryError
+            val fallback = currentFallbackConfig(primary, primaryModel, prefs!!.aiCallConfig(feature = AiFeature.FOOD_PHOTO)) ?: throw primaryError
             val fallbackClient = AiHttp.clientForProvider(
                 okHttp,
                 fallback.provider,
@@ -1905,6 +1936,8 @@ class FoodAnalysisService(
         trace: GoalCallTrace? = null,
         rebuildPrompt: (suspend (AIProvider, String, EntryConstituentPromptKind) -> String)? = null,
         profileOverride: AiProfile? = null,
+        /** Per-feature routing slot; null = derive from image presence (photo vs text). */
+        feature: AiFeature? = null,
     ): String {
         return callAi(
             prompt,
@@ -1916,6 +1949,7 @@ class FoodAnalysisService(
             trace,
             rebuildPrompt,
             profileOverride = profileOverride,
+            feature = feature,
         )
     }
 
@@ -1935,6 +1969,13 @@ class FoodAnalysisService(
         kindOverride: EntryConstituentPromptKind? = null,
         /** One-off profile override (queue "Run with…"); null = active profile. */
         profileOverride: AiProfile? = null,
+        /**
+         * Per-feature routing slot (#per-feature profiles). Null derives the slot
+         * from the payload: image-bearing calls use [AiFeature.FOOD_PHOTO],
+         * text-only calls [AiFeature.FOOD_TEXT]. Goal recalculation is the one
+         * caller that has to name its slot explicitly (it is text-only too).
+         */
+        feature: AiFeature? = null,
     ): String {
         val hasImages = imageBytesList.any { it.isNotEmpty() }
         suspend fun modelFor(provider: AIProvider, selected: String?, visionModel: String?): String =
@@ -1950,14 +1991,19 @@ class FoodAnalysisService(
                 onProgress(FoodAnalysisProgress.Phase(EntryAnalysisPhase.Preparing))
                 onProgress(FoodAnalysisProgress.Phase(EntryAnalysisPhase.CallingAi))
             }
+            val delegateProfile = prefs?.activeAiProfile?.first()
+            val delegateProvider = delegateProfile?.provider ?: AIProvider.GEMINI
             val body = if (rebuildPrompt != null) {
-                val ap = prefs?.activeAiProfile?.first()
-                val provider = ap?.provider ?: AIProvider.GEMINI
-                val delegateModel = modelFor(provider, analysisSelectedModel(ap?.analysisModel, ap?.model), ap?.visionModel)
-                rebuildPrompt(provider, delegateModel, kindOverride ?: entryKind(provider, delegateModel))
+                val delegatedModel = modelFor(
+                    delegateProvider,
+                    analysisSelectedModel(delegateProfile?.analysisModel, delegateProfile?.model),
+                    delegateProfile?.visionModel,
+                )
+                rebuildPrompt(delegateProvider, delegatedModel, kindOverride ?: entryKind(delegateProvider, delegatedModel))
             } else {
                 prompt
             }
+            attemptState?.provider = delegateProvider
             return delegate(body, imageBytesList, op)
         }
 
@@ -1987,7 +2033,7 @@ class FoodAnalysisService(
             return demoJson
         }
 
-        val cfg = prefs!!.aiCallConfig(profileOverride)
+        val cfg = prefs!!.aiCallConfig(profileOverride, feature ?: foodFeatureFor(hasImages))
         // #123: the Goal recalc prompt setting maps to a dispatch-level tier
         // override; AUTO (null) keeps the model-name rules untouched.
         val tierOverride = when (cfg.goalRecalcTier) {
@@ -1999,6 +2045,7 @@ class FoodAnalysisService(
         val primaryModel = modelFor(primary, analysisSelectedModel(cfg.profile.analysisModel, cfg.selectedModel), cfg.profile.visionModel)
         val kind = kindOverride ?: entryKind(primary, primaryModel)
         attemptState?.kind = kind
+        attemptState?.provider = primary
         var wrapPrompt: (String) -> String = { it }
         val (finalPrompt, finalSmartPrompt) = PerfLog.measure(op, "promptBuild") {
             val context = cfg.userContext
@@ -2093,6 +2140,11 @@ class FoodAnalysisService(
                     if (partialsEmitted) throw primaryError
                     // A queue Run-with override must not fall through to the global fallback profile.
                     if (profileOverride != null) throw primaryError
+                    // Retry on the fallback only when the failure could differ there.
+                    // A rejected key (401/403) or a local problem (AI off, bad URL,
+                    // image conversion) stays on the primary so the user sees the
+                    // error they have to act on. See [isFallbackEligible].
+                    if (!isFallbackEligible(primaryError)) throw primaryError
                     val fallback = currentFallbackConfig(primary, primaryModel, cfg) ?: throw primaryError
                     trace?.let {
                         it.fallbackFired = true
@@ -2102,6 +2154,7 @@ class FoodAnalysisService(
                     val fallbackModel = modelFor(fallback.provider, analysisSelectedModel(fallback.analysisModel, fallback.model), fallback.visionModel)
                     val fallbackKind = kindOverride ?: entryKind(fallback.provider, fallbackModel)
                     attemptState?.kind = fallbackKind
+                    attemptState?.provider = fallback.provider
                     assembler.reset()
                     val fallbackBody = rebuildPrompt?.invoke(fallback.provider, fallbackModel, fallbackKind) ?: prompt
                     val fallbackPrompt = if (rebuildPrompt != null) wrapPrompt(fallbackBody) else finalPrompt
@@ -2126,14 +2179,39 @@ class FoodAnalysisService(
         }
     }
 
-    private suspend fun servingUnitInferenceMode(): ServingUnitInferenceMode {
+    /**
+     * Routing slot for a food-analysis payload: image-bearing calls use the
+     * Food-photos profile, text-only calls Food-text. [callAi] derives its slot
+     * the same way, so the capability gates and the request agree.
+     */
+    private fun foodFeatureFor(hasImages: Boolean): AiFeature =
+        if (hasImages) AiFeature.FOOD_PHOTO else AiFeature.FOOD_TEXT
+
+    /**
+     * Same slot for a nullable payload. "Has an image" means non-empty here,
+     * matching [callAi]'s `any { it.isNotEmpty() }`: a zero-length array must
+     * not make the gate pick the photo slot while the request itself routes as
+     * text.
+     */
+    private fun foodFeatureFor(imageBytes: ByteArray?): AiFeature =
+        foodFeatureFor(imageBytes != null && imageBytes.isNotEmpty())
+
+    /**
+     * Serving-unit strategy for a request in [feature]'s slot. The
+     * second AI call is skipped when the provider that would run it is
+     * on-device: local Gemma is too unreliable for a follow-up units call.
+     * Resolving the routed profile keeps this in step with the call that
+     * actually runs; reading the active profile made a cloud-routed photo
+     * silently fall back to heuristics while the active profile was on-device.
+     */
+    internal suspend fun servingUnitInferenceMode(feature: AiFeature): ServingUnitInferenceMode {
         val mode = inferenceModeForTest ?: prefs!!.servingUnitInferenceMode.first()
         if (mode != ServingUnitInferenceMode.AI_CALL) return mode
         // Codeberg #20 phase 2: with the master AI switch off there are no AI
         // calls at all, so the serving-unit fallback stays local (same rule as
         // the on-device provider below).
         if (prefs?.aiFeaturesEnabled?.first() == false) return ServingUnitInferenceMode.HEURISTIC
-        val provider = prefs?.selectedAIProvider?.first()
+        val provider = prefs?.aiCallConfig(feature = feature)?.provider
         // Second AI call for units is too unreliable on local Gemma — use heuristics.
         return if (provider == AIProvider.ON_DEVICE) ServingUnitInferenceMode.HEURISTIC else mode
     }
@@ -2145,7 +2223,7 @@ class FoodAnalysisService(
         onProgress: (FoodAnalysisProgress) -> Unit,
     ): FoodAnalysis {
         val unitsPending = analysis.servingUnitOptions.isEmpty() &&
-            servingUnitInferenceMode() == ServingUnitInferenceMode.AI_CALL
+            servingUnitInferenceMode(foodFeatureFor(imageBytes)) == ServingUnitInferenceMode.AI_CALL
         onProgress(FoodAnalysisProgress.Parsed(analysis, unitsPending))
         val final = addingFallbackServingUnits(analysis, imageBytes, description, onProgress)
         onProgress(FoodAnalysisProgress.Complete(final))
@@ -2192,7 +2270,7 @@ class FoodAnalysisService(
         servingSizeGrams: Double,
         imageBytes: ByteArray?,
         description: String?
-    ): List<ServingUnitOption> = when (servingUnitInferenceMode()) {
+    ): List<ServingUnitOption> = when (servingUnitInferenceMode(foodFeatureFor(imageBytes))) {
         ServingUnitInferenceMode.GRAMS_ONLY -> emptyList()
         ServingUnitInferenceMode.HEURISTIC ->
             heuristicServingUnitOptions(name, servingSizeGrams, prefs!!.heuristicServingUnitSettings.first()).orEmpty()
