@@ -395,6 +395,28 @@ class NutritionTextParserTest {
         }
     }
 
+    // ------------------------------------- digits in English names (#183 blocker)
+    @Test
+    fun `digit glued to the name is not the nutrient value`() {
+        val r = NutritionTextParser.parse("Vitamin B6 protein 30g carbs 20g fat 10g 350kcal")
+        assertAll(r, name = "Vitamin B6", kcal = 350.0, protein = 30.0, carbs = 20.0, fat = 10.0, fiber = null)
+        assertTrue("no issues expected, got ${r.issues}", r.issues.isEmpty())
+    }
+
+    @Test
+    fun `spaced digit in the name loses to a unit value after the label`() {
+        val r = NutritionTextParser.parse("omega 3 fat 10g protein 20g carbs 30g 200 kcal")
+        assertAll(r, name = "omega 3", kcal = 200.0, protein = 20.0, carbs = 30.0, fat = 10.0, fiber = null)
+    }
+
+    @Test
+    fun `parenthesised unit before the number is read spaced or packed`() {
+        val spaced = NutritionTextParser.parse("Chicken protein (g) 30 carbs 20 fat 10 350 kcal")
+        assertAll(spaced, name = "Chicken", kcal = 350.0, protein = 30.0, carbs = 20.0, fat = 10.0, fiber = null)
+        val packed = NutritionTextParser.parse("鸡肉 蛋白质(g)30 碳水20 脂肪10 热量300")
+        assertAll(packed, name = "鸡肉", kcal = 300.0, protein = 30.0, carbs = 20.0, fat = 10.0, fiber = null)
+    }
+
     // ------------------------------------------------- bulk lines (#165)
 
     @Test

@@ -80,9 +80,7 @@ object NutritionTextParser {
             // Left first: Chinese nutrition text overwhelmingly writes
             // "number before unit/keyword" (`1500大卡`, `40蛋白`). The right
             // side is the fallback for "protein 15g" style input.
-            val candidate = findLeft(kw, norm, consumed, usedNumbers)
-                ?: findRight(kw, norm, usedNumbers, keywordStarts, index)
-                ?: continue
+            val candidate = findCandidate(kw, norm, consumed, usedNumbers, keywordStarts, index) ?: continue
 
             // Consume the span even when the unit is wrong: the user clearly
             // meant nutrition, so the digits must not leak into the name.
@@ -131,8 +129,7 @@ object NutritionTextParser {
         // value was not filled, never guess.
         if (!singleLetterTrusted) {
             for (kw in accepted.filter { it.singleLetter }) {
-                val candidate = findLeft(kw, norm, consumed, usedNumbers)
-                    ?: findRight(kw, norm, usedNumbers, keywordStarts, accepted.indexOf(kw))
+                val candidate = findCandidate(kw, norm, consumed, usedNumbers, keywordStarts, accepted.indexOf(kw))
                     ?: continue
                 for (i in candidate.spanStart until candidate.spanEnd) consumed[i] = true
                 usedNumbers += candidate.numberStart until candidate.numberEnd
@@ -301,6 +298,43 @@ object NutritionTextParser {
     // -------------------------------------------------------------- candidate
 
     /**
+     * Pick between the number before a keyword and the number after it.
+     *
+     * Left wins by default (packed Chinese writes `55蛋白`). Two exceptions,
+     * both from English names with digits: a left number glued to a preceding
+     * ASCII letter is part of the name (`vitamin b6 protein 30g`, where 6 is
+     * not protein), and a left number separated from the keyword by a space
+     * loses to a right number carrying a unit that fits the field
+     * (`omega 3 fat 10g`, where 10 is fat). A left number glued to its
+     * keyword keeps winning, so `牛肉饭55蛋白30` still reads protein 55
+     * through the right-side guard in [findRight].
+     */
+    private fun findCandidate(
+        kw: KeywordMatch,
+        norm: String,
+        consumed: BooleanArray,
+        usedNumbers: List<IntRange>,
+        keywordStarts: Map<Int, Int>,
+        keywordIndex: Int,
+    ): Candidate? {
+        val left = findLeft(kw, norm, consumed, usedNumbers)
+        val right = findRight(kw, norm, usedNumbers, keywordStarts, keywordIndex)
+        if (left == null) return right
+        if (right == null) return left
+        val leftGluedToAsciiLetter = left.numberStart > 0 && norm[left.numberStart - 1] in 'a'..'z'
+        val leftSeparatedFromKeyword = left.unitText == null && left.numberEnd != kw.start
+        val rightUnitCompatible = right.unitText != null && when (kw.field) {
+            NutrientField.CALORIES -> right.unitFamily == UnitFamily.KCAL || right.unitFamily == UnitFamily.KJ
+            else -> right.unitFamily == UnitFamily.MASS
+        }
+        return if (leftGluedToAsciiLetter || (leftSeparatedFromKeyword && rightUnitCompatible)) {
+            right
+        } else {
+            left
+        }
+    }
+
+    /**
      * `NUMBER [unit] KEYWORD`, e.g. `1500大卡`, `40g蛋白`, `500 卡`.
      * Scanning back stops at any already-consumed character, which is what
      * keeps `350kcal 蛋白质60` from stealing the 350 for protein.
@@ -355,9 +389,12 @@ object NutritionTextParser {
         keywordStarts: Map<Int, Int>,
         keywordIndex: Int,
     ): Candidate? {
-        var i = skipSeparators(norm, kw.end)
+        // "蛋白质(g) 30" — a parenthesised unit before the number. Check for
+        // '(' before skipping separators: '(' is itself a separator, so a plain
+        // skip would land inside the parentheses and miss the unit.
+        var i = kw.end
+        while (i < norm.length && (norm[i].isWhitespace() || (norm[i] in SEPARATORS && norm[i] != '('))) i++
 
-        // "蛋白质(g) 30" — a parenthesised unit before the number.
         var unitText: String? = null
         var unitFamily = UnitFamily.NONE
         if (i < norm.length && norm[i] == '(') {
@@ -368,10 +405,11 @@ object NutritionTextParser {
                 if (family != UnitFamily.NONE) {
                     unitText = inside
                     unitFamily = family
-                    i = skipSeparators(norm, close + 1)
+                    i = close + 1
                 }
             }
         }
+        i = skipSeparators(norm, i)
 
         val number = readNumberForward(norm, i) ?: return null
         if (overlapsUsed(number, usedNumbers)) return null
