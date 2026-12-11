@@ -51,14 +51,13 @@ def required_quantities(locale_id: str) -> tuple[str, ...]:
 CJK_RE = re.compile(r"[\u3000-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\uff00-\uffef]")
 
 
+def cjk_count(value: str) -> int:
+    return len(CJK_RE.findall(value))
+
+
 def effective_len(value: str) -> float:
     """Latin chars count 1.0, CJK glyphs 0.5 (they are narrow)."""
-    return sum(0.5 if CJK_RE.match(ch) else 1.0 for ch in value)
-
-
-def cjk_count(value: str) -> int:
-    return sum(1 for ch in value if CJK_RE.match(ch))
-
+    return len(value) - 0.5 * cjk_count(value)
 
 def load_strings(path: Path) -> tuple[dict[str, str], dict[str, list[str]], dict[str, set[str]]]:
     """Load <string>, <plurals> AND <string-array> keys.
@@ -116,6 +115,7 @@ def main() -> int:
     plural_gaps = 0
     contract = json.loads(LOCALES_JSON.read_text(encoding="utf-8"))
     en, en_arrays, en_plural_qs = load_strings(RES / "values" / "strings.xml")
+    en_ph = {name: ph_set(text) for name, text in en.items()}
     for name, qs in en_plural_qs.items():
         missing_q = sorted(set(required_quantities("en")) - qs)
         if missing_q:
@@ -205,10 +205,11 @@ def main() -> int:
         for name, text in strings.items():
             if name not in en:
                 continue
-            if ph_set(text) != ph_set(en[name]):
+            text_ph = ph_set(text)
+            if text_ph != en_ph[name]:
                 print(
                     f"placeholder mismatch {loc['id']}/{name}: "
-                    f"{sorted(ph_set(text))} vs EN {sorted(ph_set(en[name]))}",
+                    f"{sorted(text_ph)} vs EN {sorted(en_ph[name])}",
                     file=sys.stderr,
                 )
                 ph_errors += 1
@@ -229,9 +230,10 @@ def main() -> int:
                 compact_violations.append(
                     (loc["id"], name, "length", f"{text!r} ({eff:.1f} > {max_chars})")
                 )
-            if cjk_count(text) > cjk_budget:
+            text_cjk = cjk_count(text)
+            if text_cjk > cjk_budget:
                 compact_violations.append(
-                    (loc["id"], name, "cjk-length", f"{text!r} ({cjk_count(text)} CJK > {cjk_budget})")
+                    (loc["id"], name, "cjk-length", f"{text!r} ({text_cjk} CJK > {cjk_budget})")
                 )
             if ov.get("valueFirst") and text.lstrip():
                 m = PLACEHOLDER_RE.search(text.lstrip())
@@ -245,9 +247,10 @@ def main() -> int:
             # translator tripwire ("consider a shorter suffix"), not a hard gate.
             if "%1$s" in text and "%2$s" in text:
                 rendered = PLACEHOLDER_RE.sub("", text.replace("%1$s", "91,5").replace("%2$s", "g"))
-                if effective_len(rendered) > 13:
+                rendered_eff = effective_len(rendered)
+                if rendered_eff > 13:
                     compact_rendered_warnings.append(
-                        (loc["id"], name, f"{rendered!r} ({effective_len(rendered):.1f} > 13)")
+                        (loc["id"], name, f"{rendered!r} ({rendered_eff:.1f} > 13)")
                     )
 
     for lid, n in missing_report:

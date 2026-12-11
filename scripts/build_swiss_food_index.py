@@ -265,6 +265,9 @@ def build(db_path: Path, cache_dir: Path) -> int:
         raise SystemExit(f"Unexpected CSV headers: {sorted(headers)[:10]} …")
 
     conn = sqlite3.connect(db_path)
+    # Rebuilt-from-scratch output: no crash-recovery pragmas needed.
+    conn.execute("PRAGMA journal_mode=OFF")
+    conn.execute("PRAGMA synchronous=OFF")
     try:
         create_schema(
             conn,
@@ -278,15 +281,14 @@ def build(db_path: Path, cache_dir: Path) -> int:
             fts_columns=["name", "tokens"],
             fts_rowid="id",
             extra_statements=[
-                "CREATE INDEX foods_name_idx ON foods(name);",
-                "CREATE INDEX foods_lang_idx ON foods(lang);",
+                # Indexes created after the bulk insert below.
             ],
         )
         food_id = 0
         hits = {col: {lang: 0 for lang in LANGS} for col in OFFICIAL_COLUMNS}
+        rows_out: list[tuple] = []
         for lang in LANGS:
             for row in lang_rows[lang]:
-                cols = ["id", "lang", "name", "tokens"]
                 values: list = [food_id, lang, row["name"], tokenize(row["name"])]
                 official_row = official[lang].get(_norm_name(row["name"])) or {}
                 for col in NUTRIENT_COLUMNS:
@@ -294,20 +296,21 @@ def build(db_path: Path, cache_dir: Path) -> int:
                         value = official_row.get(col)
                         if value is not None:
                             hits[col][lang] += 1
-                        cols.append(col)
                         values.append(value)
                         continue
                     src, mult = NUTRIENT_MAP[col]
                     value = parse_float(row.get(src))
-                    cols.append(col)
                     values.append(value * mult if value is not None else None)
-                placeholders = ",".join("?" for _ in cols)
-                conn.execute(
-                    f"INSERT OR REPLACE INTO foods ({','.join(cols)}) "
-                    f"VALUES ({placeholders})",
-                    values,
-                )
+                rows_out.append(tuple(values))
                 food_id += 1
+        cols = ["id", "lang", "name", "tokens", *NUTRIENT_COLUMNS]
+        placeholders = ",".join("?" for _ in cols)
+        conn.executemany(
+            f"INSERT OR REPLACE INTO foods ({','.join(cols)}) VALUES ({placeholders})",
+            rows_out,
+        )
+        conn.execute("CREATE INDEX foods_name_idx ON foods(name)")
+        conn.execute("CREATE INDEX foods_lang_idx ON foods(lang)")
         rebuild_fts(conn)
         set_meta(conn, "dataset_version", DATASET_VERSION)
         set_meta(conn, "source", SOURCE_LABEL)
