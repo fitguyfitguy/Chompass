@@ -1,0 +1,7 @@
+• Sync no longer drops what you log while it runs: a meal, water, note, nicotine or caffeine entry, favorite or recipe logged during a WebDAV sync now survives the sync (Android).
+• Body-fat readings survive the trip from the web app to Android: the web app exports the percentage Android expects, so a reading no longer disappears on import (web app).
+• Delete all data clears everything: daily notes and scale-composition readings are cleared too (web app).
+• The web app keeps the vision model you picked instead of falling back to the text model after a reload (web app).
+• On-device photo analysis keeps working after the first photo: the second and later photos no longer stop with "not enough free memory" while the model is already loaded (Android).
+• On-device photo analysis stays offline: a photo analysed on the phone no longer looks its barcode up on Open Food Facts (Android).
+• Importing a diary or body-metrics file no longer stalls the screen while it reads (Android).
