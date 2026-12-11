@@ -69,4 +69,15 @@ class SyncRepositoryWipeTest {
         assertNull(stored[newId.toString()]?.deletedAt)
         assertEquals(2, stored.size)
     }
+
+    @Test
+    fun `a single tombstone reaches prefs without waiting for the debounce`() = runBlocking {
+        val id = UUID.randomUUID()
+        repo.touch(id, "food")
+        repo.tombstone(id, "food")
+        // No flush call and no sleep: tombstone() flushes before returning,
+        // so a kill right after a delete cannot lose it.
+        val stored = prefs.syncRevisions.first()
+        assertNotNull(stored[id.toString()]?.deletedAt)
+    }
 }

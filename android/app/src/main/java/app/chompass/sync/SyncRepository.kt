@@ -164,7 +164,23 @@ class SyncRepository(
             )
             revisionsDirty = true
         }
-        scheduleRevisionsFlush()
+        if (deleted) {
+            // A tombstone reaches prefs at once, ahead of the debounce kept
+            // for live touches. A kill inside the 250 ms window loses it and
+            // nothing backfills a lost tombstone. The web twin (#216) flushes
+            // deletes immediately for the same reason.
+            try {
+                flushRevisions()
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                scheduleRevisionsFlush()
+                throw e
+            } catch (e: Throwable) {
+                // The dirty flag stays set, so the debounced retry persists it.
+                scheduleRevisionsFlush()
+            }
+        } else {
+            scheduleRevisionsFlush()
+        }
     }
 
     sealed class SyncResult {
