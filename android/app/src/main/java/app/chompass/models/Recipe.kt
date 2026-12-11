@@ -199,7 +199,7 @@ data class Recipe(
     val ingredients: List<RecipeIngredient> = emptyList(),
     @Serializable(with = InstantSerializer::class)
     val createdAt: Instant = Instant.now(),
-    /** Import stamp, e.g. `mealie:<slug>` or `tandoor:<id>`. Null for hand-built recipes. */
+    /** Import stamp, e.g. `mealie:<slug>` or `tandoor:<host>:<id>`. Null for hand-built recipes. */
     val source: String? = null,
     val nutritionCalories: Int? = null,
     val nutritionProtein: Double? = null,

@@ -14,6 +14,7 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)
 class TandoorRecipeMapperTest {
+    private val host = "https://tandoor.example"
     @Test
     fun fromDetail_stepsIngredientsAndNutrition() {
         val recipe = TandoorRecipeMapper.fromDetailJson(
@@ -30,12 +31,12 @@ class TandoorRecipeMapperTest {
                 ]}
               ]
             }
-            """.trimIndent(),
+            """.trimIndent(), host,
         )!!
 
         assertEquals("Evening Salad", recipe.name)
-        assertEquals("tandoor:42", recipe.source)
-        assertEquals(TandoorRecipeMapper.recipeIdForId(42), recipe.id)
+        assertEquals("tandoor:tandoor.example:42", recipe.source)
+        assertEquals(TandoorRecipeMapper.recipeIdForId(42, host), recipe.id)
         assertEquals(2.0, recipe.servingsPerRecipe!!, 0.001)
         val lettuce = recipe.ingredients[0]
         assertEquals("lettuce (torn)", lettuce.name)
@@ -61,7 +62,7 @@ class TandoorRecipeMapperTest {
               "nutrition": {"calories": 0, "proteins": 0, "carbohydrates": 0, "fats": 0},
               "steps": [{"ingredients": [{"amount": 1, "food": {"name": "onion"}}]}]
             }
-            """.trimIndent(),
+            """.trimIndent(), host,
         )!!
 
         assertNull(recipe.nutritionCalories)
@@ -84,7 +85,7 @@ class TandoorRecipeMapperTest {
                 {"amount": 0.5, "unit": {"name": "kg"}, "food": {"name": "flour"}}
               ]}]
             }
-            """.trimIndent(),
+            """.trimIndent(), host,
         )!!
 
         assertEquals(listOf("salt to taste", "flour"), recipe.ingredients.map { it.name })
@@ -95,15 +96,34 @@ class TandoorRecipeMapperTest {
 
     @Test
     fun fromDetail_missingIdOrNameReturnsNull() {
-        assertNull(TandoorRecipeMapper.fromDetailJson("""{"name":"No Id"}"""))
-        assertNull(TandoorRecipeMapper.fromDetailJson("""{"id":0,"name":"Zero"}"""))
-        assertNull(TandoorRecipeMapper.fromDetailJson("""{"id":3,"name":"  "}"""))
+        assertNull(TandoorRecipeMapper.fromDetailJson("""{"name":"No Id"}""", host))
+        assertNull(TandoorRecipeMapper.fromDetailJson("""{"id":0,"name":"Zero"}""", host))
+        assertNull(TandoorRecipeMapper.fromDetailJson("""{"id":3,"name":"  "}""", host))
     }
 
     @Test
-    fun recipeIdForId_isStable() {
-        assertEquals(TandoorRecipeMapper.recipeIdForId(42), TandoorRecipeMapper.recipeIdForId(42))
-        assertFalse(TandoorRecipeMapper.recipeIdForId(42) == TandoorRecipeMapper.recipeIdForId(43))
+    fun recipeIdForId_isStableAndHostScoped() {
+        assertEquals(TandoorRecipeMapper.recipeIdForId(42, host), TandoorRecipeMapper.recipeIdForId(42, host))
+        assertFalse(TandoorRecipeMapper.recipeIdForId(42, host) == TandoorRecipeMapper.recipeIdForId(43, host))
+        // The same numeric id on a second instance must not replace the first.
+        assertFalse(
+            TandoorRecipeMapper.recipeIdForId(42, host) ==
+                TandoorRecipeMapper.recipeIdForId(42, "https://other.example"),
+        )
+        assertEquals("tandoor:other.example:42", TandoorRecipeMapper.sourceForId(42, "https://other.example"))
+        assertFalse(
+            TandoorRecipeMapper.recipeIdForId(42, host) ==
+                TandoorRecipeMapper.recipeIdForId(42, "https://tandoor.example:8443"),
+        )
+    }
+
+    @Test
+    fun instanceKey_normalizesSpellingOfTheSameInstance() {
+        assertEquals("tandoor.example", TandoorRecipeMapper.instanceKey("tandoor.example"))
+        assertEquals("tandoor.example", TandoorRecipeMapper.instanceKey("https://Tandoor.Example/"))
+        assertEquals("tandoor.example", TandoorRecipeMapper.instanceKey("https://tandoor.example:443/"))
+        assertEquals("192.168.1.10:8000", TandoorRecipeMapper.instanceKey("http://192.168.1.10:8000/"))
+        assertEquals("example.com/tandoor", TandoorRecipeMapper.instanceKey("https://example.com/tandoor/"))
     }
 
     @Test

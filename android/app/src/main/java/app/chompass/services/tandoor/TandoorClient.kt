@@ -76,7 +76,7 @@ object TandoorClient {
         client: OkHttpClient = FoodAnalysisService.defaultClient,
     ): Recipe? {
         val body = get(detailUrl(baseUrl, id), token, allowInsecureHttp, client)
-        return TandoorRecipeMapper.fromDetailJson(body)
+        return TandoorRecipeMapper.fromDetailJson(body, baseUrl)
     }
 
     internal fun authHeader(token: String): String {

@@ -4,8 +4,10 @@ import android.util.Log
 import app.chompass.models.MealType
 import app.chompass.models.Recipe
 import app.chompass.models.RecipeIngredient
+import app.chompass.services.ai.AiHttp
 import org.json.JSONArray
 import org.json.JSONObject
+import java.net.URI
 import java.nio.charset.StandardCharsets
 import java.util.UUID
 
@@ -19,26 +21,48 @@ import java.util.UUID
  * positive number for that field, as sent. Tandoor sends an all-zero
  * nutrition object for recipes without values, and copying those zeroes
  * would shadow ingredient sums after a later edit, so an all-zero object
- * stays null.
+ * stays null. The source stamp carries the normalized instance host, so
+ * the same numeric Tandoor id on a second instance does not replace the
+ * first instance recipe on reimport.
  */
 object TandoorRecipeMapper {
     private const val TAG = "TandoorRecipes"
 
-    fun recipeIdForId(id: Int): UUID =
-        UUID.nameUUIDFromBytes("${Recipe.TANDOOR_SOURCE_PREFIX}$id".toByteArray(StandardCharsets.UTF_8))
+    fun recipeIdForId(id: Int, baseUrl: String): UUID =
+        UUID.nameUUIDFromBytes(sourceForId(id, baseUrl).toByteArray(StandardCharsets.UTF_8))
 
-    fun sourceForId(id: Int): String = "${Recipe.TANDOOR_SOURCE_PREFIX}$id"
+    fun sourceForId(id: Int, baseUrl: String): String =
+        "${Recipe.TANDOOR_SOURCE_PREFIX}${instanceKey(baseUrl)}:$id"
 
-    fun fromDetailJson(body: String): Recipe? {
+    /**
+     * Instance part of the source stamp: lowercased host with a non-default
+     * port and any subpath, no scheme and no trailing slash. The same
+     * instance spelled with or without scheme, case, or a default port
+     * maps to one key, so reimport stays stable.
+     */
+    fun instanceKey(baseUrl: String): String {
+        val normalized = AiHttp.normalizeCustomBaseUrl(baseUrl).trimEnd('/')
+        if (normalized.isEmpty()) return ""
+        val uri = runCatching { URI(normalized) }.getOrNull()
+        val host = uri?.host?.lowercase()?.takeIf { it.isNotEmpty() }
+            ?: return normalized.substringAfter("://", normalized).trimEnd('/').lowercase()
+        val isDefaultPort = (uri.scheme.equals("https", ignoreCase = true) && uri.port == 443) ||
+            (uri.scheme.equals("http", ignoreCase = true) && uri.port == 80)
+        val port = if (uri.port > 0 && !isDefaultPort) ":${uri.port}" else ""
+        val path = uri.path?.trimEnd('/').orEmpty()
+        return "$host$port$path"
+    }
+
+    fun fromDetailJson(body: String, baseUrl: String): Recipe? {
         val obj = runCatching { JSONObject(body) }
             .onFailure { e ->
                 Log.w(TAG, "Undecodable recipe detail body '${body.take(120)}' — treating as missing", e)
             }
             .getOrNull() ?: return null
-        return fromDetail(obj)
+        return fromDetail(obj, baseUrl)
     }
 
-    fun fromDetail(obj: JSONObject): Recipe? {
+    fun fromDetail(obj: JSONObject, baseUrl: String): Recipe? {
         val id = obj.intOrNull("id")?.takeIf { it > 0 } ?: return null
         val name = obj.str("name")?.trim().orEmpty()
         if (name.isEmpty()) return null
@@ -50,11 +74,11 @@ object TandoorRecipeMapper {
         val fat = nutrition.positiveNumber("fats")
         val hasNutrition = listOf(calories, protein, carbs, fat).any { it != null }
         return Recipe(
-            id = recipeIdForId(id),
+            id = recipeIdForId(id, baseUrl),
             name = name,
             mealType = MealType.OTHER.id,
             ingredients = ingredients,
-            source = sourceForId(id),
+            source = sourceForId(id, baseUrl),
             nutritionCalories = if (hasNutrition) calories?.toInt() else null,
             nutritionProtein = if (hasNutrition) protein else null,
             nutritionCarbs = if (hasNutrition) carbs else null,
