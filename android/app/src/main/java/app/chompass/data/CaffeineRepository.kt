@@ -62,7 +62,7 @@ class CaffeineRepository(
             list.map { it.copy(linkedFoodEntryId = null) }
         }
         prefs.applyCaffeineBucketChanges(upsertsByMonth = byMonth)
-        hits.forEach { sync?.touch(it.id, "caffeine") }
+        sync?.touchMany(hits.map { it.id to "caffeine" })
     }
 
     /**
@@ -77,7 +77,7 @@ class CaffeineRepository(
             list.map { it.copy(kind = to) }
         }
         prefs.applyCaffeineBucketChanges(upsertsByMonth = byMonth)
-        moved.forEach { sync?.touch(it.id, "caffeine") }
+        sync?.touchMany(moved.map { it.id to "caffeine" })
     }
 
     private fun CaffeineEntry.month(): YearMonth = YearMonth.from(date.atZone(ZoneId.systemDefault()))

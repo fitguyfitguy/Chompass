@@ -2596,7 +2596,10 @@ class SettingsViewModel(val container: AppContainer) : ViewModel() {
             container.prefs.clearAll()
             container.keyStore.clearAll()
             container.imageStore.clearAll()
-            if (tombs.isNotEmpty()) container.prefs.setSyncRevisions(tombs)
+            // The repository owns the revision map: routing the tombstones
+            // through it resets the cache and cancels any pending flush, so
+            // a debounced write cannot restore the wiped rows afterwards.
+            container.syncRepository.applyWipeTombstones(tombs)
             onComplete()
         }
     }

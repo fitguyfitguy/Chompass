@@ -52,40 +52,99 @@ internal fun aggregateFoodEntriesByDay(
     entries: List<FoodEntry>,
     zone: ZoneId = ZoneId.systemDefault(),
 ): List<DailyFoodTotals> {
-    val byDay = LinkedHashMap<LocalDate, MutableList<FoodEntry>>()
+    // Single accumulating pass: per-day addition order matches the old
+    // per-field sumOf passes exactly, so totals stay bit-identical.
+    val byDay = LinkedHashMap<LocalDate, DailyTotalsAccumulator>()
     for (entry in entries) {
-        byDay.getOrPut(entry.timestamp.atZone(zone).toLocalDate()) { ArrayList() }.add(entry)
+        val day = entry.timestamp.atZone(zone).toLocalDate()
+        byDay.getOrPut(day) { DailyTotalsAccumulator(day) }.add(entry)
     }
-    return byDay.map { (day, dayEntries) ->
-        DailyFoodTotals(
-            date = day,
-            calories = dayEntries.sumOf { it.calories },
-            protein = dayEntries.sumOf { it.protein },
-            carbs = dayEntries.sumOf { it.carbs },
-            fat = dayEntries.sumOf { it.fat },
-            fiber = dayEntries.sumOf { it.fiber ?: 0.0 },
-            sugar = dayEntries.sumOf { it.sugar ?: 0.0 },
-            sodium = dayEntries.sumOf { it.sodium ?: 0.0 },
-            addedSugar = dayEntries.sumOf { it.addedSugar ?: 0.0 },
-            saturatedFat = dayEntries.sumOf { it.saturatedFat ?: 0.0 },
-            cholesterol = dayEntries.sumOf { it.cholesterol ?: 0.0 },
-            potassium = dayEntries.sumOf { it.potassium ?: 0.0 },
-            transFat = dayEntries.sumOf { it.transFat ?: 0.0 },
-            calcium = dayEntries.sumOf { it.calcium ?: 0.0 },
-            iron = dayEntries.sumOf { it.iron ?: 0.0 },
-            magnesium = dayEntries.sumOf { it.magnesium ?: 0.0 },
-            zinc = dayEntries.sumOf { it.zinc ?: 0.0 },
-            vitaminA = dayEntries.sumOf { it.vitaminA ?: 0.0 },
-            vitaminC = dayEntries.sumOf { it.vitaminC ?: 0.0 },
-            vitaminD = dayEntries.sumOf { it.vitaminD ?: 0.0 },
-            vitaminB12 = dayEntries.sumOf { it.vitaminB12 ?: 0.0 },
-            vitaminE = dayEntries.sumOf { it.vitaminE ?: 0.0 },
-            vitaminK = dayEntries.sumOf { it.vitaminK ?: 0.0 },
-            folate = dayEntries.sumOf { it.folate ?: 0.0 },
-            omega3 = dayEntries.sumOf { it.omega3 ?: 0.0 },
-            caffeine = dayEntries.sumOf { it.caffeine ?: 0.0 },
-        )
+    return byDay.values.map { it.toTotals() }
+}
+
+private class DailyTotalsAccumulator(private val date: LocalDate) {
+    private var calories = 0
+    private var protein = 0.0
+    private var carbs = 0.0
+    private var fat = 0.0
+    private var fiber = 0.0
+    private var sugar = 0.0
+    private var sodium = 0.0
+    private var addedSugar = 0.0
+    private var saturatedFat = 0.0
+    private var cholesterol = 0.0
+    private var potassium = 0.0
+    private var transFat = 0.0
+    private var calcium = 0.0
+    private var iron = 0.0
+    private var magnesium = 0.0
+    private var zinc = 0.0
+    private var vitaminA = 0.0
+    private var vitaminC = 0.0
+    private var vitaminD = 0.0
+    private var vitaminB12 = 0.0
+    private var vitaminE = 0.0
+    private var vitaminK = 0.0
+    private var folate = 0.0
+    private var omega3 = 0.0
+    private var caffeine = 0.0
+
+    fun add(e: FoodEntry) {
+        calories += e.calories
+        protein += e.protein
+        carbs += e.carbs
+        fat += e.fat
+        fiber += e.fiber ?: 0.0
+        sugar += e.sugar ?: 0.0
+        sodium += e.sodium ?: 0.0
+        addedSugar += e.addedSugar ?: 0.0
+        saturatedFat += e.saturatedFat ?: 0.0
+        cholesterol += e.cholesterol ?: 0.0
+        potassium += e.potassium ?: 0.0
+        transFat += e.transFat ?: 0.0
+        calcium += e.calcium ?: 0.0
+        iron += e.iron ?: 0.0
+        magnesium += e.magnesium ?: 0.0
+        zinc += e.zinc ?: 0.0
+        vitaminA += e.vitaminA ?: 0.0
+        vitaminC += e.vitaminC ?: 0.0
+        vitaminD += e.vitaminD ?: 0.0
+        vitaminB12 += e.vitaminB12 ?: 0.0
+        vitaminE += e.vitaminE ?: 0.0
+        vitaminK += e.vitaminK ?: 0.0
+        folate += e.folate ?: 0.0
+        omega3 += e.omega3 ?: 0.0
+        caffeine += e.caffeine ?: 0.0
     }
+
+    fun toTotals() = DailyFoodTotals(
+        date = date,
+        calories = calories,
+        protein = protein,
+        carbs = carbs,
+        fat = fat,
+        fiber = fiber,
+        sugar = sugar,
+        sodium = sodium,
+        addedSugar = addedSugar,
+        saturatedFat = saturatedFat,
+        cholesterol = cholesterol,
+        potassium = potassium,
+        transFat = transFat,
+        calcium = calcium,
+        iron = iron,
+        magnesium = magnesium,
+        zinc = zinc,
+        vitaminA = vitaminA,
+        vitaminC = vitaminC,
+        vitaminD = vitaminD,
+        vitaminB12 = vitaminB12,
+        vitaminE = vitaminE,
+        vitaminK = vitaminK,
+        folate = folate,
+        omega3 = omega3,
+        caffeine = caffeine,
+    )
 }
 
 /** Months that can contain the 90-day frequent window ending at [now]. */
@@ -286,11 +345,14 @@ class FoodRepository(
      * pruneUnreferenced() never removes a file the new row still points at.
      * Entries whose image is already stored under their own id are untouched.
      */
-    private fun resolveReloggedImage(entry: FoodEntry): FoodEntry {
+    private suspend fun resolveReloggedImage(entry: FoodEntry): FoodEntry {
         val filename = entry.imageFilename ?: return entry
         val expected = FoodImageStore.filenameFor(entry.id)
         if (filename == expected) return entry
-        val copied = imageStore?.copyForEntry(filename, entry.id)
+        // File copy on IO: callers run on the UI-adjacent save path.
+        val copied = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            imageStore?.copyForEntry(filename, entry.id)
+        }
         return if (copied != null) entry.copy(imageFilename = copied)
         else entry.copy(imageFilename = null) // stale reference / copy failure -> no image
     }

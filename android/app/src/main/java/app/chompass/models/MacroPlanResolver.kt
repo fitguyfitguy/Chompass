@@ -90,9 +90,23 @@ object MacroPlanResolver {
         base: DayTargets,
         date: LocalDate,
         today: LocalDate,
+    ): ResolvedDayTargets =
+        resolveJournaled(journalByDate(journal), plan, base, date, today)
+
+    /**
+     * [resolveJournaled] over a prebuilt [journalByDate] index for per-day
+     * loops (Progress range passes, diary export): the journal grows one
+     * entry per day forever, so the list scan cost O(days x journal).
+     */
+    fun resolveJournaled(
+        journalByDate: Map<String, GoalJournalEntry>,
+        plan: MacroPlan?,
+        base: DayTargets,
+        date: LocalDate,
+        today: LocalDate,
     ): ResolvedDayTargets {
         if (!date.isAfter(today)) {
-            val entry = journal.firstOrNull { it.date == date.toString() }
+            val entry = journalByDate[date.toString()]
             if (entry != null) {
                 return ResolvedDayTargets(
                     targets = DayTargets(entry.calories, entry.proteinG, entry.carbsG, entry.fatG),
@@ -102,6 +116,13 @@ object MacroPlanResolver {
             }
         }
         return resolve(plan, base, date)
+    }
+
+    /** Date-indexed journal for per-day loops; first entry per date wins, matching the old scan. */
+    fun journalByDate(journal: List<GoalJournalEntry>): Map<String, GoalJournalEntry> {
+        val byDate = LinkedHashMap<String, GoalJournalEntry>(journal.size)
+        for (entry in journal) byDate.putIfAbsent(entry.date, entry)
+        return byDate
     }
 
     /**
@@ -115,8 +136,15 @@ object MacroPlanResolver {
         date: LocalDate,
         today: LocalDate = LocalDate.now(),
     ): ResolvedDayTargets =
-        resolveJournaled(journal, profile?.macroPlan, profile?.let(::baseTargets) ?: DayTargets(0, 0, 0, 0), date, today)
+        targetsForJournaled(journalByDate(journal), profile, date, today)
 
+    fun targetsForJournaled(
+        journalByDate: Map<String, GoalJournalEntry>,
+        profile: UserProfile?,
+        date: LocalDate,
+        today: LocalDate = LocalDate.now(),
+    ): ResolvedDayTargets =
+        resolveJournaled(journalByDate, profile?.macroPlan, profile?.let(::baseTargets) ?: DayTargets(0, 0, 0, 0), date, today)
     // -- Averages ---------------------------------------------------------------
 
     /** MACRO-CYCLE-B: forward window mean starting [today] (overrides count). */
