@@ -183,7 +183,29 @@ export function barChartSvg(points, opts = {}) {
   // Energy tips/labels render in the display unit; bar heights stay kcal-scaled.
   const energyUnit = opts.energyUnit === "kj" ? "kj" : "kcal";
   const tipValue = (v) => `${formatNumber(energyQuantity(Math.round(v), energyUnit))} ${energyUnitLabel(energyUnit)}`;
-  const series = points;
+  // Bucket long series to at most 90 bars (daily average per bucket). At a
+  // 320px plot width more bars than that are sub-pixel, and the 10-year
+  // range previously built 3650 rects and tips per render. A bucket tip
+  // names the whole range and says it is an average, since the value is
+  // not any single day in it.
+  const MAX_BARS = 90;
+  /** @type {{label: string, value: number}[]} */
+  const series =
+    points.length <= MAX_BARS
+      ? points
+      : (() => {
+          const size = Math.ceil(points.length / MAX_BARS);
+          const out = [];
+          for (let i = 0; i < points.length; i += size) {
+            const chunk = points.slice(i, i + size);
+            const avg = chunk.reduce((s, p) => s + p.value, 0) / chunk.length;
+            out.push({
+              label: chunk.length > 1 ? `${chunk[0].label}–${chunk[chunk.length - 1].label} avg` : chunk[0].label,
+              value: avg,
+            });
+          }
+          return out;
+        })();
   const target = opts.target;
   const interactive = opts.interactive !== false;
 

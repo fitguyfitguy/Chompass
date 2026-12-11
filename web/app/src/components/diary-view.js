@@ -1819,6 +1819,8 @@ export class DiaryView extends HTMLElement {
     /** @type {"recent"|"name"|"size"} */
     let recentsSort = sortPref === "name" || sortPref === "size" ? sortPref : "recent";
     let recentsQuery = "";
+    /** @type {ReturnType<typeof setTimeout> | null} */
+    let recentsSearchTimer = null;
     /** @type {import('../lib/chompass-core/models.js').FoodEntry[] | null} */
     let recentsCache = null;
     const sheet = openSheet({
@@ -1976,7 +1978,10 @@ export class DiaryView extends HTMLElement {
       bindPrefills(root);
       root.querySelector("[data-saved-search]")?.addEventListener("input", (ev) => {
         recentsQuery = /** @type {HTMLInputElement} */ (ev.target).value;
-        paintRecentsList(root);
+        // Debounce: each paint re-sorts/filters the full history and
+        // re-stringifies every row's prefill JSON.
+        if (recentsSearchTimer) clearTimeout(recentsSearchTimer);
+        recentsSearchTimer = setTimeout(() => paintRecentsList(root), 120);
       });
       root.querySelectorAll("[data-sort]").forEach((btn) => {
         btn.addEventListener("click", async () => {

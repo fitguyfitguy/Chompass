@@ -2,7 +2,7 @@
 // injection, which fights the no-bundler decision for this app). Caches only
 // the static app shell, cache-first, versioned; never touches user data
 // (IndexedDB/Cache API stay cleanly separated).
-const CACHE_NAME = "chompass-shell-v27";
+const CACHE_NAME = "chompass-shell-v31";
 // Copied from src/lib/version.js (service workers cannot import ES modules
 // here; version-parity.test.js keeps the two strings equal).
 const APP_VERSION = "6.3.1";
@@ -35,7 +35,6 @@ const SHELL_ASSETS = [
   "./src/lib/barcode-detect.js",
   "./src/lib/media-devices.js",
   "./src/lib/charts.js",
-  "./src/lib/dev-seed.js",
   "./src/lib/recent-foods.js",
   "./src/lib/saved-meals.js",
   "./src/lib/recipes.js",
@@ -66,8 +65,10 @@ const SHELL_ASSETS = [
   "./src/lib/ai/food-analyze.js",
   "./src/lib/ai/off-prompt-context.js",
   "./vendor/idb.js",
-  "./vendor/zxing/zxing-reader.js",
-  "./vendor/zxing/zxing_reader.wasm",
+  // zxing wasm (946 KB) is deliberately not precached: the native
+  // BarcodeDetector path never loads it. app.js fetches it on idle where
+  // BarcodeDetector is missing, and the runtime cache below stores it, so
+  // the first scan works offline. Other browsers fetch it on first scan.
   "./icons/icon-192.png",
   "./icons/icon-512.png",
   "./icons/icon-maskable-512.png",
