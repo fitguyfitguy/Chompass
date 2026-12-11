@@ -71,8 +71,8 @@ android {
         applicationId = "app.chompass"
         minSdk = 26
         targetSdk = 36
-        versionCode = 125
-        versionName = "6.4.0"
+        versionCode = 126
+        versionName = "6.4.1"
 
         if (releaseAbi != null) {
             ndk {

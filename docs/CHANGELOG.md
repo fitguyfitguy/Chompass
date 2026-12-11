@@ -6,6 +6,8 @@ Style: entries follow the release-text style guide (maintainer-local, not publis
 
 ## [Unreleased]
 
+## [6.4.1] - 2026-12-11
+
 ### Added
 
 - **Each AI feature can use its own provider** (Android): food photos, food text, the AI Coach and goal recalculation can now each be pinned to a different AI profile, so a vision model can handle photos while a cheaper model handles Coach and goal recalculation. Features you leave unset keep using the active profile, so nothing changes until you set one. Follows Codeberg [#177](https://codeberg.org/fitguy/Chompass/pulls/177) by [@friskchen](https://codeberg.org/friskchen).
