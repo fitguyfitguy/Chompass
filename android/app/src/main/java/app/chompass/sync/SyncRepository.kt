@@ -5,7 +5,9 @@ import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.net.Uri
 import app.chompass.R
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import app.chompass.data.KeyStore
@@ -38,6 +40,20 @@ class SyncRepository(
     /** Deferred KeyStore (cold-start: AppContainer passes { keyStore }). */
     private val keyStoreProvider: (() -> KeyStore?)? = null,
 ) {
+    init {
+        require(keyStore != null || keyStoreProvider != null) {
+            "SyncRepository requires a KeyStore"
+        }
+    }
+
+    private val resolvedKeyStore: KeyStore
+        get() = checkNotNull(keyStoreProvider?.invoke() ?: keyStore) { "SyncRepository requires a KeyStore" }
+
+    // KeyStore init does file I/O and callers sit on main (lifecycleScope from
+    // onStart, settings UI), so resolving it must not happen there.
+    private suspend fun webDavPassword(): String =
+        withContext(Dispatchers.IO) { resolvedKeyStore.webDavPassword().orEmpty() }
+
     private val json = Json { ignoreUnknownKeys = true; isLenient = true }
 
     sealed class SyncResult {
@@ -108,11 +124,13 @@ class SyncRepository(
     suspend fun maybeAutoSyncWebDav(zone: ZoneId = ZoneId.systemDefault()): SyncResult? {
         val url = normalizeWebDavUrl(prefs.webDavUrl.first())
         val user = prefs.webDavUsername.first().trim()
-        val password = (keyStoreProvider?.invoke() ?: keyStore)?.webDavPassword().orEmpty()
         val today = LocalDate.now(zone)
+        // Password is part of "configured", but reading it resolves the
+        // KeyStore. Gate on enabled plus URL/user and the once-a-day rule
+        // first, so a skipped open never pays for KeyStore init.
         if (!shouldAutoRunOnOpen(
                 enabled = prefs.webDavEnabled.first(),
-                configured = url.isNotEmpty() && user.isNotEmpty() && password.isNotEmpty(),
+                configured = url.isNotEmpty() && user.isNotEmpty(),
                 today = today,
                 lastRunAtIso = prefs.lastSyncAt.first(),
                 lastAutoRunDayIso = prefs.webDavAutoSyncDay.first(),
@@ -121,6 +139,7 @@ class SyncRepository(
         ) {
             return null
         }
+        if (webDavPassword().isEmpty()) return null
         prefs.setWebDavAutoSyncDay(today.toString())
         return syncNow(zone)
     }
@@ -182,7 +201,7 @@ class SyncRepository(
     ): SyncResult {
         val url = normalizeWebDavUrl(prefs.webDavUrl.first())
         val user = prefs.webDavUsername.first().trim()
-        val password = (keyStoreProvider?.invoke() ?: keyStore)?.webDavPassword().orEmpty()
+        val password = webDavPassword()
         if (url.isEmpty() || user.isEmpty() || password.isEmpty()) {
             return SyncResult.Failed(appContext.getString(R.string.sync_error_configure_webdav))
         }

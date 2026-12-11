@@ -20,6 +20,12 @@ class SpeechService(
     private val keyStoreProvider: (() -> KeyStore)? = null,
     private val okHttp: OkHttpClient = FoodAnalysisService.defaultClient
 ) {
+    init {
+        require(keyStore != null || keyStoreProvider != null) {
+            "SpeechService requires a KeyStore"
+        }
+    }
+
     /** Returns the transcript text. Throws [SttApiError] on any failure. */
     suspend fun transcribeRemote(audio: File): String {
         val provider = prefs.selectedSpeechProvider.first()
