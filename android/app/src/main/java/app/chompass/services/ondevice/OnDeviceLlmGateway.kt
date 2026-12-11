@@ -68,8 +68,13 @@ class OnDeviceLlmGateway(
     ): String {
         val entry = selectedEntry(modelId)
         val headroomOverride = prefs.onDeviceHeadroomPercent.first().takeIf { it > 0 }
-        if (!OnDeviceCapability.hasEnoughAvailableMemoryForVision(context, entry, headroomPercentOverride = headroomOverride)) {
-            logVisionBlocked(entry, headroomOverride)
+        val residentEngine = engine
+        val resident = residentEngine != null && loadedModelId == entry.modelId && residentEngine.visionEnabled
+        if (!OnDeviceCapability.hasEnoughAvailableMemoryForVision(
+                context, entry, headroomPercentOverride = headroomOverride, modelResident = resident,
+            )
+        ) {
+            logVisionBlocked(entry, headroomOverride, resident)
             throw AiError.OnDeviceLowMemory
         }
         val loaded = ensureEngine(vision = true, modelId = modelId)
@@ -82,16 +87,17 @@ class OnDeviceLlmGateway(
      * already resident, since the preflight charges the model size again then.
      * Numbers only; never prompt or image content.
      */
-    private fun logVisionBlocked(entry: OnDeviceModelEntry, headroomOverride: Int?) {
+    private fun logVisionBlocked(entry: OnDeviceModelEntry, headroomOverride: Int?, modelResident: Boolean) {
         val am = context.getSystemService(ActivityManager::class.java)
         val info = ActivityManager.MemoryInfo()
         am?.getMemoryInfo(info)
+        val modelBytes = if (modelResident) 0L else entry.sizeBytes
+        val need = modelBytes + OnDeviceCapability.visionMemoryHeadroomBytes(info.totalMem, headroomOverride)
         Log.w(
             ON_DEVICE_LLM_TAG,
             "op=ondevice_llm phase=visionBlocked reason=low_memory model=${entry.modelId} " +
                 "availMem=${info.availMem} totalMem=${info.totalMem} lowMemory=${info.lowMemory} " +
-                "need=${entry.sizeBytes + OnDeviceCapability.visionMemoryHeadroomBytes(info.totalMem, headroomOverride)} " +
-                "engineLoaded=${engine != null} am=${am != null}"
+                "need=$need engineLoaded=${engine != null} am=${am != null}"
         )
     }
 
@@ -121,24 +127,6 @@ class OnDeviceLlmGateway(
         if (!ModelDownloadManager(context).isDownloaded(entry)) {
             throw AiError.OnDeviceModelNotDownloaded
         }
-        // Loading maps the weights into RSS (≈ the model file size). On a
-        // memory-starved device this thrashes swap and stalls every app, so
-        // refuse the load while availMem is below the floor and surface a
-        // catchable error instead (vision calls already carry their own
-        // stricter preflight in generateWithImage).
-        val headroomOverride = prefs.onDeviceHeadroomPercent.first().takeIf { it > 0 }
-        if (!OnDeviceCapability.hasEnoughAvailableMemoryForLoad(context, entry, headroomPercentOverride = headroomOverride)) {
-            val am = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
-            val info = ActivityManager.MemoryInfo()
-            am?.getMemoryInfo(info)
-            Log.w(
-                ON_DEVICE_LLM_TAG,
-                "op=ondevice_llm phase=loadBlocked reason=low_memory model=${entry.modelId} " +
-                    "availMem=${info.availMem} totalMem=${info.totalMem} " +
-                    "need=${entry.sizeBytes + OnDeviceCapability.loadMemoryHeadroomBytes(info.totalMem, headroomOverride)}"
-            )
-            throw AiError.OnDeviceLowMemory
-        }
         return lock.withLock {
             val existing = engine
             if (existing != null &&
@@ -146,6 +134,25 @@ class OnDeviceLlmGateway(
                 (!vision || existing.visionEnabled)
             ) {
                 return@withLock existing
+            }
+            // Loading maps the weights into RSS (≈ the model file size). On a
+            // memory-starved device this thrashes swap and stalls every app, so
+            // refuse the load while availMem is below the floor and surface a
+            // catchable error instead (vision calls already carry their own
+            // stricter preflight in generateWithImage). Only a load pays the
+            // model size; a resident engine is never charged it again (#208).
+            val headroomOverride = prefs.onDeviceHeadroomPercent.first().takeIf { it > 0 }
+            if (!OnDeviceCapability.hasEnoughAvailableMemoryForLoad(context, entry, headroomPercentOverride = headroomOverride)) {
+                val am = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
+                val info = ActivityManager.MemoryInfo()
+                am?.getMemoryInfo(info)
+                Log.w(
+                    ON_DEVICE_LLM_TAG,
+                    "op=ondevice_llm phase=loadBlocked reason=low_memory model=${entry.modelId} " +
+                        "availMem=${info.availMem} totalMem=${info.totalMem} " +
+                        "need=${entry.sizeBytes + OnDeviceCapability.loadMemoryHeadroomBytes(info.totalMem, headroomOverride)}"
+                )
+                throw AiError.OnDeviceLowMemory
             }
             existing?.close()
             engine = null

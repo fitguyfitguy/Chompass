@@ -129,12 +129,16 @@ object OnDeviceCapability {
         context: Context,
         entry: OnDeviceModelEntry,
         headroomPercentOverride: Int? = null,
+        modelResident: Boolean = false,
     ): Boolean {
         val am = context.getSystemService(ActivityManager::class.java) ?: return false
         val info = ActivityManager.MemoryInfo()
         am.getMemoryInfo(info)
         if (info.lowMemory) return false
-        return info.availMem >= entry.sizeBytes + visionMemoryHeadroomBytes(info.totalMem, headroomPercentOverride)
+        // A resident engine already holds the weights in RSS, so charging the
+        // model size again refused every second photo call (#208).
+        val required = if (modelResident) 0L else entry.sizeBytes
+        return info.availMem >= required + visionMemoryHeadroomBytes(info.totalMem, headroomPercentOverride)
     }
 
     /**

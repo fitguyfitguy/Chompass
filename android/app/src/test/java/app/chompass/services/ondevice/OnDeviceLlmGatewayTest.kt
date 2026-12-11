@@ -263,6 +263,30 @@ class OnDeviceLlmGatewayTest {
         }
     }
 
+    @Test
+    fun `vision call on a resident engine does not charge the model size again`() = runBlocking {
+        withEnoughFreeMemoryForVision()
+        val engines = mutableListOf<FakeEngine>()
+        val g = gateway(emptyList(), engines, mutableListOf(), mutableListOf())
+        g.generateWithImage("p", byteArrayOf(1), "s")
+        // Below model size + headroom, above the headroom alone: only a resident
+        // engine passes, which is the #208 second-photo case.
+        setMemoryInfo(8L * GB, 600L * MB)
+        g.generateWithImage("p", byteArrayOf(1), "s")
+        assertEquals(1, engines.size)
+    }
+
+    @Test
+    fun `text call on a resident engine does not charge the model size again`() = runBlocking {
+        withEnoughFreeMemoryForLoad()
+        val engines = mutableListOf<FakeEngine>()
+        val g = gateway(emptyList(), engines, mutableListOf(), mutableListOf())
+        g.generate("s", "p")
+        setMemoryInfo(8L * GB, 500L * MB)
+        g.generate("s", "p")
+        assertEquals(1, engines.size)
+    }
+
     private fun stubModel(entry: OnDeviceModelEntry) {
         val file = File(app.filesDir, "models")
         file.mkdirs()
