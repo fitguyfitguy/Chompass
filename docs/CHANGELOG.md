@@ -6,6 +6,8 @@ Style: entries follow the release-text style guide (maintainer-local, not publis
 
 ## [Unreleased]
 
+## [6.4.0] - 2026-12-11
+
 ### Added
 
 - **Supplement reminders** (Android): add creatine, vitamins, or any supplement by name under Settings → Trackers & Reminders → Supplements, turn each one on or off, and set one or more times a day to be reminded. Reminders only. Nothing is logged when one fires, and there are no streaks to keep. Closes Codeberg [#201](https://codeberg.org/fitguy/Chompass/issues/201) by @cilgin
