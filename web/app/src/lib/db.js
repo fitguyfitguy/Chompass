@@ -330,6 +330,20 @@ export const foodEntries = {
   async byDate(date) {
     return (await store("foodEntries")).getAllFromIndex("date", date);
   },
+  /**
+   * Entries with date >= isoDate (ISO "YYYY-MM-DD") via the date index, so
+   * windowed queries clone only the window, not the whole diary. The bound
+   * compares stored ISO strings, which the app writes as timestamps that
+   * order like the local dates the old full scan parsed. A stored date
+   * string that is not ISO would compare lexicographically instead.
+   * @param {string} isoDate
+   */
+  async since(isoDate) {
+    return (await store("foodEntries")).getAllFromIndex(
+      "date",
+      IDBKeyRange.lowerBound(isoDate),
+    );
+  },
   async all() {
     return (await store("foodEntries")).getAll();
   },
@@ -574,6 +588,17 @@ export const goalJournal = {
   async all() {
     return (await store("goalJournal")).getAll();
   },
+  /**
+   * Entries with date >= isoDate via the date index (windowed reads).
+   * @param {string} isoDate
+   * @returns {Promise<import('./chompass-core/macro-plan.js').GoalJournalEntry[]>}
+   */
+  async since(isoDate) {
+    return (await store("goalJournal")).getAllFromIndex(
+      "date",
+      IDBKeyRange.lowerBound(isoDate),
+    );
+  },
   async clear() {
     return (await store("goalJournal")).clear();
   },
@@ -593,6 +618,10 @@ export const untrackedDays = {
   /** @returns {Promise<Array<{ date: string, kcal?: number|null }>>} */
   async all() {
     return (await store("untrackedDays")).getAll();
+  },
+  /** @param {string} date @returns {Promise<Array<{ date: string, kcal?: number|null }>>} */
+  async byDate(date) {
+    return (await store("untrackedDays")).getAllFromIndex("date", date);
   },
   async clear() {
     return (await store("untrackedDays")).clear();

@@ -123,22 +123,24 @@ function namesMatchByContainment(a, b) {
  * @param {import("./models.js").FoodEntry} entry
  * @returns {EntryGapReport}
  */
+/** Micro model keys in MICRO_FIELDS order, computed once for gapReport. */
+const MICRO_MODEL_KEYS = MICRO_FIELDS.map(([, modelKey]) => modelKey);
 export function gapReport(entry) {
   /** @type {string[]} */
   const missingMacros = [];
   // Fields the fill-missing AI explicitly answered (zero macro, null micro)
   // leave the scan — a legit-zero entry completes after one fill instead of
   // re-appearing forever. Local-only tokens mirror the Android set.
-  const answered = entry.gapAnsweredFields ?? [];
+  const answered = new Set(entry.gapAnsweredFields ?? []);
   // Same fill-once rule for ingredient rows: names stamped by a previous
   // fill (normalized, matching convention) leave the scan.
   const answeredConstituents = new Set(entry.gapAnsweredConstituentNames ?? []);
-  if ((entry.calories ?? 0) === 0 && !answered.includes("calories")) missingMacros.push("calories");
-  if ((entry.proteinG ?? 0) === 0 && !answered.includes("proteinG")) missingMacros.push("proteinG");
-  if ((entry.carbsG ?? 0) === 0 && !answered.includes("carbsG")) missingMacros.push("carbsG");
-  if ((entry.fatG ?? 0) === 0 && !answered.includes("fatG")) missingMacros.push("fatG");
-  const missingMicros = MICRO_FIELDS.map(([, modelKey]) => modelKey).filter(
-    (modelKey) => entry[modelKey] == null && !answered.includes(modelKey),
+  if ((entry.calories ?? 0) === 0 && !answered.has("calories")) missingMacros.push("calories");
+  if ((entry.proteinG ?? 0) === 0 && !answered.has("proteinG")) missingMacros.push("proteinG");
+  if ((entry.carbsG ?? 0) === 0 && !answered.has("carbsG")) missingMacros.push("carbsG");
+  if ((entry.fatG ?? 0) === 0 && !answered.has("fatG")) missingMacros.push("fatG");
+  const missingMicros = MICRO_MODEL_KEYS.filter(
+    (modelKey) => entry[modelKey] == null && !answered.has(modelKey),
   );
   const zeroMacroConstituents = (entry.constituents ?? []).filter(
     (row) => isFillableRow(row) && !answeredConstituents.has(row.name.trim().toLowerCase()),
@@ -303,6 +305,7 @@ export function fillMissingFrom(entry, estimate, { constituentsAsked = true } = 
   // name ("flour"). Still-unmatched stored fillable rows × still-unmatched
   // estimate rows, first match in stored-then-analysis order. Unmatched
   // estimate rows are dropped, never appended.
+  const normalizedAnalysisNames = analysisRows.map((row) => String(row.name ?? "").trim().toLowerCase());
   storedConstituents.forEach((row, storedIndex) => {
     if (filledByStoredIndex.has(storedIndex) || !isFillableRow(row)) return;
     const storedName = row.name.trim().toLowerCase();
@@ -310,7 +313,7 @@ export function fillMissingFrom(entry, estimate, { constituentsAsked = true } = 
       if (analysisTaken[analysisIndex]) continue;
       const candidate = analysisRows[analysisIndex];
       if (!analysisRowHasMacros(candidate)) continue;
-      if (!namesMatchByContainment(storedName, String(candidate.name ?? "").trim().toLowerCase())) continue;
+      if (!namesMatchByContainment(storedName, normalizedAnalysisNames[analysisIndex])) continue;
       analysisTaken[analysisIndex] = true;
       filledByStoredIndex.set(storedIndex, fillFrom(row, candidate));
       changed = true;

@@ -18,16 +18,14 @@ export const DAY_TYPE_ACTIVE_HISTORY_KEEP_DAYS = 60;
  */
 
 /**
- * @param {string} iso
  * @param {string} todayIso
  * @param {number} windowDays
+ * @returns {{ start: number, today: number } | null} epoch-day window, null when today is unparseable
  */
-function inWindow(iso, todayIso, windowDays) {
-  const day = isoToEpochDay(iso);
+function windowBounds(todayIso, windowDays) {
   const today = isoToEpochDay(todayIso);
-  if (Number.isNaN(day) || Number.isNaN(today)) return false;
-  const start = today - (windowDays - 1);
-  return day >= start && day <= today;
+  if (Number.isNaN(today)) return null;
+  return { start: today - (windowDays - 1), today };
 }
 
 /**
@@ -44,9 +42,12 @@ export function computeDayTypeActiveStats(journal, activeByDay, todayIso, window
   }
   /** @type {DailyTagged[]} */
   const daily = [];
+  const bounds = windowBounds(todayIso, windowDays);
   for (const [iso, raw] of Object.entries(activeByDay || {})) {
     const active = Math.round(Number(raw) || 0);
-    if (active <= 0 || !inWindow(iso, todayIso, windowDays)) continue;
+    if (active <= 0 || !bounds) continue;
+    const day = isoToEpochDay(iso);
+    if (Number.isNaN(day) || day < bounds.start || day > bounds.today) continue;
     const entry = journalByDate[iso];
     const profileId = entry?.profileId;
     if (!profileId) continue;

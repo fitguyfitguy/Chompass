@@ -82,14 +82,21 @@ export function computeWeightTrend(weighIns, opts = {}) {
   const daily = averageWeightByDay(weighIns);
   if (daily.length === 0) return [];
 
+  // Parse each day once and carry it through both passes. Summation still
+  // walks the calendar window in ascending order, so results are unchanged.
   /** @type {Map<number, number>} */
   const valueByEpoch = new Map();
-  for (const d of daily) valueByEpoch.set(epochDay(d.date), d.valueKg);
+  /** @type {{ date: string, epoch: number, valueKg: number }[]} */
+  const points = daily.map((d) => {
+    const epoch = epochDay(d.date);
+    valueByEpoch.set(epoch, d.valueKg);
+    return { date: d.date, epoch, valueKg: d.valueKg };
+  });
 
   /** @type {WeightTrendPoint[]} */
   const out = [];
-  for (const d of daily) {
-    const end = epochDay(d.date);
+  for (const d of points) {
+    const end = d.epoch;
     const start = end - (windowDays - 1);
     let sum = 0;
     let count = 0;
@@ -118,8 +125,11 @@ export function splitTrendSegments(points, maxGapDays = WEIGHT_TREND_WINDOW_DAYS
   const segments = [];
   /** @type {WeightTrendPoint[]} */
   let current = [points[0]];
+  let prevEpoch = epochDay(points[0].date);
   for (let i = 1; i < points.length; i++) {
-    const gap = epochDay(points[i].date) - epochDay(points[i - 1].date);
+    const epoch = epochDay(points[i].date);
+    const gap = epoch - prevEpoch;
+    prevEpoch = epoch;
     if (gap > maxGapDays) {
       segments.push(current);
       current = [points[i]];

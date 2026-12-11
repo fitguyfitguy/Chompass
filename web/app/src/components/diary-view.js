@@ -66,6 +66,7 @@ import {
 } from "../lib/manual-active.js";
 import {
   computeDayTypeActiveStats,
+  DAY_TYPE_ACTIVE_WINDOW_DAYS,
   resolveActiveTypical,
   sumManualByDay,
 } from "../lib/chompass-core/day-type-active.js";
@@ -595,11 +596,13 @@ export class DiaryView extends HTMLElement {
       prefs.load(),
       manualActiveKcalForDate(this.date),
       dailyNotes.byDate(this.date),
-      goalJournal.all(),
+      // Journal consumers below need only the active-stats window ending at
+      // this.date (and this.date itself), not the full retained history.
+      goalJournal.since(shiftDate(this.date, -(DAY_TYPE_ACTIVE_WINDOW_DAYS - 1))),
       loadManualActiveEntries(),
-      untrackedDays.all(),
+      untrackedDays.byDate(this.date),
     ]);
-    const untrackedRow = untrackedRows.find((r) => r.date === this.date) ?? null;
+    const untrackedRow = untrackedRows[0] ?? null;
     this._renderedDay = todayIso();
     const note = noteLogs[0] ?? null;
     const nicotineLogs = await nicotine.byDate(this.date);
@@ -1242,8 +1245,8 @@ export class DiaryView extends HTMLElement {
   }
 
   async openUntrackedSheet() {
-    const rows = await untrackedDays.all();
-    const current = rows.find((r) => r.date === this.date) ?? null;
+    const rows = await untrackedDays.byDate(this.date);
+    const current = rows[0] ?? null;
     const sheet = openSheet({
       title: t("untracked.sheet_title"),
       body: `
@@ -1286,7 +1289,7 @@ export class DiaryView extends HTMLElement {
       : t("day_types.tomorrow_base", { kcal: formatNumber(energyQuantity(base.calories, unit)), unit: energyUnitLabel(unit) });
     const hasOverride = plan?.dayAssignments?.[today] != null;
     const allManual = await loadManualActiveEntries();
-    const journal = await goalJournal.all();
+    const journal = await goalJournal.since(shiftDate(today, -(DAY_TYPE_ACTIVE_WINDOW_DAYS - 1)));
     const stats = computeDayTypeActiveStats(journal, sumManualByDay(allManual), today);
     const sheet = openSheet({
       title: t("day_types.sheet_title"),

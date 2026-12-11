@@ -218,12 +218,14 @@ export function mergeOptionalGoals(stored) {
  * @param {string[]|null|undefined} selection
  * @returns {string[]}
  */
+const HOME_TOP_KEYS = new Set(HOME_TOP_NUTRIENTS.map((n) => n.key));
+const FOOD_LOG_CHIP_KEY_SET = new Set(FOOD_LOG_CHIP_KEYS);
+
 export function normalizeHomeTopNutrients(selection) {
-  const allowed = new Set(HOME_TOP_NUTRIENTS.map((n) => n.key));
   const picked = [...new Set(
     (selection || [])
       .map((k) => String(k).trim())
-      .filter((k) => allowed.has(k)),
+      .filter((k) => HOME_TOP_KEYS.has(k)),
   )];
   if (picked.length === 0) return [...DEFAULT_HOME_TOP];
   return picked.slice(0, MAX_NUTRIENT_CARD_COUNT);
@@ -235,11 +237,10 @@ export function normalizeHomeTopNutrients(selection) {
  * @returns {string[]}
  */
 export function normalizeFoodLogChips(selection) {
-  const allowed = new Set(FOOD_LOG_CHIP_KEYS);
   const picked = [...new Set(
     (selection || [])
       .map((k) => String(k).trim())
-      .filter((k) => allowed.has(k)),
+      .filter((k) => FOOD_LOG_CHIP_KEY_SET.has(k)),
   )];
   if (picked.length === 0) return [...DEFAULT_FOOD_CHIPS];
   return picked.slice(0, 5);

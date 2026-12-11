@@ -12,6 +12,16 @@ export function favoriteKey(entry) {
     .toLowerCase();
 }
 
+// One shared base-sensitivity collator for name sorts. Passing options to
+// String.localeCompare constructs a new Intl.Collator per comparison, which
+// dominated frequentGroupsFrom on a 90-day window (~6 ms for 364 entries).
+let baseCollator = null;
+/** @param {string} a @param {string} b */
+function compareNamesBase(a, b) {
+  baseCollator ??= new Intl.Collator(undefined, { sensitivity: "base" });
+  return baseCollator.compare(a, b);
+}
+
 /**
  * @param {import('./chompass-core/models.js').FoodEntry} entry
  * @param {string} [date]
@@ -44,6 +54,39 @@ function entriesInWindow(entries, days) {
 }
 
 /**
+ * Local ISO date at the entriesInWindow cutoff instant. Entries on/after
+ * this date are a superset of the exact window (entriesInWindow still
+ * applies the precise timestamp filter), so an index range query on the
+ * date can replace cloning the whole diary for windowed reads.
+ * @param {number} days
+ * @returns {string}
+ */
+function windowCutoffIsoDate(days) {
+  const d = new Date(Date.now() - days * 86400000);
+  const mm = String(d.getMonth() + 1).padStart(2, "0");
+  const dd = String(d.getDate()).padStart(2, "0");
+  return `${d.getFullYear()}-${mm}-${dd}`;
+}
+
+/**
+ * @param {number} days
+ * @returns {Promise<import('./chompass-core/models.js').FoodEntry[]>}
+ */
+async function entriesInWindowFromStore(days) {
+  const iso = windowCutoffIsoDate(days);
+  const rows = await foodEntries.since(iso);
+  const cutoff = Date.now() - days * 86400000;
+  // Rows after the boundary date are in-window by date alone, the same
+  // result entriesInWindow's timestamp check gives for well-formed times.
+  // Only the boundary date (and malformed times anywhere) needs the parse.
+  return rows.filter((e) => {
+    if (e.date > iso && /^\d{2}:\d{2}(:\d{2}(\.\d+)?)?$/.test(e.time || "12:00")) return true;
+    const ts = Date.parse(`${e.date}T${e.time || "12:00"}`);
+    return !Number.isNaN(ts) && ts >= cutoff;
+  });
+}
+
+/**
  * Newest-first templates, one per favoriteKey.
  * @param {import('./chompass-core/models.js').FoodEntry[]} entries
  * @param {number} [limit]
@@ -70,7 +113,7 @@ export function recentTemplatesFrom(entries, limit = 50) {
  * @param {number} [limit]
  */
 export async function recentFoodTemplates(days = 30, limit = 50) {
-  return recentTemplatesFrom(entriesInWindow(await foodEntries.all(), days), limit);
+  return recentTemplatesFrom(await entriesInWindowFromStore(days), limit);
 }
 
 /**
@@ -101,13 +144,13 @@ export function filterHistoryTemplates(list, query) {
 export function sortHistoryTemplates(list, sort = "recent") {
   const copy = list.slice();
   if (sort === "name") {
-    return copy.sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }));
+    return copy.sort((a, b) => compareNamesBase(a.name, b.name));
   }
   if (sort === "size") {
     return copy.sort(
       (a, b) =>
         (b.calories ?? 0) - (a.calories ?? 0) ||
-        a.name.localeCompare(b.name, undefined, { sensitivity: "base" }),
+        compareNamesBase(a.name, b.name),
     );
   }
   return copy.sort((a, b) => `${b.date}T${b.time}`.localeCompare(`${a.date}T${a.time}`));
@@ -135,7 +178,7 @@ export function frequentGroupsFrom(entries) {
     }
   }
   return [...aggregates.values()].sort(
-    (a, b) => b.count - a.count || a.template.name.localeCompare(b.template.name, undefined, { sensitivity: "base" })
+    (a, b) => b.count - a.count || compareNamesBase(a.template.name, b.template.name)
   );
 }
 
@@ -144,7 +187,7 @@ export function frequentGroupsFrom(entries) {
  * @returns {Promise<{template: import('./chompass-core/models.js').FoodEntry, count: number}[]>}
  */
 export async function frequentFoodGroups(days = 90) {
-  return frequentGroupsFrom(entriesInWindow(await foodEntries.all(), days));
+  return frequentGroupsFrom(await entriesInWindowFromStore(days));
 }
 
 /**
@@ -175,8 +218,10 @@ export function quickRelogRowsFrom(recentWindow, frequentWindow, perRow = 10) {
  * @returns {Promise<{recents: import('./chompass-core/models.js').FoodEntry[], frequents: import('./chompass-core/models.js').FoodEntry[]}>}
  */
 export async function quickRelogRows(perRow = 10) {
-  const all = await foodEntries.all();
-  return quickRelogRowsFrom(entriesInWindow(all, 30), entriesInWindow(all, 90), perRow);
+  // One 90-day index read serves both windows (the 30-day set is a subset).
+  const frequentWindow = await entriesInWindowFromStore(90);
+  const recentWindow = entriesInWindow(frequentWindow, 30);
+  return quickRelogRowsFrom(recentWindow, frequentWindow, perRow);
 }
 
 export async function listFavorites() {
