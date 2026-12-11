@@ -359,6 +359,7 @@ internal object Keys {
         val SYNC_REVISIONS = stringPreferencesKey("syncRevisions")
         val WEBDAV_URL = stringPreferencesKey("webDavUrl")
         val MEALIE_BASE_URL = stringPreferencesKey("mealieBaseUrl")
+        val TANDOOR_BASE_URL = stringPreferencesKey("tandoorBaseUrl")
         val WEBDAV_USERNAME = stringPreferencesKey("webDavUsername")
         /** Opt-in: auto WebDAV sync once per day on app open. */
         val WEBDAV_ENABLED = booleanPreferencesKey("webDavEnabled")

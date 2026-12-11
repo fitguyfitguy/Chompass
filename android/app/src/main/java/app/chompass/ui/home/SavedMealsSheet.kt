@@ -139,6 +139,8 @@ fun SavedMealsSheet(
     var tab by remember { mutableStateOf(initialTab ?: SavedTab.RECENTS) }
     var recentsSort by remember { mutableStateOf(SavedMealsSort.RECENT) }
     var showMealieImport by remember { mutableStateOf(false) }
+    var showTandoorImport by remember { mutableStateOf(false) }
+    var showImportMenu by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         recentsSort = SavedMealsSort.fromPref(container.prefs.lastSavedMealsSort.first())
         if (initialTab != null) return@LaunchedEffect
@@ -392,12 +394,27 @@ fun SavedMealsSheet(
                         Modifier.fillMaxWidth().padding(bottom = 8.dp),
                         horizontalArrangement = Arrangement.End
                     ) {
-                        androidx.compose.material3.IconButton(onClick = { showMealieImport = true }) {
-                            Icon(
-                                Icons.Outlined.Download,
-                                contentDescription = stringResource(R.string.cd_import_mealie),
-                                tint = MaterialTheme.colorScheme.primary
-                            )
+                        Box {
+                            androidx.compose.material3.IconButton(onClick = { showImportMenu = true }) {
+                                Icon(
+                                    Icons.Outlined.Download,
+                                    contentDescription = stringResource(R.string.cd_import_recipes),
+                                    tint = MaterialTheme.colorScheme.primary
+                                )
+                            }
+                            SheetGlassDropdownMenu(
+                                expanded = showImportMenu,
+                                onDismissRequest = { showImportMenu = false },
+                            ) {
+                                SheetGlassDropdownMenuItem(
+                                    label = stringResource(R.string.cd_import_mealie),
+                                    leadingIcon = Icons.Outlined.Download,
+                                ) { showImportMenu = false; showMealieImport = true }
+                                SheetGlassDropdownMenuItem(
+                                    label = stringResource(R.string.cd_import_tandoor),
+                                    leadingIcon = Icons.Outlined.Download,
+                                ) { showImportMenu = false; showTandoorImport = true }
+                            }
                         }
                         androidx.compose.material3.IconButton(onClick = onCreateRecipe) {
                             Icon(
@@ -429,6 +446,12 @@ fun SavedMealsSheet(
         MealieImportSheet(
             container = container,
             onDismiss = { showMealieImport = false },
+        )
+    }
+    if (showTandoorImport) {
+        TandoorImportSheet(
+            container = container,
+            onDismiss = { showTandoorImport = false },
         )
     }
  }

@@ -30,7 +30,7 @@ class RecipeRepository(
         sync?.touch(recipe.id, "recipe")
     }
 
-    /** Upsert by id. Used by Mealie re-import so slugs replace instead of duplicating. */
+    /** Upsert by id. Used by Mealie and Tandoor re-import so sources replace instead of duplicating. */
     suspend fun upsertRecipes(incoming: List<Recipe>) {
         if (incoming.isEmpty()) return
         prefs.editListPref(Keys.RECIPES, Recipe.serializer()) { current ->

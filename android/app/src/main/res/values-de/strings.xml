@@ -1340,6 +1340,10 @@ für dich ein</string>
     <string name="mealie_import_n_format">%1$d importieren</string>
     <string name="mealie_importing">Importiere…</string>
     <string name="mealie_imported_format">%1$d Rezepte importiert</string>
+    <string name="cd_import_tandoor">Aus Tandoor importieren</string>
+    <string name="cd_import_recipes">Rezepte importieren</string>
+    <string name="tandoor_import_title">Aus Tandoor importieren</string>
+    <string name="tandoor_host_label">Tandoor-URL</string>
 
     <string name="nutrition_details_title">Nährwertangaben</string>
 

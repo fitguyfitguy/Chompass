@@ -49,6 +49,17 @@ internal suspend fun PreferencesStore.setMealieBaseUrlImpl(url: String) {
     }
 }
 
+internal val PreferencesStore.tandoorBaseUrlImpl: Flow<String>
+    get() = dataStore.data.map { it[Keys.TANDOOR_BASE_URL].orEmpty() }
+
+internal suspend fun PreferencesStore.setTandoorBaseUrlImpl(url: String) {
+    val trimmed = url.trim()
+    dataStore.edit {
+        if (trimmed.isEmpty()) it.remove(Keys.TANDOOR_BASE_URL)
+        else it[Keys.TANDOOR_BASE_URL] = app.chompass.services.ai.AiHttp.normalizeCustomBaseUrl(trimmed)
+    }
+}
+
 internal val PreferencesStore.webDavUsernameImpl: Flow<String>
     get() = dataStore.data.map { it[Keys.WEBDAV_USERNAME].orEmpty() }
 

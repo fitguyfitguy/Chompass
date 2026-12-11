@@ -979,6 +979,10 @@
     <string name="mealie_import_n_format">Import %1$d</string>
     <string name="mealie_importing">Importing…</string>
     <string name="mealie_imported_format">Imported %1$d recipes</string>
+    <string name="cd_import_tandoor">Import from Tandoor</string>
+    <string name="cd_import_recipes">Import recipes</string>
+    <string name="tandoor_import_title">Import from Tandoor</string>
+    <string name="tandoor_host_label">Tandoor URL</string>
 
     <!-- Nutrition detail sheet -->
     <string name="nutrition_details_title">Nutrition Details</string>
