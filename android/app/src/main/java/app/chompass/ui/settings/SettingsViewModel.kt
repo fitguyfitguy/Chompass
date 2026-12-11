@@ -2773,7 +2773,12 @@ class SettingsViewModel(val container: AppContainer) : ViewModel() {
 
     fun updateProfile(update: (app.chompass.models.UserProfile) -> app.chompass.models.UserProfile) {
         viewModelScope.launch {
-            val current = container.profileRepository.current() ?: return@launch
+            val current = container.profileRepository.current()
+            if (current == null) {
+                // Release-visible trace (Codeberg #203): the edit is dropped here.
+                android.util.Log.w("Chompass", "op=settings phase=profileEditDropped source=updateProfile")
+                return@launch
+            }
             val next = update(current)
             container.profileRepository.save(next)
             applyProfile(next)
@@ -2821,7 +2826,11 @@ class SettingsViewModel(val container: AppContainer) : ViewModel() {
      *  absorb the change (both locked). */
     fun editMacroGoal(macro: AutoBalanceMacro, newGrams: Int, onBlocked: () -> Unit) {
         viewModelScope.launch {
-            val current = container.profileRepository.current() ?: return@launch
+            val current = container.profileRepository.current()
+            if (current == null) {
+                android.util.Log.w("Chompass", "op=settings phase=profileEditDropped source=editMacroGoal")
+                return@launch
+            }
             val rebalanced = current.applyMacroEdit(macro, newGrams)
             if (rebalanced == null) {
                 onBlocked()

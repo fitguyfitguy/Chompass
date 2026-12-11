@@ -1886,7 +1886,19 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
     /** Saves (or, when blank, clears) the note for the selected day. */
     fun setDailyNote(text: String) {
         val day = _selectedDate.value
-        viewModelScope.launch { container.notesRepository.setNote(day, text) }
+        viewModelScope.launch {
+            // Release-visible trace (Codeberg #203): a save that lands on another
+            // day or never reaches the card leaves these lines in a logcat. Day and
+            // length only, never the note text.
+            android.util.Log.i("Chompass", "op=daily_note phase=save day=$day chars=${text.length} blank=${text.isBlank()}")
+            try {
+                container.notesRepository.setNote(day, text)
+            } catch (t: Throwable) {
+                android.util.Log.w("Chompass", "op=daily_note phase=failed day=$day chars=${text.length}", t)
+                throw t
+            }
+            android.util.Log.i("Chompass", "op=daily_note phase=saved day=$day chars=${text.length}")
+        }
     }
 
     /** Clears the note for the selected day. */
