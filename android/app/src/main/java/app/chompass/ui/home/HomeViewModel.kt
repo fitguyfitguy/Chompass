@@ -4166,12 +4166,52 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
         selectedServingQuantity: Double? = null,
         logTime: LocalTime,
     ): FoodEntry {
+        val entry = buildManualEntry(
+            name = name,
+            calories = calories,
+            protein = protein,
+            carbs = carbs,
+            fat = fat,
+            micronutrients = micronutrients,
+            mealType = mealType,
+            servingSizeGrams = servingSizeGrams,
+            servingUnitOptions = servingUnitOptions,
+            selectedServingUnit = selectedServingUnit,
+            selectedServingQuantity = selectedServingQuantity,
+            logTime = logTime,
+            takenNames = container.foodRepository.existingFoodIdentityKeys().toMutableSet(),
+        )
+        container.foodRepository.addEntry(entry, writeHealth = false)
+        return entry
+    }
+
+    /**
+     * Build one manual entry without storing it. The caller owns the write,
+     * so a bulk save can build every row first and store them in one batched
+     * `addEntries` edit. [takenNames] starts as the saved identity keys and
+     * gains each built name, so same-name rows in one batch still get
+     * distinct identities without re-reading the diary per row.
+     */
+    private fun buildManualEntry(
+        name: String,
+        calories: Int,
+        protein: Double,
+        carbs: Double,
+        fat: Double,
+        micronutrients: MicronutrientValues = MicronutrientValues(),
+        mealType: String = MealType.currentMealId,
+        servingSizeGrams: Double = 0.0,
+        servingUnitOptions: List<ServingUnitOption> = emptyList(),
+        selectedServingUnit: String? = null,
+        selectedServingQuantity: Double? = null,
+        logTime: LocalTime,
+        takenNames: MutableSet<String>,
+    ): FoodEntry {
+        val uniqueName = disambiguateFoodName(name, takenNames)
+        takenNames += uniqueName.trim().lowercase()
         val entry = micronutrients.applyTo(
             FoodEntry(
-                name = disambiguateFoodName(
-                    name,
-                    container.foodRepository.existingFoodIdentityKeys(),
-                ),
+                name = uniqueName,
                 calories = calories,
                 protein = protein,
                 carbs = carbs,
@@ -4196,19 +4236,21 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
                 ),
             )
         )
-        container.foodRepository.addEntry(entry, writeHealth = false)
         return entry
     }
 
     /**
      * Quick Paste Nutrition Entry: the parser already produced confirmed
-     * drafts, and this hands each one to the exact same manual-entry save as
-     * the "Manual entry" dialog, per row (issue #165 bulk paste). Name
-     * disambiguation, planned-entry handling, Health Connect mirroring and
-     * the `saving` re-entrancy guard all come along. Fiber is the one field
-     * [saveManualEntry] cannot take as a positional argument, so it rides
-     * [MicronutrientValues]. The bulk loop runs under one `saving` flag, so
-     * the per-call guard in [saveManualEntry] cannot drop rows 2..n.
+     * drafts, and this hands each one to the exact same manual-entry builder
+     * as the "Manual entry" dialog (issue #165 bulk paste). Every row is
+     * built first, then stored in one batched `addEntries` write like
+     * [saveCopyFromDay], so a failed save writes nothing instead of leaving
+     * the earlier rows in the diary. Name disambiguation, planned-entry
+     * handling, Health Connect mirroring and the `saving` re-entrancy guard
+     * all come along. Fiber is the one field [saveManualEntry] cannot take
+     * as a positional argument, so it rides [MicronutrientValues]. The bulk
+     * save runs under one `saving` flag, so the per-call guard in
+     * [saveManualEntry] cannot drop rows 2..n.
      */
     fun saveQuickPasteEntries(
         drafts: List<app.chompass.services.quickpaste.QuickPasteDraft>,
@@ -4220,8 +4262,9 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
             if (_ui.value.saving) return@launch
             _ui.update { it.copy(saving = true) }
             try {
-                val saved = drafts.map { draft ->
-                    persistManualEntry(
+                val takenNames = container.foodRepository.existingFoodIdentityKeys().toMutableSet()
+                val entries = drafts.map { draft ->
+                    buildManualEntry(
                         name = draft.name,
                         calories = draft.caloriesKcal,
                         protein = draft.proteinG,
@@ -4230,9 +4273,11 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
                         micronutrients = MicronutrientValues(fiber = draft.fiberG),
                         mealType = mealType,
                         logTime = logTime,
+                        takenNames = takenNames,
                     )
                 }
-                mirrorToHealthBackground(saved)
+                container.foodRepository.addEntries(entries, writeHealth = false)
+                mirrorToHealthBackground(entries)
             } finally {
                 _ui.update { it.copy(saving = false) }
             }

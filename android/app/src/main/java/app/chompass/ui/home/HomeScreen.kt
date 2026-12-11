@@ -1948,7 +1948,7 @@ fun HomeScreen(
                 // Saving is explicit: diary rows are created only from this
                 // callback, never from the parse itself, and only once per
                 // opened sheet (QuickPasteState.requestSave gates the repeat).
-                // Each draft goes through the manual save flow per row.
+                // Each draft goes through the manual save flow as one batched save.
                 if (!ui.saving) {
                     showQuickPaste = false
                     addFoodFlowActive = false
