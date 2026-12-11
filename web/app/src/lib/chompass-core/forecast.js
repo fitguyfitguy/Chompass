@@ -175,7 +175,6 @@ export function computeWeightForecast({ weights, foods, profile, untrackedDates 
  * @param {import('./models.js').WeightEntry[]} args.weights
  * @param {import('./models.js').FoodEntry[]} args.foods
  * @param {string[]} [args.untrackedDates] ISO dates the user marked not tracked (#106)
- * @param {string[]} [args.untrackedDates] ISO dates the user marked not tracked (#106)
  * @param {ReturnType<typeof computeWeightForecast>} [args.forecast] precomputed forecast for the same inputs (saves a second compute)
  */
 export function suggestAdaptiveCalories({ profile, weights, foods, untrackedDates = [], forecast: precomputedForecast }) {

@@ -332,7 +332,10 @@ export const foodEntries = {
   },
   /**
    * Entries with date >= isoDate (ISO "YYYY-MM-DD") via the date index, so
-   * windowed queries clone only the window, not the whole diary.
+   * windowed queries clone only the window, not the whole diary. The bound
+   * compares stored ISO strings, which the app writes as timestamps that
+   * order like the local dates the old full scan parsed. A stored date
+   * string that is not ISO would compare lexicographically instead.
    * @param {string} isoDate
    */
   async since(isoDate) {
