@@ -90,6 +90,20 @@ class MealPlanningLogTimeTest {
     }
 
     @Test
+    fun confirm_laterTodayPlanned_movesToNowWithSlotAndClearsFlag() {
+        val source = entry("Curry", laterToday(), MealType.DINNER.id).copy(planned = true)
+        val confirmed = confirmPlannedEntry(
+            source, today, now, zone,
+            timesEnabled = true, catalog = catalog,
+        )
+        val zoned = confirmed.timestamp.atZone(zone)
+        assertEquals(today, zoned.toLocalDate())
+        assertEquals(java.time.LocalTime.of(19, 30), zoned.toLocalTime())
+        assertEquals("dinner", confirmed.mealType)
+        assertFalse(confirmed.planned)
+    }
+
+    @Test
     fun confirm_todayPlanned_stampsCurrentTimeWithSlotAndClearsFlag() {
         val stamp = today.atTime(12, 0).atZone(zone).toInstant()
         val source = entry("Curry", stamp, MealType.LUNCH.id).copy(planned = true)
