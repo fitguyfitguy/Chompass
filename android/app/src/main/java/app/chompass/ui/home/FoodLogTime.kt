@@ -97,8 +97,8 @@ internal fun plannedFor(
     now: Instant,
 ): Boolean = mode && (planAction || entryTimestamp.isAfter(now))
 /**
- * Log now: future plans move to now (slot per the #102 rule); today/past
- * plans just clear the flag.
+ * Log now: future stamps move to now (slot per the #102 rule), whatever day
+ * they were planned for. Today/past stamps just clear the flag.
  */
 internal fun confirmPlannedEntry(
     entry: FoodEntry,
@@ -111,7 +111,9 @@ internal fun confirmPlannedEntry(
     // Log-now is only wired for planned rows; anything else passes through.
     if (!entry.planned) return entry
     val entryDay = entry.timestamp.atZone(zone).toLocalDate()
-    if (!entryDay.isAfter(today)) return entry.copy(planned = false)
+    if (!entryDay.isAfter(today) && !entry.timestamp.isAfter(now)) {
+        return entry.copy(planned = false)
+    }
     val nowTime = now.atZone(zone).toLocalTime().withSecond(0).withNano(0)
     return entry.copy(
         timestamp = today.atTime(nowTime).atZone(zone).toInstant(),
