@@ -17,7 +17,9 @@ Style: entries follow the release-text style guide (maintainer-local, not publis
 - **Settings keeps your targets on screen** (Android): the Calories & macros rows now follow the stored profile instead of a one-time snapshot, so a slow or failed profile read no longer leaves the section empty for the rest of the session.
 
 - **Swiss food search shows omega-3** (Android): foods from the Swiss Food Composition Database now carry omega-3 (ALA + EPA + DHA), so salmon, flaxseed oil and the other database hits no longer show it as missing. Vitamin K and added sugar are not published by the Swiss database, so those stay blank.
+
 - **Checking off a meal-prepped item records the time you ate it** (Android): tapping the tick on a planned item now stamps the current device time and the meal slot for that time. Before, an item planned for today or an earlier day kept its planned time, so the diary showed the prep time instead of the meal time. Closes Codeberg [#199](https://codeberg.org/fitguy/Chompass/issues/199)
+
 - **Clearing a body-fat reading keeps the accuracy you typed** (Android): the Clear action now saves the accuracy value you entered instead of dropping it.
 
 ## [6.3.1] - 2026-12-02
