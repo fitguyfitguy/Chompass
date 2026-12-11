@@ -126,7 +126,18 @@ async function render() {
   // The fill-gaps banner belongs to Home: left mounted, its fixed strip
   // covers the Save button of subpages (Codeberg #181).
   if (route !== "home" && route !== "diary") removeFillGapsBanner();
-  await ROUTES[route].load();
+  try {
+    await ROUTES[route].load();
+  } catch {
+    if (renderToken !== myToken) return;
+    // Without this a failed chunk import (offline, stale shell) leaves the
+    // previous view mounted with no sign anything went wrong.
+    view.innerHTML = `<div class="empty-state"><p>${t("error.load_failed")}</p><button type="button" class="btn" data-route-retry>${t("action.retry")}</button></div>`;
+    view.querySelector("[data-route-retry]")?.addEventListener("click", () => {
+      render();
+    });
+    return;
+  }
   // A newer render (rapid hash change) superseded this one while loading.
   if (renderToken !== myToken) return;
   view.innerHTML = ROUTES[route].tag;
@@ -187,6 +198,14 @@ initInstallPrompt();
 const preloadIdle = () => {
   ROUTES.progress.load().catch(() => {});
   ROUTES.entry.load().catch(() => {});
+  // No native BarcodeDetector means zxing wasm is the only scanner. Fetch
+  // it here (the service worker runtime-caches it) so the first scan works
+  // offline instead of needing the network in a shop.
+  if (!("BarcodeDetector" in window)) {
+    import("./lib/barcode-detect.js")
+      .then((m) => m.precacheWasmReader())
+      .catch(() => {});
+  }
 };
 if (typeof requestIdleCallback === "function") requestIdleCallback(preloadIdle, { timeout: 3000 });
 else setTimeout(preloadIdle, 1500);
