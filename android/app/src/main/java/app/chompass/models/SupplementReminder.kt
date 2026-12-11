@@ -1,5 +1,6 @@
 package app.chompass.models
 
+import android.util.Log
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
@@ -41,12 +42,15 @@ data class SupplementReminder(
 fun List<SupplementReminder>.normalizedSupplements(): List<SupplementReminder> =
     mapNotNull { it.normalized() }.take(SupplementReminder.MAX_PER_USER)
 
-/** Parses the stored JSON list; corrupt or blank storage reads as no reminders. */
+/** Parses the stored JSON list; corrupt storage logs the failure and reads as no reminders. */
 fun parseSupplementReminders(raw: String?, json: Json): List<SupplementReminder> {
     if (raw.isNullOrBlank()) return emptyList()
     return runCatching {
         json.decodeFromString<List<SupplementReminder>>(raw)
-    }.getOrDefault(emptyList()).normalizedSupplements()
+    }.getOrElse { error ->
+        Log.w("SupplementReminders", "Supplement JSON failed to parse; treating as none", error)
+        emptyList()
+    }.normalizedSupplements()
 }
 
 fun List<SupplementReminder>.encodeSupplementReminders(json: Json): String =

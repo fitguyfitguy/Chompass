@@ -4306,6 +4306,13 @@ für dich ein</string>
         <item>Ziel</item>
         <item>Fasten</item>
     </string-array>
+    <string-array name="settings_search_kw_supplements">
+        <item>Nahrungsergänzung</item>
+        <item>Nahrungsergänzungsmittel</item>
+        <item>Kreatin</item>
+        <item>Vitamine</item>
+        <item>Erinnerung</item>
+    </string-array>
     <string-array name="settings_search_kw_notifications">
         <item>Erinnerungen</item>
         <item>Serien</item>

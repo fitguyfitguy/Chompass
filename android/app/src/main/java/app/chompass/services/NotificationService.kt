@@ -375,8 +375,9 @@ class NotificationService(private val context: Context) {
     /**
      * Arms the single-chain supplement nudge to fire at [fireAtMillis] for the
      * supplements configured at [minutesOfDay]. The receiver re-reads live
-     * prefs at fire time, posts the supplements due at those minutes, then
-     * re-arms the chain. The text extra is a static fallback only.
+     * prefs at fire time, posts every supplement due from the scheduled
+     * instant up to when the alarm lands, then re-arms the chain. The text
+     * extra is a static fallback only.
      */
     fun scheduleSupplementReminderAt(fireAtMillis: Long, minutesOfDay: Int) {
         val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
@@ -385,6 +386,7 @@ class NotificationService(private val context: Context) {
             putExtra(EXTRA_TITLE, localizedContext.getString(R.string.notif_supplement_title))
             putExtra(EXTRA_TEXT, localizedContext.getString(R.string.notif_supplement_text_generic))
             putExtra(EXTRA_MINUTES_OF_DAY, minutesOfDay)
+            putExtra(EXTRA_SUPPLEMENT_FIRE_AT, fireAtMillis)
             putExtra(EXTRA_REQUEST, REQUEST_SUPPLEMENT)
         }
         val pi = PendingIntent.getBroadcast(
@@ -608,6 +610,7 @@ class NotificationService(private val context: Context) {
         const val EXTRA_TEXT = "text"
         const val EXTRA_REQUEST = "request"
         const val EXTRA_MINUTES_OF_DAY = "minutes_of_day"
+        const val EXTRA_SUPPLEMENT_FIRE_AT = "supplement_fire_at"
         private const val GOAL_NOTIFICATION_ID = 4242
         private const val APP_UPDATE_NOTIFICATION_ID = 5555
         private const val ONGOING_NOTIFICATION_ID = 4343
@@ -809,16 +812,26 @@ class ReminderReceiver : BroadcastReceiver() {
                     null
                 }
 
-                // Supplement reminders re-read live prefs for the scheduled
-                // minutes of day, so disabled or deleted supplements never
-                // post, and a late or DST-shifted fire still matches.
+                // Supplement reminders re-read live prefs at fire time, so
+                // disabled or deleted supplements never post. The window runs
+                // from the scheduled fire instant to now, so a late fire posts
+                // every slot it skipped past instead of losing the next one
+                // to the re-arm.
                 val supplementDueNames = if (
                     channel == NotificationService.CHANNEL_SUPPLEMENT && container != null
                 ) {
                     val minutesOfDay = intent.getIntExtra(NotificationService.EXTRA_MINUTES_OF_DAY, -1)
+                    val fireAtMillis = intent.getLongExtra(NotificationService.EXTRA_SUPPLEMENT_FIRE_AT, -1L)
                     val masterOn = container.prefs.notificationsEnabled.first() &&
                         NotificationService(context).canPostNotifications()
-                    if (masterOn && minutesOfDay >= 0) {
+                    if (masterOn && fireAtMillis > 0) {
+                        SupplementReminderPlanner.dueNamesBetween(
+                            container.prefs.supplementReminders.first(),
+                            fireAtMillis,
+                            System.currentTimeMillis(),
+                        )
+                    } else if (masterOn && minutesOfDay >= 0) {
+                        // Alarm armed before the fire instant was carried: scheduled minute only.
                         SupplementReminderPlanner.dueNamesAtMinutes(
                             container.prefs.supplementReminders.first(),
                             minutesOfDay,

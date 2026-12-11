@@ -116,6 +116,54 @@ class SupplementReminderPlannerTest {
     }
 
     @Test
+    fun dueNamesBetween_lateFirePostsSkippedSlots() {
+        // An 08:00 alarm landing at 08:40 must post the 08:30 slot too, or the
+        // re-arm would move it to tomorrow and lose that dose for the day.
+        val due = SupplementReminderPlanner.dueNamesBetween(
+            listOf(
+                reminder("Creatine", timesMinutes = intArrayOf(8 * 60)),
+                reminder("Vitamin D", timesMinutes = intArrayOf(8 * 60 + 30)),
+                reminder("Omega-3", timesMinutes = intArrayOf(21 * 60)),
+                reminder("Melatonin", enabled = false, timesMinutes = intArrayOf(8 * 60 + 30)),
+                reminder("Both slots", timesMinutes = intArrayOf(8 * 60, 8 * 60 + 30)),
+            ),
+            windowStartMillis = millis(today, 8, 0),
+            windowEndMillis = millis(today, 8, 40),
+            zone = zone,
+        )
+        assertEquals(listOf("Creatine", "Vitamin D", "Both slots"), due)
+    }
+
+    @Test
+    fun dueNamesBetween_onTimeFirePostsOnlyScheduledSlot() {
+        val due = SupplementReminderPlanner.dueNamesBetween(
+            listOf(
+                reminder("Creatine", timesMinutes = intArrayOf(8 * 60)),
+                reminder("Vitamin D", timesMinutes = intArrayOf(8 * 60 + 30)),
+            ),
+            windowStartMillis = millis(today, 8, 0),
+            windowEndMillis = millis(today, 8, 0),
+            zone = zone,
+        )
+        assertEquals(listOf("Creatine"), due)
+    }
+
+    @Test
+    fun dueNamesBetween_crossesMidnight() {
+        val due = SupplementReminderPlanner.dueNamesBetween(
+            listOf(
+                reminder("Night dose", timesMinutes = intArrayOf(23 * 60 + 50)),
+                reminder("Past midnight", timesMinutes = intArrayOf(5)),
+                reminder("Too late", timesMinutes = intArrayOf(20)),
+            ),
+            windowStartMillis = millis(today, 23, 50),
+            windowEndMillis = millis(today.plusDays(1), 0, 10),
+            zone = zone,
+        )
+        assertEquals(listOf("Night dose", "Past midnight"), due)
+    }
+
+    @Test
     fun next_fireInstantIsStrictlyAfterNow() {
         // At exactly 08:00 the next fire is tomorrow 08:00, never the instant that just passed.
         val plan = SupplementReminderPlanner.next(
