@@ -66,6 +66,10 @@ class SyncRepository(
     // The old per-touch path decoded the whole map, re-encoded it, and
     // rewrote the DataStore proto inside every save.
     private val revisionsMutex = kotlinx.coroutines.sync.Mutex()
+    // Serializes prefs writes of the revision map only. Lock order is always
+    // this mutex before revisionsMutex, so a wipe overwrite cannot land
+    // before an in-flight flush write of the pre-wipe map.
+    private val revisionsWriteMutex = kotlinx.coroutines.sync.Mutex()
     private var revisionsCache: MutableMap<String, SyncRevision>? = null
     private var revisionsDirty = false
     private var revisionsFlushJob: kotlinx.coroutines.Job? = null
@@ -86,20 +90,31 @@ class SyncRepository(
 
     /** Persist pending revision touches. No-op when nothing changed. */
     suspend fun flushRevisions() {
-        val snapshot = revisionsMutex.withLock {
-            val cache = revisionsCache ?: return
-            if (!revisionsDirty) return
-            revisionsDirty = false
-            HashMap(cache)
+        revisionsWriteMutex.withLock {
+            val snapshot = revisionsMutex.withLock {
+                val cache = revisionsCache ?: return
+                if (!revisionsDirty) return
+                HashMap(cache)
+            }
+            // Cleared only after the write lands: a failed write keeps the
+            // dirty flag, so the next touch or flush retries it instead of
+            // silently losing the tombstones. A touch during the write
+            // changes the cache away from the snapshot and also stays dirty.
+            prefs.setSyncRevisions(snapshot)
+            revisionsMutex.withLock {
+                if (revisionsCache == snapshot) revisionsDirty = false
+            }
         }
-        prefs.setSyncRevisions(snapshot)
     }
 
     private fun scheduleRevisionsFlush() {
         revisionsFlushJob?.cancel()
         revisionsFlushJob = scope.launch {
             kotlinx.coroutines.delay(REVISIONS_FLUSH_DEBOUNCE_MS)
-            flushRevisions()
+            // A failed flush keeps revisionsDirty set; the next touch
+            // schedules another attempt. Swallow here so the debounce job
+            // never surfaces as an uncaught exception.
+            runCatching { flushRevisions() }
         }
     }
 
@@ -111,6 +126,31 @@ class SyncRepository(
             revisionsDirty = true
         }
         flushRevisions()
+    }
+
+    /**
+     * Install wipe tombstones as the revision map and persist them at once.
+     * Delete-all-data calls this after clearing prefs: the pending debounced
+     * flush is cancelled, the in-memory cache is reset to the tombstones, and
+     * the write goes through revisionsWriteMutex, so neither a queued flush
+     * nor a later touch can resurrect the wiped rows over the tombstones.
+     * Deletes skip the debounce on purpose. A process kill inside the 250 ms
+     * window would lose a live touch with nothing to backfill it, so a wipe
+     * must reach prefs before this returns.
+     */
+    suspend fun applyWipeTombstones(tombstones: Map<String, SyncRevision>) {
+        revisionsFlushJob?.cancel()
+        revisionsFlushJob = null
+        revisionsWriteMutex.withLock {
+            revisionsMutex.withLock {
+                revisionsCache = tombstones.toMutableMap()
+                revisionsDirty = true
+            }
+            prefs.setSyncRevisions(tombstones)
+            revisionsMutex.withLock {
+                if (revisionsCache == tombstones) revisionsDirty = false
+            }
+        }
     }
 
     private suspend fun recordRevision(id: UUID, kind: String, deleted: Boolean) {
