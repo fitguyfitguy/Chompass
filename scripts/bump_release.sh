@@ -12,7 +12,7 @@
 # What it updates:
 #   - android/app/build.gradle.kts        versionName / versionCode
 #   - docs/CHANGELOG.md                   [Unreleased] -> [NEW] - <date>, fresh Unreleased header
-#   - docs/fdroid/app.chompass.yml        CurrentVersion/Code + new Builds entry (HEAD commit)
+#   - docs/fdroid/app.chompass.yml        CurrentVersion/Code + new Builds entry
 #   - website/hugo.toml                   params.version
 #   - metadata/app.chompass.yml           CurrentVersion/Code + new Builds entry
 #
@@ -20,10 +20,9 @@
 #   - metadata/en-US/changelogs/<versionCode>.txt   F-Droid store changelog
 #     checkupdates copies this; without it the version ships with no changelog
 #
-# The F-Droid build-hash pin (docs/fdroid/app.chompass.yml Builds commit) is
-# set to the current HEAD: run this script right before tagging the release
-# commit so the pin matches the tag. After tagging, re-run with the tag hash if
-# the tag commit differs from HEAD.
+# The script makes two commits: the bump, then the F-Droid build-hash pin
+# pointing at that bump commit. Tag the second one (the pin commit) so the
+# published tag matches the pinned hash.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -78,44 +77,44 @@ else
   echo "  updated $CHANGELOG"
 fi
 
-# 3. docs/fdroid/app.chompass.yml
-HEAD_COMMIT="$(git -C "$ROOT" rev-parse HEAD)"
-uv run python - "$FDROID_YML" "$NEW_NAME" "$NEW_CODE" "$HEAD_COMMIT" <<'PYEOF'
+# 3. docs/fdroid/app.chompass.yml (commit pinned in step 6, after the bump commit)
+uv run python - "$FDROID_YML" "$NEW_NAME" "$NEW_CODE" <<'PYEOF'
 import sys
-path, name, code, commit = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4]
+path, name, code = sys.argv[1], sys.argv[2], sys.argv[3]
 s = open(path).read()
 entry = (
     f"  - versionName: {name}\n"
     f"    versionCode: {code}\n"
-    f"    commit: {commit}\n"
+    "    commit: PENDING\n"
     "    subdir: android/app\n"
     "    gradle:\n"
     "      - yes\n"
     "    scandelete:\n"
     "      - web\n"
+    "    gradleprops:\n"
+    "      - releaseAbi=arm64-v8a\n"
 )
 s = s.replace("Builds:\n", "Builds:\n" + entry, 1)
-s = s.replace("CurrentVersion: ", "CurrentVersion: ", 1)
 import re
 s = re.sub(r"^CurrentVersion: .*$", f"CurrentVersion: {name}", s, flags=re.M)
 s = re.sub(r"^CurrentVersionCode: .*$", f"CurrentVersionCode: {code}", s, flags=re.M)
 open(path, "w").write(s)
 PYEOF
-echo "  updated $FDROID_YML (build pinned to $HEAD_COMMIT)"
+echo "  updated $FDROID_YML (commit pinned after the bump commit)"
 
 # 4. website/hugo.toml
 sed -i "s/^  version = '.*'/  version = '$NEW_NAME'/" "$HUGO_TOML"
 echo "  updated $HUGO_TOML"
 
 # 5. metadata/app.chompass.yml (F-Droid metadata mirror)
-uv run python - "$METADATA_YML" "$NEW_NAME" "$NEW_CODE" "$HEAD_COMMIT" <<'PYEOF'
+uv run python - "$METADATA_YML" "$NEW_NAME" "$NEW_CODE" <<'PYEOF'
 import sys, re
-path, name, code, commit = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4]
+path, name, code = sys.argv[1], sys.argv[2], sys.argv[3]
 s = open(path).read()
 entry = (
     f"  - versionName: {name}\n"
     f"    versionCode: {code}\n"
-    f"    commit: {commit}\n"
+    "    commit: PENDING\n"
     "    subdir: android/app\n"
     "    gradle:\n"
     "      - yes\n"
@@ -131,6 +130,14 @@ open(path, "w").write(s)
 PYEOF
 echo "  updated $METADATA_YML"
 
-# 6. Verify everything agrees
+# 6. Two commits: the bump, then the pin to that bump's commit. Tag the second.
+git -C "$ROOT" add "$GRADLE_FILE" "$CHANGELOG" "$FDROID_YML" "$HUGO_TOML" "$METADATA_YML"
+git -C "$ROOT" commit -m "Release $NEW_NAME ($NEW_CODE)"
+RELEASE_COMMIT="$(git -C "$ROOT" rev-parse HEAD)"
+sed -i "s/commit: PENDING/commit: $RELEASE_COMMIT/" "$FDROID_YML" "$METADATA_YML"
+git -C "$ROOT" add "$FDROID_YML" "$METADATA_YML"
+git -C "$ROOT" commit -m "fdroid: $NEW_NAME metadata"
+
+# 7. Verify everything agrees
 "$ROOT/scripts/check_release_metadata.sh"
-echo "Release bump complete: $NEW_NAME ($NEW_CODE)"
+echo "Release bump complete: $NEW_NAME ($NEW_CODE); tag $RELEASE_COMMIT"

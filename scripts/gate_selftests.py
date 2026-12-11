@@ -104,11 +104,36 @@ def mutate_missing_brand_file(tmp: Path) -> None:
     (tmp / "website/layouts/partials/mark.html").unlink()
 
 
+def mutate_fdroid_pin_pending(tmp: Path) -> None:
+    p = tmp / "docs/fdroid/app.chompass.yml"
+    text = p.read_text(encoding="utf-8")
+    new = re.sub(r"(?m)^    commit: .*$", "    commit: PENDING", text, count=1)
+    if new == text:
+        raise RuntimeError("Builds commit line not found")
+    p.write_text(new, encoding="utf-8")
+
+
+def mutate_missing_changelog_txt(tmp: Path) -> None:
+    for p in (tmp / "metadata/en-US/changelogs").glob("*.txt"):
+        p.unlink()
+
+
 ANDROID_STRINGS_INPUTS = [
     "android/app/src/main/res",
     "testdata/parity/locales.json",
     "testdata/parity/copy_exemptions.json",
     "testdata/parity/compact_strings.json",
+]
+
+RELEASE_METADATA_INPUTS = [
+    *ANDROID_STRINGS_INPUTS,
+    "scripts/check_android_strings.py",
+    "android/app/build.gradle.kts",
+    "docs/CHANGELOG.md",
+    "docs/fdroid/app.chompass.yml",
+    "metadata/app.chompass.yml",
+    "metadata/en-US/changelogs",
+    "website/hugo.toml",
 ]
 
 CASES: list[dict] = [
@@ -163,16 +188,25 @@ CASES: list[dict] = [
     {
         "gate": "check_release_metadata.sh",
         "args": [],
-        "inputs": [
-            *ANDROID_STRINGS_INPUTS,
-            "scripts/check_android_strings.py",
-            "android/app/build.gradle.kts",
-            "docs/CHANGELOG.md",
-            "docs/fdroid/app.chompass.yml",
-            "website/hugo.toml",
-        ],
+        "inputs": RELEASE_METADATA_INPUTS,
         "mutate": mutate_fdroid_version,
         "expect": "fdroid metadata CurrentVersion",
+        "shell": True,
+    },
+    {
+        "gate": "check_release_metadata.sh",
+        "args": [],
+        "inputs": RELEASE_METADATA_INPUTS,
+        "mutate": mutate_fdroid_pin_pending,
+        "expect": "no pinned commit",
+        "shell": True,
+    },
+    {
+        "gate": "check_release_metadata.sh",
+        "args": [],
+        "inputs": RELEASE_METADATA_INPUTS,
+        "mutate": mutate_missing_changelog_txt,
+        "expect": "is missing",
         "shell": True,
     },
     {

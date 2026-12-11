@@ -101,8 +101,7 @@ echo "==> Cross-app parity (PWA tests, typecheck, contract schemas)"
 if [[ "$CHECK_ONLY" -eq 0 ]]; then
   if [[ "$SKIP_SCREENSHOTS" -eq 1 ]]; then
     echo "==> Skipping screenshot capture (--skip-screenshots)"
-    "$ROOT/scripts/check_ui_screenshot_staleness.sh" || \
-      echo "WARNING: committed screenshots are stale; publishing them as-is." >&2
+    "$ROOT/scripts/check_ui_screenshot_staleness.sh"
   else
     echo "==> Capturing device screenshots + JVM preview references"
     "$ROOT/scripts/export_release_screenshots.sh"
