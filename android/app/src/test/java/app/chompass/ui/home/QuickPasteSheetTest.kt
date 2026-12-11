@@ -334,6 +334,67 @@ class QuickPasteSheetTest {
     }
 
     // --------------------------------------------- bulk paste (#165)
+    // --------------------------------- conflict and stale-error gating (PR #214 review)
+    @Test
+    fun `fiber conflict blocks save until the user types one value`() {
+        render()
+        type("鸡胸肉 350大卡 30蛋白 20碳水 10脂肪 纤维5 纤维9")
+        composeRule.onNodeWithText("Fiber appears twice (5, 9). Type one value.").assertExists()
+        saveButton().assertIsNotEnabled()
+        assertTrue(saved.isEmpty())
+
+        composeRule.onNodeWithTag(QuickPasteTestTags.FIBER).performTextReplacement("7")
+        composeRule.waitForIdle()
+        composeRule.onAllNodesWithText("Fiber appears twice (5, 9). Type one value.")
+            .assertCountEquals(0)
+        saveButton().assertIsEnabled()
+
+        saveButton().performScrollTo().performClick()
+        composeRule.waitForIdle()
+        assertEquals(7.0, saved.single().fiberG!!, 0.001)
+    }
+
+    @Test
+    fun `negative value line clears once the field is fixed`() {
+        render()
+        type("鸡胸肉 -50大卡 30蛋白 20碳水 10脂肪")
+        composeRule.onNodeWithText("Calories is negative; enter a positive value.").assertExists()
+        saveButton().assertIsNotEnabled()
+
+        composeRule.onNodeWithTag(QuickPasteTestTags.KCAL).performTextReplacement("300")
+        composeRule.waitForIdle()
+        composeRule.onAllNodesWithText("Calories is negative; enter a positive value.")
+            .assertCountEquals(0)
+        saveButton().assertIsEnabled()
+    }
+
+    @Test
+    fun `bad unit line clears once the field is fixed`() {
+        render()
+        type("鸡胸肉 500g 热量 30蛋白 20碳水 10脂肪")
+        composeRule.onNodeWithText("Calories cannot be given in g.").assertExists()
+        saveButton().assertIsNotEnabled()
+
+        composeRule.onNodeWithTag(QuickPasteTestTags.KCAL).performTextReplacement("300")
+        composeRule.waitForIdle()
+        composeRule.onAllNodesWithText("Calories cannot be given in g.")
+            .assertCountEquals(0)
+        saveButton().assertIsEnabled()
+    }
+
+    @Test
+    fun `implausible value line clears once the field is fixed`() {
+        render()
+        type("pizza 99999999999999999999大卡 30蛋白 20碳水 10脂肪")
+        composeRule.onAllNodesWithText("is too large for one diary row", substring = true).assertCountEquals(1)
+        saveButton().assertIsNotEnabled()
+
+        composeRule.onNodeWithTag(QuickPasteTestTags.KCAL).performTextReplacement("300")
+        composeRule.waitForIdle()
+        composeRule.onAllNodesWithText("is too large for one diary row", substring = true)
+            .assertCountEquals(0)
+        saveButton().assertIsEnabled()
+    }
 
     @Test
     fun `multiple lines become one editable row per line and save in order`() {

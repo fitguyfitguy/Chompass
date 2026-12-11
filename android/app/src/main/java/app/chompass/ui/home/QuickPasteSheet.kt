@@ -50,8 +50,8 @@ import kotlin.math.roundToInt
  * One text box, a deterministic local parse (see
  * [app.chompass.services.quickpaste.NutritionTextParser]), and one editable
  * preview row per pasted line (issue #165 bulk paste). Save goes through the
- * same manual-entry path as the existing "Manual entry" dialog, once per
- * preview row, and only fires when every row is valid. Nothing is written to
+ * same manual-entry path as the existing "Manual entry" dialog, in one
+ * batched write for every preview row, and only fires when every row is valid. Nothing is written to
  * the diary until the user taps Save, and nothing here touches an AI provider.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -537,26 +537,31 @@ internal class QuickPasteRowState(
     fun onKcalChange(value: String) {
         kcalText = value
         clearConflict(NutrientField.CALORIES)
+        clearFieldIssues(NutrientField.CALORIES)
     }
 
     fun onProteinChange(value: String) {
         proteinText = value
         clearConflict(NutrientField.PROTEIN)
+        clearFieldIssues(NutrientField.PROTEIN)
     }
 
     fun onCarbsChange(value: String) {
         carbsText = value
         clearConflict(NutrientField.CARBS)
+        clearFieldIssues(NutrientField.CARBS)
     }
 
     fun onFatChange(value: String) {
         fatText = value
         clearConflict(NutrientField.FAT)
+        clearFieldIssues(NutrientField.FAT)
     }
 
     fun onFiberChange(value: String) {
         fiberText = value
         clearConflict(NutrientField.FIBER)
+        clearFieldIssues(NutrientField.FIBER)
     }
 
     internal fun restoreFields(
@@ -567,6 +572,29 @@ internal class QuickPasteRowState(
         fatText: String,
         fiberText: String,
     ) {
+        // The saver re-derives issues from a fresh parse, so a field the user
+        // had already fixed before the restore would look broken again. Any
+        // field whose restored text differs from the parsed text was edited.
+        if (kcalText != this.kcalText) {
+            clearConflict(NutrientField.CALORIES)
+            clearFieldIssues(NutrientField.CALORIES)
+        }
+        if (proteinText != this.proteinText) {
+            clearConflict(NutrientField.PROTEIN)
+            clearFieldIssues(NutrientField.PROTEIN)
+        }
+        if (carbsText != this.carbsText) {
+            clearConflict(NutrientField.CARBS)
+            clearFieldIssues(NutrientField.CARBS)
+        }
+        if (fatText != this.fatText) {
+            clearConflict(NutrientField.FAT)
+            clearFieldIssues(NutrientField.FAT)
+        }
+        if (fiberText != this.fiberText) {
+            clearConflict(NutrientField.FIBER)
+            clearFieldIssues(NutrientField.FIBER)
+        }
         this.name = name
         this.kcalText = kcalText
         this.proteinText = proteinText
@@ -659,6 +687,17 @@ internal class QuickPasteRowState(
     val draft: QuickPasteDraft?
         get() {
             if (name.isBlank()) return null
+            // A duplicate the user has not resolved blocks save on every field,
+            // fiber included: its field is blank, so nothing else would stop a
+            // save that silently drops the contested value.
+            if (conflictFields.isNotEmpty()) return null
+            // Bad-unit, negative and implausible parse issues block until the
+            // user edits that field, which clears them (see clearFieldIssues).
+            if (issues.any {
+                    it is QuickPasteIssue.UnsupportedUnit ||
+                        it is QuickPasteIssue.NegativeValue ||
+                        it is QuickPasteIssue.ImplausibleValue
+                }) return null
             if (invalidNumberFields.isNotEmpty()) return null
             if (missingRequiredFields.isNotEmpty()) return null
             if (outOfRangeFields.isNotEmpty()) return null
@@ -682,5 +721,19 @@ internal class QuickPasteRowState(
 
     private fun clearConflict(field: NutrientField) {
         if (field in conflictFields) conflictFields = conflictFields - field
+    }
+
+    /**
+     * Drop the parse-time unit, negative and implausible issues for one field.
+     * The field handlers call this on every edit, so fixing the field also
+     * clears its red line and unblocks save. Live re-derivation covers the
+     * rest: a still-bad typed value shows as invalid or out of range.
+     */
+    private fun clearFieldIssues(field: NutrientField) {
+        issues = issues.filterNot { issue ->
+            (issue is QuickPasteIssue.UnsupportedUnit && issue.field == field) ||
+                (issue is QuickPasteIssue.NegativeValue && issue.field == field) ||
+                (issue is QuickPasteIssue.ImplausibleValue && issue.field == field)
+        }
     }
 }
