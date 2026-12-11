@@ -23,25 +23,39 @@ class MealPlanningLogTimeTest {
 
     @Test
     fun plannedFor_modeOff_alwaysFalse() {
-        assertFalse(plannedFor(false, planAction = true, tomorrow(), today))
-        assertFalse(plannedFor(false, planAction = false, tomorrow(), today))
+        assertFalse(plannedFor(false, planAction = true, entryTimestamp = laterToday(), now = now))
+        assertFalse(plannedFor(false, planAction = false, entryTimestamp = tomorrowStamp(), now = now))
     }
 
     @Test
-    fun plannedFor_modeOn_planActionTrueEvenToday() {
-        assertTrue(plannedFor(true, planAction = true, today, today))
-        assertTrue(plannedFor(true, planAction = true, tomorrow(), today))
+    fun plannedFor_modeOn_planActionTrueEvenPast() {
+        assertTrue(plannedFor(true, planAction = true, entryTimestamp = now.minusSeconds(3600), now = now))
+        assertTrue(plannedFor(true, planAction = true, entryTimestamp = tomorrowStamp(), now = now))
     }
 
     @Test
-    fun plannedFor_modeOn_futureTargetTrue() {
-        assertTrue(plannedFor(true, planAction = false, tomorrow(), today))
+    fun plannedFor_modeOn_futureTimestampTrue() {
+        assertTrue(plannedFor(true, planAction = false, entryTimestamp = tomorrowStamp(), now = now))
+        assertTrue(plannedFor(true, planAction = false, entryTimestamp = laterToday(), now = now))
     }
 
     @Test
-    fun plannedFor_modeOn_todayWithoutPlanActionFalse() {
-        assertFalse(plannedFor(true, planAction = false, today, today))
-        assertFalse(plannedFor(true, planAction = false, today.minusDays(1), today))
+    fun plannedFor_modeOn_nowOrPastFalse() {
+        assertFalse(plannedFor(true, planAction = false, entryTimestamp = now, now = now))
+        assertFalse(
+            plannedFor(
+                true, planAction = false,
+                entryTimestamp = today.minusDays(1).atTime(19, 30).atZone(zone).toInstant(),
+                now = now,
+            ),
+        )
+        assertFalse(
+            plannedFor(
+                true, planAction = false,
+                entryTimestamp = today.atTime(12, 0).atZone(zone).toInstant(),
+                now = now,
+            ),
+        )
     }
 
     // confirmPlannedEntry
@@ -118,6 +132,10 @@ class MealPlanningLogTimeTest {
     }
 
     private fun tomorrow(): LocalDate = today.plusDays(1)
+
+    private fun tomorrowStamp(): Instant = tomorrow().atTime(12, 0).atZone(zone).toInstant()
+
+    private fun laterToday(): Instant = today.atTime(20, 0).atZone(zone).toInstant()
 
     private fun entry(name: String, timestamp: Instant, mealType: String) = FoodEntry(
         id = UUID.nameUUIDFromBytes(name.toByteArray()),

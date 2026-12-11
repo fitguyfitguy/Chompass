@@ -89,14 +89,13 @@ internal fun pasteMealType(
     PasteTime.Original -> sourceMealType
 }
 
-/** Planned iff mode is on and this is a plan action or the target day is in the future. */
+/** Planned iff mode is on and this is a plan action or the entry is stamped after now. */
 internal fun plannedFor(
     mode: Boolean,
     planAction: Boolean,
-    targetDate: LocalDate,
-    today: LocalDate,
-): Boolean = mode && (planAction || targetDate.isAfter(today))
-
+    entryTimestamp: Instant,
+    now: Instant,
+): Boolean = mode && (planAction || entryTimestamp.isAfter(now))
 /**
  * Log now (#199): every planned entry moves to now (slot per the #102 rule)
  * and clears the flag, whatever day it was planned for.

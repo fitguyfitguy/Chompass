@@ -2710,9 +2710,12 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
      * the queue retries on the next foreground sync either way.
      */
     private fun mirrorToHealthBackground(entries: List<FoodEntry>) {
-        if (entries.isEmpty()) return
+        // Planned rows carry a future stamp, which Health Connect rejects and the
+        // retry queue would report as a sync failure. They mirror when logged now.
+        val owed = entries.filterNot { it.planned }
+        if (owed.isEmpty()) return
         viewModelScope.launch {
-            if (entries.any { !container.foodRepository.mirrorEntryToHealth(it) }) {
+            if (owed.any { !container.foodRepository.mirrorEntryToHealth(it) }) {
                 markHealthSyncFailed()
             }
         }
@@ -2904,6 +2907,13 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
                         effectiveScale,
                     )
                 }
+                val stampNow = Instant.now()
+                val stamp = timestampForLogging(
+                    _selectedDate.value,
+                    stampNow,
+                    ZoneId.systemDefault(),
+                    logTime ?: _ui.value.logTimeOverride,
+                )
                 val entry = analysis.toMicronutrients().scaled(effectiveScale, round1 = false).applyTo(
                     FoodEntry(
                         id = id,
@@ -2912,12 +2922,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
                         protein = macro(analysis.protein),
                         carbs = macro(analysis.carbs),
                         fat = macro(analysis.fat),
-                        timestamp = timestampForLogging(
-                            _selectedDate.value,
-                            Instant.now(),
-                            ZoneId.systemDefault(),
-                            logTime ?: _ui.value.logTimeOverride,
-                        ),
+                        timestamp = stamp,
                         imageFilename = filename,
                         emoji = analysis.emoji,
                         source = entrySource,
@@ -2934,8 +2939,8 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
                         planned = plannedFor(
                             _ui.value.mealPlanningEnabled,
                             planAction = false,
-                            targetDate = _selectedDate.value,
-                            today = LocalDate.now(),
+                            entryTimestamp = stamp,
+                            now = stampNow,
                         ),
                     )
                 )
@@ -3325,9 +3330,10 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
             _ui.update { it.copy(saving = true) }
             try {
                 val recipeLogId = UUID.randomUUID()
+                val stampNow = Instant.now()
                 val timestamp = timestampForLogging(
                     _selectedDate.value,
-                    Instant.now(),
+                    stampNow,
                     ZoneId.systemDefault(),
                     draft.logTime ?: _ui.value.logTimeOverride,
                 )
@@ -3355,8 +3361,8 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
                         planned = plannedFor(
                             _ui.value.mealPlanningEnabled,
                             planAction = false,
-                            targetDate = _selectedDate.value,
-                            today = LocalDate.now(),
+                            entryTimestamp = timestamp,
+                            now = stampNow,
                         )
                     )
                 }
@@ -3973,13 +3979,14 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
         promoteSavedIndex(template)
         viewModelScope.launch {
             PerfLog.measure("relog", "addEntry", "name=${template.name}") {
-                val entry = template.duplicatedForLogging(timestampForFoodLog(), loggingMealId(template.mealType))
+                val entryTimestamp = timestampForFoodLog()
+                val entry = template.duplicatedForLogging(entryTimestamp, loggingMealId(template.mealType))
                     .copy(
                         planned = plannedFor(
                             _ui.value.mealPlanningEnabled,
                             planAction = false,
-                            targetDate = _selectedDate.value,
-                            today = LocalDate.now(),
+                            entryTimestamp = entryTimestamp,
+                            now = Instant.now(),
                         )
                     )
                 container.foodRepository.addEntry(entry, writeHealth = false)
@@ -3994,14 +4001,15 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
     /** Log a Recipe as one named diary row (constituents inside), timestamped to the selected day. */
     fun logRecipe(recipe: app.chompass.models.Recipe) {
         viewModelScope.launch {
+            val entryTimestamp = timestampForFoodLog()
             val entries = container.recipeRepository.logRecipe(
                 recipe,
-                timestampForFoodLog(),
+                entryTimestamp,
                 planned = plannedFor(
                     _ui.value.mealPlanningEnabled,
                     planAction = false,
-                    targetDate = _selectedDate.value,
-                    today = LocalDate.now(),
+                    entryTimestamp = entryTimestamp,
+                    now = Instant.now(),
                 ),
             )
             // Health Connect mirrors in the background so the log path dismisses
@@ -4063,8 +4071,8 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
                         planned = plannedFor(
                             _ui.value.mealPlanningEnabled,
                             planAction = false,
-                            targetDate = targetDate,
-                            today = LocalDate.now(),
+                            entryTimestamp = timestamp,
+                            now = now,
                         ),
                     )
                 }
@@ -4134,6 +4142,13 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
             if (_ui.value.saving) return@launch
             _ui.update { it.copy(saving = true) }
             try {
+                val stampNow = Instant.now()
+                val stamp = timestampForLogging(
+                    _selectedDate.value,
+                    stampNow,
+                    ZoneId.systemDefault(),
+                    logTime,
+                )
                 val entry = micronutrients.applyTo(
                     FoodEntry(
                         name = disambiguateFoodName(
@@ -4144,12 +4159,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
                         protein = protein,
                         carbs = carbs,
                         fat = fat,
-                        timestamp = timestampForLogging(
-                            _selectedDate.value,
-                            Instant.now(),
-                            ZoneId.systemDefault(),
-                            logTime,
-                        ),
+                        timestamp = stamp,
                         source = FoodSource.MANUAL,
                         mealType = mealType,
                         servingSizeGrams = servingSizeGrams,
@@ -4159,8 +4169,8 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
                         planned = plannedFor(
                             _ui.value.mealPlanningEnabled,
                             planAction = false,
-                            targetDate = _selectedDate.value,
-                            today = LocalDate.now(),
+                            entryTimestamp = stamp,
+                            now = stampNow,
                         ),
                     )
                 )
