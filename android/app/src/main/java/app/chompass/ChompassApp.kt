@@ -247,8 +247,11 @@ class AppContainer(app: ChompassApp) {
     val appContext = app.applicationContext
     val prefs = PreferencesStore(app)
     val keyStore: KeyStore by lazy {
-        // Deferred until first AI/sync/speech use: the four ctor consumers
-        // take keyStoreProvider instead of forcing this init at startup.
+        // KeyStore init still runs at every start: ensureAiProfilesMigrated
+        // in onCreate reads container.keyStore on the app scope, so the win
+        // is thread placement (overlapping the splash), not deferral to
+        // first use. The four ctor consumers take keyStoreProvider so
+        // nothing else forces it on the main thread during startup.
         PerfLog.measure("coldStart", "keyStoreInit") { KeyStore(app) }
     }
     val imageStore = FoodImageStore(app)
