@@ -35,11 +35,18 @@ def _load_existing_records(path: Path) -> dict[str, dict]:
     if not path.exists():
         return {}
     records: dict[str, dict] = {}
-    for line in path.read_text(encoding="utf-8").splitlines():
-        line = line.strip()
-        if not line:
-            continue
-        row = json.loads(line)
+    lines = [line.strip() for line in path.read_text(encoding="utf-8").splitlines()]
+    lines = [line for line in lines if line]
+    for idx, line in enumerate(lines):
+        try:
+            row = json.loads(line)
+        except json.JSONDecodeError:
+            # A crash mid-append truncates the last line. Skipping it makes
+            # per-sample appends crash-safe for --resume: that sample simply
+            # re-runs. A corrupt line anywhere else still raises.
+            if idx == len(lines) - 1:
+                break
+            raise
         records[str(row["id"])] = row
     return records
 
