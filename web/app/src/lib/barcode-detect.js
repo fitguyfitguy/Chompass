@@ -384,7 +384,6 @@ export async function detectBarcodesFromBlobs(blobs, maxImages = 10) {
   return ordered;
 }
 
-/** Lazy wasm reader shared by live + still paths. */
 /**
  * Download the zxing reader script and wasm without executing them, so the
  * service worker runtime cache stores both. app.js calls this on idle in
@@ -403,6 +402,7 @@ export async function precacheWasmReader() {
 }
 
 /** Lazy wasm reader shared by live + still paths. */
+/** @type {Promise<{ readBarcodes: Function, formats: string[] }> | null} */
 let wasmReaderPromise = null;
 
 async function ensureWasmReader() {
