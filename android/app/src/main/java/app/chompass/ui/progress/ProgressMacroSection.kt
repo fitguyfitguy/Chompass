@@ -150,11 +150,22 @@ internal fun MacroProgressRow(
     } else {
         macroGramsText(goal.toDouble())
     }
+    val description = if (statusLabel != null) {
+        stringResource(
+            R.string.progress_tolerance_description_format,
+            label,
+            currentLabel,
+            goalLabel,
+            statusLabel,
+        )
+    } else {
+        null
+    }
     Column(
         verticalArrangement = Arrangement.spacedBy(6.dp),
-        modifier = if (statusLabel != null) {
+        modifier = if (description != null) {
             Modifier.semantics(mergeDescendants = true) {
-                contentDescription = "$label, $currentLabel / $goalLabel, $statusLabel"
+                contentDescription = description
             }
         } else {
             Modifier
