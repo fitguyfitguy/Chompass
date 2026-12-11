@@ -15,8 +15,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavHostController
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import app.chompass.AppContainer
 import app.chompass.R
 import app.chompass.sync.LocalBackupFile
@@ -104,8 +106,9 @@ fun SyncSettingsScreen(
         if (uri == null) return@rememberLauncherForActivityResult
         scope.launch {
             runCatching {
-                val text = activityContext.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
-                    ?: ""
+                val text = withContext(Dispatchers.IO) {
+                    activityContext.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
+                } ?: ""
                 when (val result = container.syncRepository.importDocumentJson(text)) {
                     is SyncRepository.SyncResult.Success ->
                         syncMessage = activityContext.getString(R.string.import_sync_success)

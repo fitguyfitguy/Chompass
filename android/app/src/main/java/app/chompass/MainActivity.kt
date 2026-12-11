@@ -308,7 +308,7 @@ open class MainActivity : ComponentActivity() {
         if (foregroundSyncJob?.isActive == true) return
         if (now - lastForegroundSyncAtMs < FOREGROUND_SYNC_MIN_INTERVAL_MS) return
         lastForegroundSyncAtMs = now
-        foregroundSyncJob = lifecycleScope.launch {
+        foregroundSyncJob = lifecycleScope.launch(Dispatchers.IO) {
             // Adaptive Goals auto-runs the full goal calculation about once a week (Energy Burn,
             // when on, supplies the measured-burn anchor it consumes — separate toggle).
             val container = (application as ChompassApp).container

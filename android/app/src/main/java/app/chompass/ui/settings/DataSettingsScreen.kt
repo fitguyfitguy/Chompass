@@ -18,8 +18,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import app.chompass.AppContainer
 import app.chompass.R
 import app.chompass.export.BodyMetricsImportResult
@@ -67,24 +69,30 @@ fun DataSettingsScreen(
         if (uri == null) return@rememberLauncherForActivityResult
         scope.launch {
             runCatching {
-                val bytes = activityContext.contentResolver.openInputStream(uri)?.use { it.readBytes() }
-                if (bytes == null || bytes.isEmpty()) {
-                    importDiaryMessage = activityContext.getString(R.string.import_diary_empty)
-                    return@runCatching
-                }
-                // Photo ZIP exports (1.7) are sniffed by magic; everything else is plain JSON text.
-                val archive = if (bytes.size >= 4 && bytes.copyOfRange(0, 4)
-                        .contentEquals(byteArrayOf(0x50, 0x4B, 0x03, 0x04))
-                ) {
-                    DiaryArchiveReader.read(bytes)
-                        ?: throw IllegalStateException("Not a Chompass diary ZIP")
-                } else null
-                val text = archive?.first ?: bytes.toString(Charsets.UTF_8)
-                if (text.isBlank()) {
-                    importDiaryMessage = activityContext.getString(R.string.import_diary_empty)
-                    return@runCatching
-                }
-                when (val result = DiaryImporter.parse(text)) {
+                // File read, ZIP sniff, archive decode and parse are all IO; the
+                // message updates and repository writes below stay on the caller.
+                val loaded: Pair<Pair<String, Map<String, ByteArray>>?, DiaryImportResult?> =
+                    withContext(Dispatchers.IO) {
+                        val bytes = activityContext.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                        if (bytes == null || bytes.isEmpty()) {
+                            return@withContext null to null
+                        }
+                        // Photo ZIP exports (1.7) are sniffed by magic; everything else is plain JSON text.
+                        val archive = if (bytes.size >= 4 && bytes.copyOfRange(0, 4)
+                                .contentEquals(byteArrayOf(0x50, 0x4B, 0x03, 0x04))
+                        ) {
+                            DiaryArchiveReader.read(bytes)
+                                ?: throw IllegalStateException("Not a Chompass diary ZIP")
+                        } else null
+                        val text = archive?.first ?: bytes.toString(Charsets.UTF_8)
+                        if (text.isBlank()) {
+                            return@withContext null to null
+                        }
+                        archive to DiaryImporter.parse(text)
+                    }
+                val (archive, parseResult) = loaded
+                when (val result = parseResult) {
+                    null -> importDiaryMessage = activityContext.getString(R.string.import_diary_empty)
                     is DiaryImportResult.Success -> {
                         val currentCatalog = container.prefs.mealCatalog.first()
                         val merged = currentCatalog.unionImported(result.mealCatalog)
@@ -158,12 +166,13 @@ fun DataSettingsScreen(
         if (uri == null) return@rememberLauncherForActivityResult
         scope.launch {
             runCatching {
-                val text = activityContext.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
-                if (text.isNullOrBlank()) {
-                    importBodyMetricsMessage = activityContext.getString(R.string.import_body_metrics_empty)
-                    return@runCatching
+                val parseResult = withContext(Dispatchers.IO) {
+                    val text = activityContext.contentResolver.openInputStream(uri)
+                        ?.bufferedReader()?.use { it.readText() }
+                    if (text.isNullOrBlank()) null else BodyMetricsImporter.parse(text)
                 }
-                when (val result = BodyMetricsImporter.parse(text)) {
+                when (val result = parseResult) {
+                    null -> importBodyMetricsMessage = activityContext.getString(R.string.import_body_metrics_empty)
                     is BodyMetricsImportResult.Success -> {
                         val w = container.weightRepository.importFromFile(result.weights)
                         val f = container.bodyFatRepository.importFromFile(result.bodyFats)
