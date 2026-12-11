@@ -13,8 +13,17 @@ import kotlinx.serialization.builtins.serializer
 // Caches successful barcode -> FoodAnalysis lookups so repeat scans of the
 // same product are instant and work offline, without a full local food
 // database. Bounded LRU-by-timestamp so the single JSON blob stays small.
+// An entry past BARCODE_CACHE_MAX_AGE_MS refreshes on the next scan and is
+// still served when that refresh fails (OpenFoodFactsService.lookupByCode).
 
 internal const val BARCODE_CACHE_MAX_ENTRIES = 500
+
+/**
+ * A cached lookup older than this refreshes on the next scan; the cached
+ * result still answers when the refresh fails. Mirrors PRODUCT_TTL_MS in
+ * web/app/src/lib/off-client.js.
+ */
+internal const val BARCODE_CACHE_MAX_AGE_MS = 30L * 24 * 60 * 60 * 1000
 
 /**
  * Bump when the FoodAnalysis barcode mapping changes meaning: entries written

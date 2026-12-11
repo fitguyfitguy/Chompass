@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -20,8 +21,9 @@ import java.util.UUID
  * mutation re-arms the reminder chain via [WaterRepository.onEntriesChanged].
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [33], application = Application::class)
+@Config(sdk = [34], application = Application::class)
 class WaterRepositoryTest {
+    @get:Rule val freshDataStore = FreshDataStoreRule()
     private fun repo(
         prefs: PreferencesStore,
         changed: MutableList<Int> = mutableListOf(),

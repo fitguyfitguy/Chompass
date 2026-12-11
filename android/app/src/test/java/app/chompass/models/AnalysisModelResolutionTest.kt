@@ -48,8 +48,8 @@ class AnalysisModelResolutionTest {
     fun imageRequests_visionSlotBeatsAnalysisSlot() {
         val selected = analysisSelectedModel("gemini-3.5-flash-lite", "gemini-3.6-flash")
         assertEquals(
-            "gemini-3.5-flash",
-            resolveModelForRequest(AIProvider.GEMINI, selected, visionModel = "gemini-3.5-flash", hasImages = true),
+            "gemini-3.6-flash",
+            resolveModelForRequest(AIProvider.GEMINI, selected, visionModel = "gemini-3.6-flash", hasImages = true),
         )
         // No vision slot: the pinned analysis model serves photos too.
         assertEquals(

@@ -25,6 +25,7 @@ import androidx.compose.material.icons.outlined.LocalDining
 import androidx.compose.material.icons.outlined.LocalFireDepartment
 import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.MonitorWeight
+import androidx.compose.material.icons.outlined.Medication
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Notes
 import androidx.compose.material.icons.outlined.Palette
@@ -227,6 +228,8 @@ internal val SETTINGS_INDEX: List<SettingsIndexEntry> = listOf(
         R.array.settings_search_kw_customize_progress, ChompassRoutes.CUSTOMIZE_PROGRESS, Icons.AutoMirrored.Outlined.ShowChart),
     SettingsIndexEntry(R.string.settings_group_app_display, R.string.settings_progress_nutrient_averages,
         R.array.settings_search_kw_progress_nutrient_averages, ChompassRoutes.CUSTOMIZE_PROGRESS, Icons.AutoMirrored.Outlined.ShowChart),
+    SettingsIndexEntry(R.string.settings_group_app_display, R.string.settings_progress_show_goal_rule,
+        R.array.settings_search_kw_progress_show_goal_rule, ChompassRoutes.CUSTOMIZE_PROGRESS, Icons.AutoMirrored.Outlined.ShowChart),
 
     SettingsIndexEntry(R.string.settings_group_app_display, R.string.settings_week_starts,
         R.array.settings_search_kw_week_starts, ChompassRoutes.CUSTOMIZE_PROGRESS, Icons.Outlined.CalendarToday),
@@ -242,6 +245,8 @@ internal val SETTINGS_INDEX: List<SettingsIndexEntry> = listOf(
         R.array.settings_search_kw_notes, ChompassRoutes.notesRoute("search"), Icons.Outlined.Notes),
     SettingsIndexEntry(R.string.settings_group_trackers, R.string.settings_fasting_title,
         R.array.settings_search_kw_fasting, ChompassRoutes.fastingRoute("search"), Icons.Outlined.Schedule),
+    SettingsIndexEntry(R.string.settings_group_trackers, R.string.settings_supplements_title,
+        R.array.settings_search_kw_supplements, ChompassRoutes.supplementsRoute("search"), Icons.Outlined.Medication),
     SettingsIndexEntry(R.string.settings_group_trackers, R.string.settings_notifications,
         R.array.settings_search_kw_notifications, ChompassRoutes.notificationsRoute("search"), Icons.Outlined.Notifications),
 

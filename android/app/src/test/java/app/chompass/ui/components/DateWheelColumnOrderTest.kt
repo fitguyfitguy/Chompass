@@ -8,7 +8,7 @@ import org.robolectric.annotation.Config
 import java.util.Locale
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [33], application = android.app.Application::class)
+@Config(sdk = [34], application = android.app.Application::class)
 class DateWheelColumnOrderTest {
     @Test
     fun pattern_mapsFirstFieldLettersInOrder() {

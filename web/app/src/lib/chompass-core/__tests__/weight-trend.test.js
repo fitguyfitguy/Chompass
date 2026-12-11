@@ -1,5 +1,5 @@
 // @ts-check
-import { describe, it } from "node:test";
+import { describe, it, test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -54,4 +54,9 @@ describe("weight trend (parity fixture)", () => {
     assert.equal(segments[0].length, 2);
     assert.equal(segments[1].length, 2);
   });
+});
+
+test("empty input yields no trend and no segments", () => {
+  assert.deepEqual(computeWeightTrend([]), []);
+  assert.deepEqual(splitTrendSegments([], 7), []);
 });

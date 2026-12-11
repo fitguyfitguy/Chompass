@@ -66,6 +66,7 @@ internal data class SettingsPrefsHydration(
     val caffeineQuickKinds: List<String>,
     val caffeinePresets: HabitPresetCatalog,
     val fastingEnabled: Boolean,
+    val supplementReminders: List<app.chompass.models.SupplementReminder> = emptyList(),
     val fastingGoalHours: Int,
     val fastingEatHours: Int,
     val fastingGoalNotificationEnabled: Boolean,
@@ -115,6 +116,8 @@ internal data class SettingsPrefsHydration(
     val progressMeasurementSites: Set<String>,
     val progressNutrientAverages: Boolean,
     val progressNutrientAveragesSelection: Set<String>,
+    val progressShowGoalRule: Boolean,
+    val progressHiddenTrackedItems: Set<String> = emptySet(),
 
     val userContext: String,
     val aiReadTimeoutSeconds: Int,
@@ -206,6 +209,7 @@ internal fun Preferences.toSettingsHydration(json: Json): SettingsPrefsHydration
         caffeineQuickKinds = HabitPresetDomain.CAFFEINE.quickKindIdsFromStorage(this[Keys.CAFFEINE_QUICK_KINDS]),
         caffeinePresets = parseHabitPresetCatalog(this[Keys.CAFFEINE_PRESETS], HabitPresetDomain.CAFFEINE, json),
         fastingEnabled = this[Keys.FASTING_ENABLED] ?: false,
+        supplementReminders = app.chompass.models.parseSupplementReminders(this[Keys.SUPPLEMENT_REMINDERS], json),
         fastingGoalHours = (this[Keys.FASTING_GOAL_HOURS] ?: DEFAULT_FASTING_GOAL_HOURS).coerceIn(0, MAX_FASTING_GOAL_HOURS),
         fastingEatHours = (this[Keys.FASTING_EAT_HOURS] ?: DEFAULT_FASTING_EAT_HOURS).coerceIn(0, MAX_FASTING_EAT_HOURS),
         fastingGoalNotificationEnabled = this[Keys.FASTING_GOAL_NOTIFICATION_ENABLED] ?: true,
@@ -265,6 +269,8 @@ internal fun Preferences.toSettingsHydration(json: Json): SettingsPrefsHydration
             this[Keys.PROGRESS_NUTRIENT_AVERAGES_SELECTION]
                 ?.let(HomeTopNutrient::normalizeAveragesSelectionStorage)
                 ?: HomeTopNutrient.DefaultAveragesStorage,
+        progressShowGoalRule = this[Keys.PROGRESS_SHOW_GOAL_RULE] ?: true,
+        progressHiddenTrackedItems = this[Keys.PROGRESS_HIDDEN_TRACKED_ITEMS] ?: emptySet(),
 
         userContext = this[Keys.USER_CONTEXT].orEmpty(),
         aiReadTimeoutSeconds = clampAiReadTimeoutSeconds(

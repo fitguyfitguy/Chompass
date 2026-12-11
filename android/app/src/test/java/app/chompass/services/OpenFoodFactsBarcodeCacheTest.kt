@@ -1,7 +1,9 @@
 package app.chompass.services
 
 import androidx.datastore.preferences.core.edit
+import app.chompass.data.BARCODE_CACHE_MAX_AGE_MS
 import app.chompass.data.BARCODE_CACHE_SCHEMA
+import app.chompass.data.FreshDataStoreRule
 import app.chompass.data.Keys
 import app.chompass.data.PreferencesStore
 import app.chompass.data.setBarcodeCacheImpl
@@ -13,7 +15,9 @@ import okhttp3.mockwebserver.MockWebServer
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -27,8 +31,9 @@ import org.robolectric.annotation.Config
  * the current schema on the next successful lookup.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [33], application = android.app.Application::class)
+@Config(sdk = [34], application = android.app.Application::class)
 class OpenFoodFactsBarcodeCacheTest {
+    @get:Rule val freshDataStore = FreshDataStoreRule()
     private lateinit var server: MockWebServer
     private lateinit var client: OkHttpClient
     private lateinit var prefs: PreferencesStore
@@ -40,6 +45,13 @@ class OpenFoodFactsBarcodeCacheTest {
         """{"code":"$code","status":1,"product":{"product_name":"Nutella Stale","quantity":"400 g","nutriments":{"energy-kcal_100g":539,"proteins_100g":6.3,"carbohydrates_100g":57.5,"fat_100g":30.9}}}"""
     private val freshJson =
         """{"code":"$code","status":1,"product":{"product_name":"Nutella Fresh","quantity":"400 g e","nutriments":{"energy-kcal_100g":539,"proteins_100g":6.3,"carbohydrates_100g":57.5,"fat_100g":30.9}}}"""
+
+    // No serving and no package on OFF: the mapper's 100 g is a placeholder,
+    // and a completed record for the same code.
+    private val thinJson =
+        """{"code":"$code","status":1,"product":{"product_name":"Apple Sauce","nutriments":{"energy-kcal_100g":64,"carbohydrates_100g":15.7}}}"""
+    private val completedJson =
+        """{"code":"$code","status":1,"product":{"product_name":"Apple Sauce","quantity":"397 g","nutriments":{"energy-kcal_100g":64,"carbohydrates_100g":15.7}}}"""
 
     @Before
     fun setUp() = runBlocking {
@@ -69,12 +81,23 @@ class OpenFoodFactsBarcodeCacheTest {
         prefs.setBarcodeCacheImpl(downgraded)
     }
 
+    /** Caches a real analysis, then backdates it past the cache's age limit. */
+    private fun seedAged(json: String) = runBlocking {
+        val analysis = OpenFoodFactsService.analysis(JSONObject(json).getJSONObject("product"), code)
+        prefs.cacheBarcodeLookup(code, analysis)
+        val aged = prefs.barcodeCache.first().mapValues { entry ->
+            entry.value.copy(cachedAtEpochMs = entry.value.cachedAtEpochMs - BARCODE_CACHE_MAX_AGE_MS - 1_000L)
+        }
+        prefs.setBarcodeCacheImpl(aged)
+    }
+
     private fun lookupByCode() = runBlocking {
         OpenFoodFactsService.lookupByCode(
             code,
             prefs,
             client = client,
             baseUrl = server.url("/").toString(),
+            retryDelay = {},
         )
     }
 
@@ -115,6 +138,59 @@ class OpenFoodFactsBarcodeCacheTest {
         val served = lookupByCode()
 
         assertEquals("Nutella Fresh", served.name)
+        assertEquals(0, server.requestCount)
+    }
+
+    @Test
+    fun lookup_agedEntry_relookupsOnline_andServesTheFreshRecord() = runBlocking {
+        seedAged(staleJson)
+        server.enqueue(MockResponse().setResponseCode(200).setBody(freshJson))
+
+        val analysis = lookupByCode()
+
+        assertEquals("Nutella Fresh", analysis.name)
+        assertEquals(1, server.requestCount)
+        val stored = prefs.barcodeCache.first()[code]!!
+        assertEquals("Nutella Fresh", stored.analysis.name)
+        assertTrue(System.currentTimeMillis() - stored.cachedAtEpochMs < BARCODE_CACHE_MAX_AGE_MS)
+    }
+
+    @Test
+    fun lookup_agedEntry_servesTheCache_whenTheRefreshFails() = runBlocking {
+        seedAged(freshJson)
+        repeat(3) { server.enqueue(MockResponse().setResponseCode(503)) }
+
+        val analysis = lookupByCode()
+
+        // One attempt only: a scan that already holds a result must not sit
+        // out the retry ladder.
+        assertEquals("Nutella Fresh", analysis.name)
+        assertEquals(1, server.requestCount)
+    }
+
+    @Test
+    fun lookup_thinEntry_relookupsWhileFresh_untilTheRecordHasAWeight() = runBlocking {
+        OpenFoodFactsService.analysis(JSONObject(thinJson).getJSONObject("product"), code)
+            .let { prefs.cacheBarcodeLookup(code, it) }
+        server.enqueue(MockResponse().setResponseCode(200).setBody(completedJson))
+
+        val analysis = lookupByCode()
+
+        assertEquals(listOf("package"), analysis.servingUnitOptions.map { it.unit })
+        assertEquals(1, server.requestCount)
+        // Complete now: the next scan is instant again.
+        assertEquals(listOf("package"), lookupByCode().servingUnitOptions.map { it.unit })
+        assertEquals(1, server.requestCount)
+    }
+
+    @Test
+    fun lookup_packEntry_staysInstantUntilTheAgeLimit() = runBlocking {
+        val pack = OpenFoodFactsService.analysis(JSONObject(thinJson).getJSONObject("product"), code)
+            .let { it.copy(grounding = it.grounding!!.copy(datasetVersion = "off-de:2026.11")) }
+        prefs.cacheBarcodeLookup(code, pack)
+        server.enqueue(MockResponse().setResponseCode(200).setBody(completedJson))
+
+        assertEquals("Apple Sauce", lookupByCode().name)
         assertEquals(0, server.requestCount)
     }
 }

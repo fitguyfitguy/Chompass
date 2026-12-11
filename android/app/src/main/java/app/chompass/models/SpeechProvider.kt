@@ -37,10 +37,10 @@ enum class SpeechProvider {
     val defaultModel: String get() = when (this) {
         NATIVE -> ""
         GEMINI -> "gemini-3.8-flash"           // matches AI food-analysis default
-        OPENAI -> "gpt-4o-mini-transcribe"     // same $/min as whisper-1, better accuracy
+        OPENAI -> "gpt-transcribe"             // gpt-4o-mini-transcribe shuts down 2027-02-26
         GROQ -> "whisper-large-v3"
         DEEPGRAM -> "nova-3"
-        ASSEMBLY_AI -> "universal"
+        ASSEMBLY_AI -> "universal-3-6-pro"     // "universal" is not in current docs
     }
 
     @get:StringRes

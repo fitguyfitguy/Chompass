@@ -339,7 +339,7 @@ export function assertCleartextAllowed(url, allowInsecureHttp) {
 /**
  * Chat Completions accepts `function` tools on the GPT-5.4+ and GPT-6 ids only
  * with reasoning off; the GPT-4.x ids are non-reasoning. Runtime-only lineup
- * ids (e.g. gpt-6-astra, Codeberg #107) reject `none` with HTTP 400, so
+ * ids (e.g. gpt-6-nebula, Codeberg #107) reject `none` with HTTP 400, so
  * curated-list membership is the gate. Mirrors Android
  * OpenAICompatibleClient.openAiToolReasoningEffort.
  * @param {string} model
@@ -531,12 +531,14 @@ export const PROVIDERS = {
     models: [
       "claude-haiku-5-5",
       "claude-sonnet-5-5",
+      "claude-fable-5-2",
+      "claude-opus-5-5",
+      "claude-opus-5",
       "claude-haiku-4-5",
       "claude-sonnet-5",
       "claude-opus-4-8",
       "claude-sonnet-4-6",
       "claude-opus-4-7",
-      "claude-opus-5-5",
     ],
   },
   gemini: {
@@ -546,16 +548,20 @@ export const PROVIDERS = {
     defaultFallbackModel: "gemini-3.5-flash-lite",
     models: [
       "gemini-3.8-flash",
-      "gemini-3.7-flash",
+      "gemini-4-hydrogen",
+      "gemini-4-neon",
+      "gemini-4-carbon",
+      "gemini-4-argon",
       "gemini-3.6-flash",
       "gemini-3.5-flash-lite",
-      "gemini-3.5-flash",
       "gemini-3.1-flash-lite",
       "gemini-3.1-pro-preview",
     ],
     modelTiers: {
       "gemini-3.8-flash": "varies",
-      "gemini-3.7-flash": "varies",
+      "gemini-4-neon": "paid",
+      "gemini-4-carbon": "paid",
+      "gemini-4-argon": "paid",
       "gemini-3.1-pro-preview": "paid",
     },
   },
@@ -563,9 +569,9 @@ export const PROVIDERS = {
     label: "OpenAI-compatible",
     send: openAiCompatibleSend,
     defaultModel: "gpt-5.4-mini",
-    defaultFallbackModel: "gpt-5.4-nano",
+    defaultFallbackModel: "gpt-6-luna",
     supportsCustomModel: true,
-    models: ["gpt-5.4-mini", "gpt-5.4-nano", "gpt-5.5", "gpt-5.6-sol", "gpt-5.6-terra", "gpt-5.6-luna", "gpt-6-sol", "gpt-6-luna", "gpt-4.1", "gpt-4.1-mini", "gpt-4o-mini"],
+    models: ["gpt-5.4-mini", "gpt-6-luna", "gpt-6.2-sol", "gpt-6.2-astra", "gpt-6.1-sol", "gpt-6.1-terra", "gpt-6-astra", "gpt-5.5", "gpt-5.6-sol", "gpt-5.6-terra", "gpt-5.6-luna", "gpt-6-sol"],
   },
 };
 

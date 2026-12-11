@@ -28,7 +28,7 @@ describe("theilSenSlopePerDay", () => {
       { date: "2024-01-08T00:00:00.000Z", weightKg: 79.3 },
       { date: "2024-01-15T00:00:00.000Z", weightKg: 78.6 },
     ]);
-    assert.ok(slope != null && slope < 0);
+    assert.ok(slope != null && Math.abs(slope + 0.1) < 1e-9, `slope ${slope}`);
   });
 });
 
@@ -65,8 +65,8 @@ describe("computeWeightForecast / suggestAdaptiveCalories", () => {
       { id: "2", date: new Date().toISOString(), weightKg: 80 },
     ];
     const f = computeWeightForecast({ weights, foods, profile });
-    assert.equal(typeof f.predictedWeeklyChangeKg, "number");
-    assert.equal(typeof f.avgDailyCalories, "number");
+    assert.equal(f.avgDailyCalories, 1800);
+    assert.equal(f.predictedWeeklyChangeKg.toFixed(4), "-0.7336");
   });
 
   it("adaptive needs enough data", () => {

@@ -1,3 +1,4 @@
+import java.time.Duration
 import java.util.Properties
 
 plugins {
@@ -70,10 +71,9 @@ android {
         applicationId = "app.chompass"
         minSdk = 26
         targetSdk = 36
-        versionCode = 122
-        versionName = "6.3.0-beta.5"
+        versionCode = 125
+        versionName = "6.4.0"
 
-        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         if (releaseAbi != null) {
             ndk {
                 abiFilters += releaseAbi
@@ -212,6 +212,11 @@ android {
 tasks.withType<Test>().configureEach {
     val parityDir = rootProject.projectDir.resolve("../testdata/parity").normalize()
     systemProperty("chompass.parity.dir", parityDir.absolutePath)
+    // One zone for every machine and runner; the PWA gate pins TZ=UTC as well.
+    jvmArgs("-Duser.timezone=UTC")
+    // A hung test fails the build instead of blocking it.
+    timeout.set(Duration.ofMinutes(20))
+    maxHeapSize = "2g"
 }
 
 dependencies {
@@ -262,10 +267,6 @@ dependencies {
     testImplementation(platform(libs.androidx.compose.bom))
     testImplementation(libs.androidx.compose.ui.test.junit4)
     testImplementation(libs.androidx.compose.ui.test.manifest)
-    androidTestImplementation(platform(libs.androidx.compose.bom))
-    androidTestImplementation(libs.androidx.compose.ui.test.junit4)
-    androidTestImplementation(libs.androidx.espresso.core)
-    androidTestImplementation(libs.androidx.junit)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
     debugImplementation(libs.androidx.compose.ui.tooling)
     // On-device LLM (LiteRT-LM) — see docs/ON_DEVICE_LLM.md. Kept as a normal

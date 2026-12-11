@@ -7,6 +7,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -21,8 +22,9 @@ import java.time.LocalDate
  * writes stay month-scoped.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [33], application = Application::class)
+@Config(sdk = [34], application = Application::class)
 class NotesRepositoryTest {
+    @get:Rule val freshDataStore = FreshDataStoreRule()
     private fun repo(prefs: PreferencesStore) = NotesRepository(prefs)
 
     @Test

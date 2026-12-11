@@ -115,6 +115,8 @@ internal fun CalorieSection(
     calorieAverage: Int? = null,
     dailyCalorieGoals: Map<LocalDate, Int> = emptyMap(),
     chartsImmediate: Boolean = false,
+    /** False while the first repository emission is still outstanding. */
+    dataLoaded: Boolean = true,
     /** Metric overlay: "off" | "weight" | "bodyfat". */
     overlayKey: String = "off",
     onOverlayKeyChange: (String) -> Unit = {},
@@ -175,12 +177,14 @@ internal fun CalorieSection(
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (calorieSlots.none { it.kcal != null }) {
-                    Box(Modifier.fillMaxWidth().padding(vertical = 24.dp), contentAlignment = Alignment.Center) {
-                        Text(
-                            stringResource(R.string.progress_no_food),
-                            fontSize = 14.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                    if (dataLoaded) {
+                        Box(Modifier.fillMaxWidth().padding(vertical = 24.dp), contentAlignment = Alignment.Center) {
+                            Text(
+                                stringResource(R.string.progress_no_food),
+                                fontSize = 14.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                     }
                 } else {
                     // Metric combo chips: single-select; a metric chip appears
@@ -229,16 +233,24 @@ internal fun CalorieSection(
                         untrackedDays = untrackedDays,
                         typeColorOf = typeColorOf,
                     )
-                    if (untrackedCount > 0) {
+                    if (untrackedCount > 0 || calorieGoal > 0) {
                         Row(
                             horizontalArrangement = Arrangement.spacedBy(16.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            LegendSwatch(
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                label = stringResource(R.string.progress_untracked_legend),
-                                dashed = true,
-                            )
+                            if (calorieGoal > 0) {
+                                LegendSwatch(
+                                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.35f),
+                                    label = stringResource(R.string.progress_calorie_tolerance_legend),
+                                )
+                            }
+                            if (untrackedCount > 0) {
+                                LegendSwatch(
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    label = stringResource(R.string.progress_untracked_legend),
+                                    dashed = true,
+                                )
+                            }
                         }
                     }
                 }

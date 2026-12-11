@@ -51,7 +51,7 @@ class QueueRunWithOverrideTest {
 
     @Test
     fun attemptRecordUsesPrimaryModelForTextOnlyRuns() {
-        val p = profile(model = "gemini-3.8-flash", visionModel = "gemini-3.5-flash")
+        val p = profile(model = "gemini-3.8-flash", visionModel = "gemini-3.6-flash")
         val recorded = queuedEntryWithAttemptRecord(item(hasImages = false), p, hasImages = false)
         assertEquals("LM Studio", recorded.lastAttemptProfile)
         assertEquals("gemini-3.8-flash", recorded.lastAttemptModel)
@@ -59,9 +59,9 @@ class QueueRunWithOverrideTest {
 
     @Test
     fun attemptRecordUsesVisionModelForImageRuns() {
-        val p = profile(model = "gemini-3.8-flash", visionModel = "gemini-3.5-flash")
+        val p = profile(model = "gemini-3.8-flash", visionModel = "gemini-3.6-flash")
         val recorded = queuedEntryWithAttemptRecord(item(hasImages = true), p, hasImages = true)
-        assertEquals("gemini-3.5-flash", recorded.lastAttemptModel)
+        assertEquals("gemini-3.6-flash", recorded.lastAttemptModel)
     }
 
     @Test

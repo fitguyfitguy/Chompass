@@ -2,45 +2,40 @@ package app.chompass.ui.home
 
 import app.chompass.services.ai.FoodAnalysis
 import app.chompass.services.ai.PartialFoodAnalysis
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
  * Ready-gate rules for the progressive Log sheet (no Android instrumentation).
- * Mirrors [HomeUiState.analysisReadyForEdit] / [HomeUiState.showFoodResultSheet].
+ * Asserts [HomeUiState.showFoodResultSheet] / [HomeUiState.analysisReadyForEdit]
+ * directly.
  */
 class FoodResultReadyGateTest {
     @Test
     fun showSheet_whileBusyEvenWithoutAnalysis() {
-        assertTrue(showFoodResultSheet(pending = null, busy = true))
-        assertFalse(showFoodResultSheet(pending = null, busy = false))
-        assertTrue(showFoodResultSheet(pending = sampleAnalysis(), busy = false))
+        assertTrue(HomeUiState(analyzing = true).showFoodResultSheet)
+        assertFalse(HomeUiState().showFoodResultSheet)
+        assertTrue(HomeUiState(pendingAnalysis = sampleAnalysis()).showFoodResultSheet)
     }
 
     @Test
     fun analysisReady_requiresPendingAndNotBusy() {
-        assertFalse(analysisReadyForEdit(pending = null, busy = true))
-        assertFalse(analysisReadyForEdit(pending = sampleAnalysis(), busy = true))
-        assertFalse(analysisReadyForEdit(pending = null, busy = false))
-        assertTrue(analysisReadyForEdit(pending = sampleAnalysis(), busy = false))
+        assertFalse(HomeUiState(analyzing = true).analysisReadyForEdit)
+        assertFalse(HomeUiState(pendingAnalysis = sampleAnalysis(), analyzing = true).analysisReadyForEdit)
+        assertFalse(HomeUiState().analysisReadyForEdit)
+        assertTrue(HomeUiState(pendingAnalysis = sampleAnalysis()).analysisReadyForEdit)
     }
 
     @Test
     fun partialPreview_requiresName() {
-        assertTrue(
-            PartialFoodAnalysis(name = "Oatmeal", calories = 200).toPreviewAnalysis() != null,
-        )
-        assertTrue(
-            PartialFoodAnalysis(calories = 200).toPreviewAnalysis() == null,
-        )
+        val preview = PartialFoodAnalysis(name = "Oatmeal", calories = 200).toPreviewAnalysis()
+        assertEquals("Oatmeal", preview?.name)
+        assertEquals(200, preview?.calories)
+        assertNull(PartialFoodAnalysis(calories = 200).toPreviewAnalysis())
     }
-
-    private fun showFoodResultSheet(pending: FoodAnalysis?, busy: Boolean): Boolean =
-        pending != null || busy
-
-    private fun analysisReadyForEdit(pending: FoodAnalysis?, busy: Boolean): Boolean =
-        pending != null && !busy
 
     private fun sampleAnalysis() = FoodAnalysis(
         name = "Test meal",

@@ -61,6 +61,8 @@ class SyncDocumentTest {
         // Sync 1.4 (#122): refs parse into the model; ref-less rows stay empty.
         assertEquals(listOf("photos/0123456789abcdef.jpg"), salad.photoFilenames)
         assertTrue(coffee.photoFilenames.isEmpty())
+        // #122: the additive UTC instant is authoritative for entry time.
+        assertEquals(Instant.parse("2026-07-24T12:30:00Z"), salad.timestamp)
     }
 
     @Test
@@ -864,5 +866,22 @@ class SyncDocumentTest {
         val live = parsed.compositions.firstNotNullOf { row -> row.entry?.takeIf { it.leanMassKg != null } }
         assertEquals(64.9, live.leanMassKg!!, 0.0001)
         assertTrue(parsed.compositions.any { it.deletedAt != null })
+    }
+
+    @Test
+    fun `malformed json is Malformed`() {
+        assertTrue(SyncDocument.parse("{not json", ZoneOffset.UTC) is SyncDocument.ParseResult.Malformed)
+    }
+
+    @Test
+    fun `unknown version or kind is UnsupportedFormat`() {
+        assertEquals(
+            SyncDocument.ParseResult.UnsupportedFormat,
+            SyncDocument.parse("""{"export":{"app":"Chompass","kind":"sync","format_version":"2.0"}}""", ZoneOffset.UTC),
+        )
+        assertEquals(
+            SyncDocument.ParseResult.UnsupportedFormat,
+            SyncDocument.parse("""{"export":{"app":"Chompass","kind":"diary","format_version":"1.5"}}""", ZoneOffset.UTC),
+        )
     }
 }

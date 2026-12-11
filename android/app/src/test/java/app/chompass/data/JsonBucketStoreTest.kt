@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
@@ -172,16 +173,15 @@ class JsonBucketStoreTest {
 
         s.applyChanges(upsertsByMonth = mapOf(august to listOf(a)))
         val emissions = mutableListOf<List<WaterEntry>>()
+        suspend fun awaitEmissions(n: Int) = withTimeout(5_000) { while (emissions.size < n) delay(5) }
         val job = launch {
             s.monthFlow(august).collect { emissions.add(it) }
         }
-        // Let the collector start and see the initial value.
-        delay(50)
+        awaitEmissions(1)
         s.applyChanges(upsertsByMonth = mapOf(july to listOf(entry("j", "2026-07-05T10:00:00Z"))))
-        delay(50)
         val b = entry("b", "2026-08-02T10:00:00Z")
         s.applyChanges(upsertsByMonth = mapOf(august to listOf(b)))
-        delay(50)
+        awaitEmissions(2)
         job.cancel()
 
         assertEquals(2, emissions.size)

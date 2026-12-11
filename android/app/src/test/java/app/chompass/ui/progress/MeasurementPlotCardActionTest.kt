@@ -10,6 +10,7 @@ import app.chompass.models.BodyMeasurement
 import app.chompass.ui.theme.AppThemeColor
 import app.chompass.ui.theme.ChompassTheme
 import java.time.Instant
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -51,6 +52,6 @@ class MeasurementPlotCardActionTest {
             .assertIsDisplayed()
             .performClick()
 
-        assert(clicked) { "measurement card + did not invoke onLog" }
+        assertTrue("measurement card + did not invoke onLog", clicked)
     }
 }

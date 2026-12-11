@@ -12,6 +12,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.chompass.models.FoodConstituent
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -49,35 +50,31 @@ class ConstituentCardDensityTest {
         }
 
         val detailed = composeRule.onAllNodesWithText("Detailed Nutrition")
-        assert(detailed.fetchSemanticsNodes().size == 4) {
-            "expected 4 Detailed Nutrition nodes, found ${detailed.fetchSemanticsNodes().size}"
-        }
+        assertTrue("expected 4 Detailed Nutrition nodes, found ${detailed.fetchSemanticsNodes().size}", detailed.fetchSemanticsNodes().size == 4)
         val spanPx = detailed[2].fetchSemanticsNode().boundsInRoot.bottom -
             composeRule.onNodeWithText("Chicken thigh").fetchSemanticsNode().boundsInRoot.top
         val limitPx = with(composeRule.density) { 540.dp.toPx() }
-        assert(spanPx <= limitPx) {
-            val spanDp = with(composeRule.density) { spanPx.toDp().value }
-            "third Detailed Nutrition bottom is ${spanDp}dp from Chicken thigh top; limit 540dp"
-        }
+        val spanDp = with(composeRule.density) { spanPx.toDp().value }
+        assertTrue(
+            "third Detailed Nutrition bottom is ${spanDp}dp from Chicken thigh top; limit 540dp",
+            spanPx <= limitPx,
+        )
 
         val nameNodes = composeRule.onAllNodesWithText("Name").fetchSemanticsNodes()
-        assert(nameNodes.size == 1) {
-            "filled rows must not show a Name label; found ${nameNodes.size}"
-        }
+        assertTrue("filled rows must not show a Name label; found ${nameNodes.size}", nameNodes.size == 1)
 
         val removeNodes = composeRule.onAllNodesWithContentDescription("Remove ingredient")
         val removeHeight = removeNodes[0].fetchSemanticsNode().boundsInRoot.height
         val minTargetPx = with(composeRule.density) { 48.dp.toPx() }
-        assert(removeHeight >= minTargetPx) {
-            val heightDp = with(composeRule.density) { removeHeight.toDp().value }
-            "remove target is ${heightDp}dp; minimum 48dp"
-        }
+        val heightDp = with(composeRule.density) { removeHeight.toDp().value }
+        assertTrue(
+            "remove target is ${heightDp}dp; minimum 48dp",
+            removeHeight >= minTargetPx,
+        )
 
         composeRule.onNodeWithText("Add ingredient").assertIsDisplayed()
         val quantityNodes = composeRule.onAllNodesWithText("Quantity").fetchSemanticsNodes()
-        assert(quantityNodes.size == 4) {
-            "expected 4 Quantity cards, found ${quantityNodes.size}"
-        }
+        assertTrue("expected 4 Quantity cards, found ${quantityNodes.size}", quantityNodes.size == 4)
     }
 
     private fun row(name: String, grams: Double, emoji: String?) = FoodConstituent(

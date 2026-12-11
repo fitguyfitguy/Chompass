@@ -15,6 +15,7 @@ name: Fill missing gaps sheet round trip
       seed_gap_fixture: true
       seed_full: true
       reset_fill_missing_banner: true
+      debug_snackbar_persistent: true
 # First launch after install seeds a year of fixture data; wait it out.
 - extendedWaitUntil:
     visible: "Heute"
@@ -31,7 +32,7 @@ name: Fill missing gaps sheet round trip
     visible: "Fehlende Daten füllen"
     timeout: 15000
 - assertVisible: ".*Lückentest Gericht.*"
-- assertVisible: ".*Fehlt: kcal.*"       # missing-fields caption (edit_ai_missing_line)
+- assertVisible: ".*Fehlt:.*kcal.*"       # missing-fields caption (edit_ai_missing_line)
 # Fill all → confirm (UX-7: the only place the request count appears). The
 # dialog is a separate Compose window Maestro's indexer cannot see, so the
 # flow taps through it; the dialog copy is verified by hand (uiautomator dump).
@@ -79,7 +80,7 @@ name: Fill missing gaps sheet round trip
 - tapOn: ".*Lückentest Gericht.*"
 - scrollUntilVisible:
     element:
-      text: ".*Fehlt: kcal.*"
+      text: ".*Werte fehlen.*"          # edit sheet's missing-fields line
     direction: down
     timeout: 20000
     speed: 40

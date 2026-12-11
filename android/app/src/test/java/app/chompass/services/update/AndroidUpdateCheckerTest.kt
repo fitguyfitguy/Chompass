@@ -1,21 +1,15 @@
 package app.chompass.services.update
 
-import android.app.Application
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * Update-check comparison contract: Forgejo tag_name parsing (v-prefix, junk
  * tags) and the segment-wise semantic compare that decides the badge.
  */
-@RunWith(RobolectricTestRunner::class)
-@Config(sdk = [33], application = Application::class)
 class AndroidUpdateCheckerTest {
     private fun releaseJson(tag: String): String =
         """{"id":1,"tag_name":"$tag","name":"Chompass $tag","draft":false,"prerelease":false}"""

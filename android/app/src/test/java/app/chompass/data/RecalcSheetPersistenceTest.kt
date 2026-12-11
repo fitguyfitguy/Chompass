@@ -12,6 +12,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -20,8 +21,9 @@ import org.robolectric.annotation.Config
 
 /** DataStore JSON round-trip for the on-demand goal-change transparency sheet. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [33], application = Application::class)
+@Config(sdk = [34], application = Application::class)
 class RecalcSheetPersistenceTest {
+    @get:Rule val freshDataStore = FreshDataStoreRule()
     private fun prefs() = PreferencesStore(RuntimeEnvironment.getApplication())
 
     @Before

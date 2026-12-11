@@ -32,6 +32,7 @@ import app.chompass.services.BarcodePhotoStore
 import app.chompass.services.FastingAutoPlanner
 import app.chompass.services.FastingGoalPlanner
 import app.chompass.services.FastingReminderPlanner
+import app.chompass.services.SupplementReminderPlanner
 import app.chompass.services.FillGapsEngine
 import app.chompass.services.FoodImageStore
 import app.chompass.services.FoodPhotoSession
@@ -118,7 +119,7 @@ class ChompassApp : Application() {
         }
         seedDebugGeminiKeyIfNeeded()
         container.notifications.createChannels()
-        LauncherShortcuts.publish(this)
+        appScope.launch { LauncherShortcuts.publish(this@ChompassApp) }
         appScope.launch { container.prefs.migrateHomeDisplayLayoutIfNeeded() }
         appScope.launch { container.prefs.migrateCaffeineDailyLimitIfNeeded() }
         appScope.launch { container.prefs.ensureAiProfilesMigrated(container.keyStore, this@ChompassApp) }
@@ -216,6 +217,7 @@ class ChompassApp : Application() {
             // Catch up any auto transition whose boundary passed while the app
             // was closed (missed alarm) so the cycle stays on schedule.
             FastingAutoPlanner.heal(container)
+            SupplementReminderPlanner.rearm(container)
             // Re-publish launcher shortcuts with the real fasting pref (the
             // onCreate publish ran before DataStore was readable).
             LauncherShortcuts.publish(this@ChompassApp, container.prefs.fastingEnabled.first())
@@ -246,11 +248,12 @@ class ChompassApp : Application() {
 class AppContainer(app: ChompassApp) {
     val appContext = app.applicationContext
     val prefs = PreferencesStore(app)
-    val keyStore: KeyStore by lazy(LazyThreadSafetyMode.NONE) {
-        // Measure-only this pass: eager init is forced by the four keyStore
-        // ctor consumers below (the lazy never wins). If the cold-start ×5
-        // capture shows ≥50 ms, provider-threading through those ctors is a
-        // separate follow-up.
+    val keyStore: KeyStore by lazy {
+        // KeyStore init still runs at every start: ensureAiProfilesMigrated
+        // in onCreate reads container.keyStore on the app scope, so the win
+        // is thread placement (overlapping the splash), not deferral to
+        // first use. The four ctor consumers take keyStoreProvider so
+        // nothing else forces it on the main thread during startup.
         PerfLog.measure("coldStart", "keyStoreInit") { KeyStore(app) }
     }
     val imageStore = FoodImageStore(app)
@@ -260,7 +263,7 @@ class AppContainer(app: ChompassApp) {
     val health = HealthConnectManager(app)
     val homeActivityReader = HomeActivityReader(health, prefs)
 
-    val syncRepository = SyncRepository(prefs, keyStore, appContext = appContext, imageStore = imageStore)
+    val syncRepository = SyncRepository(prefs, appContext = appContext, imageStore = imageStore, scope = app.applicationScope, keyStoreProvider = { keyStore })
     val profileRepository = ProfileRepository(prefs)
     val goalJournalService = GoalJournalService(prefs, profileRepository)
     val foodRepository = FoodRepository(prefs, health, imageStore, syncRepository)
@@ -322,7 +325,7 @@ class AppContainer(app: ChompassApp) {
     val onDeviceModelDownloadManager = ModelDownloadManager(appContext)
     val foodAnalysis = FoodAnalysisService(
         prefs,
-        keyStore,
+        keyStoreProvider = { keyStore },
         onDeviceGateway = onDeviceLlmGateway,
         onDeviceModelDownloaded = { modelId ->
             onDeviceModelDownloadManager.isDownloaded(ModelCatalog.forModelId(modelId))
@@ -365,12 +368,12 @@ class AppContainer(app: ChompassApp) {
     }
     val chatService = ChatService(
         prefs,
-        keyStore,
-        foodAnalysis,
+        keyStoreProvider = { keyStore },
+        foodAnalysisService = foodAnalysis,
         fastingRepository = fastingRepository,
         providerDirectory = { providerDirectory },
     )
-    val speechService = SpeechService(prefs, keyStore)
+    val speechService = SpeechService(prefs, keyStoreProvider = { keyStore })
 
     /**
      * Bundled OpenAI-compatible endpoint directory (Codeberg #143); null when

@@ -330,6 +330,8 @@ private data class EmpiricalSignals(
 class FoodAnalysisService(
     private val prefs: PreferencesStore? = null,
     private val keyStore: KeyStore? = null,
+    /** Deferred KeyStore (cold-start: AppContainer passes { keyStore } so init waits for first AI call). */
+    private val keyStoreProvider: (() -> KeyStore?)? = null,
     private val okHttp: OkHttpClient = defaultClient,
     private val onDeviceGateway: OnDeviceLlmGateway? = null,
     /** Test/DI seam: reports whether an on-device model id is downloaded. */
@@ -342,10 +344,12 @@ class FoodAnalysisService(
     private val providerDirectory: () -> ProviderDirectory? = { null },
 ) {
     init {
-        require((prefs != null && (keyStore != null || keyLookup != null)) || callAiDelegate != null) {
+        require((prefs != null && (keyStore != null || keyStoreProvider != null || keyLookup != null)) || callAiDelegate != null) {
             "FoodAnalysisService requires prefs and keyStore unless callAiDelegate is provided"
         }
     }
+
+    private val resolvedKeyStore: KeyStore? get() = keyStoreProvider?.invoke() ?: keyStore
 
     /**
      * Debug/test-only: force the goal-recalculation tier for the next
@@ -1812,7 +1816,7 @@ class FoodAnalysisService(
         )
         val primaryBaseUrl = ap.baseUrl?.takeIf { it.isNotEmpty() }?.let(AiHttp::normalizeCustomBaseUrl) ?: primary.baseUrl
         val primaryKey = keyLookup?.invoke(ap)
-            ?: AiHttp.sanitizeApiKey(keyStore!!.profileApiKey(ap.id))
+            ?: AiHttp.sanitizeApiKey(resolvedKeyStore!!.profileApiKey(ap.id))
         if (primary.requiresApiKey && primaryKey.isNullOrEmpty()) throw AiError.NoApiKey
         val maxTokens = responseCapFor(
             primary,
@@ -2064,7 +2068,7 @@ class FoodAnalysisService(
 
         val primaryBaseUrl = cfg.customBaseUrl?.takeIf { it.isNotEmpty() }?.let(AiHttp::normalizeCustomBaseUrl) ?: primary.baseUrl
         val primaryKey = keyLookup?.invoke(cfg.profile)
-            ?: AiHttp.sanitizeApiKey(keyStore!!.profileApiKey(cfg.profile.id))
+            ?: AiHttp.sanitizeApiKey(resolvedKeyStore!!.profileApiKey(cfg.profile.id))
         val userCap = cfg.maxResponseTokens
         val maxTokens = userCap
         if (PerfLog.enabled) {
@@ -2491,7 +2495,7 @@ class FoodAnalysisService(
             return FallbackConfig(provider, model, baseUrl = "", apiKey = null, visionModel = fb.visionModel, analysisModel = fb.analysisModel)
         }
         val key = keyLookup?.invoke(fb)
-            ?: AiHttp.sanitizeApiKey(keyStore!!.profileApiKey(fb.id))
+            ?: AiHttp.sanitizeApiKey(resolvedKeyStore!!.profileApiKey(fb.id))
         if (provider.requiresApiKey && key.isNullOrEmpty()) return null
         val baseUrl = fb.baseUrl?.takeIf { it.isNotEmpty() }?.let(AiHttp::normalizeCustomBaseUrl) ?: provider.baseUrl
         if (baseUrl.isEmpty()) return null

@@ -384,6 +384,23 @@ export async function detectBarcodesFromBlobs(blobs, maxImages = 10) {
   return ordered;
 }
 
+/**
+ * Download the zxing reader script and wasm without executing them, so the
+ * service worker runtime cache stores both. app.js calls this on idle in
+ * browsers without BarcodeDetector, where every scan goes through wasm:
+ * without it the first offline scan has no reader to load.
+ * @returns {Promise<void>}
+ */
+export async function precacheWasmReader() {
+  const vendorDir = new URL("../../vendor/zxing/", import.meta.url);
+  await Promise.all(
+    ["zxing-reader.js", "zxing_reader.wasm"].map(async (name) => {
+      const res = await fetch(new URL(name, vendorDir).href);
+      if (!res.ok) throw new Error(`precache ${name}: HTTP ${res.status}`);
+    }),
+  );
+}
+
 /** Lazy wasm reader shared by live + still paths. */
 /** @type {Promise<{ readBarcodes: Function, formats: string[] }> | null} */
 let wasmReaderPromise = null;

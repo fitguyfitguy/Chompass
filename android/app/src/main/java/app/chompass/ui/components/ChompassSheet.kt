@@ -252,10 +252,19 @@ fun rememberChompassSheetState(
      * and then snaps at the end.
      */
     skipPartiallyExpanded: Boolean = true,
+    /**
+     * Consulted when the sheet proposes [SheetValue.Hidden] and nothing else
+     * blocks it. Return false to keep the sheet on screen, for example while
+     * unsaved edits need a confirmation prompt. m3 1.4 delivers
+     * [ModalBottomSheet]'s onDismissRequest only after the sheet has already
+     * hidden, so a prompt shown from there leaves the sheet off-screen.
+     */
+    onHideRequested: (() -> Boolean)? = null,
 ): SheetState {
     // SheetState keeps the confirmValueChange from first remember; always read
-    // the latest busy flag via rememberUpdatedState.
+    // the latest flags via rememberUpdatedState.
     val busyState = rememberUpdatedState(busy)
+    val hideRequestedState = rememberUpdatedState(onHideRequested)
     val density = LocalDensity.current
     return remember(busyState, density, positionalThreshold, velocityThreshold, skipPartiallyExpanded) {
         // rememberSheetState is internal in m3 1.4; the public SheetState
@@ -265,7 +274,9 @@ fun rememberChompassSheetState(
             positionalThreshold = { with(density) { positionalThreshold.toPx() } },
             velocityThreshold = { with(density) { velocityThreshold.toPx() } },
             initialValue = SheetValue.Hidden,
-            confirmValueChange = { target -> allowsSheetHide(target, busyState.value) },
+            confirmValueChange = { target ->
+                allowsSheetHide(target, busyState.value, hideRequestedState.value)
+            },
             skipHiddenState = false,
         )
     }
@@ -273,11 +284,17 @@ fun rememberChompassSheetState(
 
 /**
  * Whether a proposed sheet value should be accepted.
- * Hide is allowed unless [busy] (e.g. saving).
+ * Hide is allowed unless [busy] (e.g. saving) or [onHideRequested] refuses it
+ * (e.g. unsaved edits waiting for a confirmation prompt).
  */
 @OptIn(ExperimentalMaterial3Api::class)
-fun allowsSheetHide(target: SheetValue, busy: Boolean): Boolean =
-    target != SheetValue.Hidden || !busy
+fun allowsSheetHide(
+    target: SheetValue,
+    busy: Boolean,
+    onHideRequested: (() -> Boolean)? = null,
+): Boolean =
+    target != SheetValue.Hidden ||
+        (!busy && (onHideRequested?.invoke() ?: true))
 
 /**
  * Consume vertical nested scroll/fling at LazyColumn edges so the parent

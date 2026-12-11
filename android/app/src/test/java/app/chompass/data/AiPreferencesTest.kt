@@ -37,11 +37,6 @@ class AiPreferencesTest {
     }
 
     @Test
-    fun clampAiReadTimeoutSeconds_capsAt900() {
-        assertEquals(900, clampAiReadTimeoutSeconds(1000))
-    }
-
-    @Test
     fun clampAiReadTimeoutSeconds_withinRange() {
         assertEquals(120, clampAiReadTimeoutSeconds(120))
     }

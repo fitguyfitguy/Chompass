@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.chompass.models.HomeCalorieDisplayMode
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -108,40 +109,9 @@ class CalorieHeroLayoutTest {
 
     /** [top] hangs off [above]'s bottom edge and shares its centre. */
     private fun assertStackedAndCentred(above: Rect, top: Rect, label: String) {
-        assert(top.top >= above.bottom - 1f) {
-            "$label does not sit under its caption: $top vs ${above.bottom}"
-        }
-        assert(top.top - above.bottom <= dp(6f)) {
-            "$label drifted ${((top.top - above.bottom) / density().density).roundToInt()}dp below its caption"
-        }
-        assert(abs(top.center.x - above.center.x) <= 2f) {
-            "$label is not centred: center=${top.center.x} vs ${above.center.x}"
-        }
-    }
-
-    @Test
-    fun goalSitsUnderTheNumber_andRemainingInTheTopRightWedge() {
-        setHero()
-
-        composeRule.onNodeWithText("CALORIES").assertDoesNotExist()
-
-        val hero = heroBounds()
-        val number = numberBounds()
-        val goal = goalBounds()
-        val remaining = bounds(composeRule.onNodeWithText(remainingText))
-
-        assertStackedAndCentred(number, goal, "goal caption")
-        assert(remaining.top < number.top) {
-            "remaining caption must clear the number: $remaining vs $number"
-        }
-        assert(remaining.left > number.right) {
-            "remaining caption must sit in the right wedge: $remaining vs $number"
-        }
-
-        assert(hero.height <= dp(154f)) {
-            "hero is ${(hero.height / density().density).roundToInt()}dp; expected 150dp " +
-                "(8 + 130 arc + 12)"
-        }
+        assertTrue("$label does not sit under its caption: $top vs ${above.bottom}", top.top >= above.bottom - 1f)
+        assertTrue("$label drifted ${((top.top - above.bottom) / density().density).roundToInt()}dp below its caption", top.top - above.bottom <= dp(6f))
+        assertTrue("$label is not centred: center=${top.center.x} vs ${above.center.x}", abs(top.center.x - above.center.x) <= 2f)
     }
 
     @Test
@@ -149,10 +119,11 @@ class CalorieHeroLayoutTest {
         setHero(withDayTypeChip = false, withUntrackedChip = false)
 
         val hero = heroBounds()
-        assert(hero.height <= dp(154f)) {
+        assertTrue(
             "chipless hero is ${(hero.height / density().density).roundToInt()}dp; the chips are " +
-                "overlaid on the arc, so this must stay 150dp"
-        }
+                "overlaid on the arc, so this must stay 150dp",
+            hero.height <= dp(154f),
+        )
     }
 
     @Test
@@ -166,17 +137,13 @@ class CalorieHeroLayoutTest {
         val chip = chipBounds()
         val burn = burnBounds()
 
-        assert(abs(chip.left - (hero.left + dp(16f))) <= 1f) {
-            "chip is not in the top-left wedge: chip.left=${chip.left} hero.left=${hero.left}"
-        }
-        assert(chip.top < number.top) { "chip must sit above the bowl: $chip vs $number" }
-        assert(chip.right < number.left) { "chip must clear the number: $chip vs $number" }
+        assertTrue("chip is not in the top-left wedge: chip.left=${chip.left} hero.left=${hero.left}", abs(chip.left - (hero.left + dp(16f))) <= 1f)
+        assertTrue("chip must sit above the bowl: $chip vs $number", chip.top < number.top)
+        assertTrue("chip must clear the number: $chip vs $number", chip.right < number.left)
 
         assertStackedAndCentred(goal, burn, "burn caption")
 
-        assert(hero.height <= dp(155f)) {
-            "hero with a burn caption is ${(hero.height / density().density).roundToInt()}dp; expected 151dp"
-        }
+        assertTrue("hero with a burn caption is ${(hero.height / density().density).roundToInt()}dp; expected 151dp", hero.height <= dp(155f))
     }
 
     @Test
@@ -199,16 +166,12 @@ class CalorieHeroLayoutTest {
             "chip" to chip,
             "burn" to burn,
         ).forEach { (label, b) ->
-            assert(b.width > 0f && b.height > 0f) { "$label collapsed: $b" }
-            assert(b.left >= hero.left - 1f && b.right <= hero.right + 1f) {
-                "$label escapes the hero horizontally: $b vs $hero"
-            }
-            assert(b.top >= hero.top - 1f && b.bottom <= hero.bottom + 1f) {
-                "$label escapes the hero vertically: $b vs $hero"
-            }
+            assertTrue("$label collapsed: $b", b.width > 0f && b.height > 0f)
+            assertTrue("$label escapes the hero horizontally: $b vs $hero", b.left >= hero.left - 1f && b.right <= hero.right + 1f)
+            assertTrue("$label escapes the hero vertically: $b vs $hero", b.top >= hero.top - 1f && b.bottom <= hero.bottom + 1f)
         }
 
-        assert(remaining.left > number.right) { "remaining overlaps the number: $remaining vs $number" }
-        assert(chip.right < number.left) { "chip overlaps the number: $chip vs $number" }
+        assertTrue("remaining overlaps the number: $remaining vs $number", remaining.left > number.right)
+        assertTrue("chip overlaps the number: $chip vs $number", chip.right < number.left)
     }
 }

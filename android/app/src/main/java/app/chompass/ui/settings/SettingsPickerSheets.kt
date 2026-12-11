@@ -67,6 +67,7 @@ import app.chompass.ui.components.FeetInchesWheelPicker
 import app.chompass.ui.components.ChompassTextButton
 import app.chompass.ui.components.ChompassTextField
 import app.chompass.ui.components.ChompassIconBubble
+import app.chompass.ui.components.MagnitudeDrafts
 import app.chompass.ui.components.NumericWheelPicker
 import app.chompass.ui.components.SplitDecimalWheelPicker
 import app.chompass.ui.components.UnitToggle
@@ -533,7 +534,15 @@ internal fun BodyFatSheet(
         onSave(pct / 100.0, selectedMethod, accuracyOverride)
     }
     Spacer(Modifier.height(4.dp))
-    TextButton(onClick = { onSave(null, selectedMethod, accuracyOverride) }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.action_clear)) }
+    TextButton(
+        onClick = {
+            // Clear still persists method + accuracy; flush a typed accuracy
+            // draft before reading it (same #63 family as CancelSaveRow).
+            MagnitudeDrafts.commitAll()
+            onSave(null, selectedMethod, accuracyOverride)
+        },
+        modifier = Modifier.fillMaxWidth(),
+    ) { Text(stringResource(R.string.action_clear)) }
     Spacer(Modifier.height(8.dp))
 }
 

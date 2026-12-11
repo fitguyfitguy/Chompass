@@ -3,6 +3,7 @@
 import { escapeHtml, escapeAttr } from "./ui/html.js";
 import { energyQuantity, energyUnitLabel } from "./energy-format.js";
 import { formatNumber } from "./i18n/index.js";
+import { toleranceBand } from "./chompass-core/progress-tolerance.js";
 
 /**
  * Downsample chronological points to at most maxPoints (keep ends).
@@ -39,7 +40,7 @@ export function epochDay(iso) {
 
 /**
  * @param {{label: string, value: number, day?: string}[]} points chronological, ascending
- * @param {{width?: number, height?: number, color?: string, unit?: string, goal?: number|null, interactive?: boolean, trend?: {label: string, value: number, day?: string}[]|null, trendColor?: string, rangeLabel?: string|null, grid?: boolean}} [opts]
+ * @param {{width?: number, height?: number, color?: string, unit?: string, goal?: number|null, showGoalLine?: boolean, interactive?: boolean, trend?: {label: string, value: number, day?: string}[]|null, trendColor?: string, rangeLabel?: string|null, grid?: boolean}} [opts]
  * @returns {string} inline SVG markup
  */
 export function lineChartSvg(points, opts = {}) {
@@ -49,7 +50,8 @@ export function lineChartSvg(points, opts = {}) {
   const color = opts.color ?? "var(--teal)";
   const trendColor = opts.trendColor ?? "var(--protein)";
   const unit = opts.unit ?? "";
-  const goal = opts.goal;
+  // null already skips both the scale entry and the goal line (#190).
+  const goal = opts.showGoalLine === false ? null : opts.goal;
   const interactive = opts.interactive !== false;
   const series = downsamplePoints(points);
   const gridLines = opts.grid
@@ -181,7 +183,29 @@ export function barChartSvg(points, opts = {}) {
   // Energy tips/labels render in the display unit; bar heights stay kcal-scaled.
   const energyUnit = opts.energyUnit === "kj" ? "kj" : "kcal";
   const tipValue = (v) => `${formatNumber(energyQuantity(Math.round(v), energyUnit))} ${energyUnitLabel(energyUnit)}`;
-  const series = points;
+  // Bucket long series to at most 90 bars (daily average per bucket). At a
+  // 320px plot width more bars than that are sub-pixel, and the 10-year
+  // range previously built 3650 rects and tips per render. A bucket tip
+  // names the whole range and says it is an average, since the value is
+  // not any single day in it.
+  const MAX_BARS = 90;
+  /** @type {{label: string, value: number}[]} */
+  const series =
+    points.length <= MAX_BARS
+      ? points
+      : (() => {
+          const size = Math.ceil(points.length / MAX_BARS);
+          const out = [];
+          for (let i = 0; i < points.length; i += size) {
+            const chunk = points.slice(i, i + size);
+            const avg = chunk.reduce((s, p) => s + p.value, 0) / chunk.length;
+            out.push({
+              label: chunk.length > 1 ? `${chunk[0].label}–${chunk[chunk.length - 1].label} avg` : chunk[0].label,
+              value: avg,
+            });
+          }
+          return out;
+        })();
   const target = opts.target;
   const interactive = opts.interactive !== false;
 
@@ -189,8 +213,9 @@ export function barChartSvg(points, opts = {}) {
     return `<svg viewBox="0 0 ${width} ${height}" class="chart-svg"><text x="${width / 2}" y="${height / 2}" text-anchor="middle" class="chart-empty">No data yet</text></svg>`;
   }
 
+  const band = target != null ? toleranceBand(target) : null;
   const values = series.map((p) => p.value);
-  if (target != null) values.push(target);
+  if (band) values.push(band[1]);
   const max = Math.max(...values, 1);
   const barW = Math.max(2, (width - padding * 2) / series.length - 2);
   const targetY = target != null ? height - padding - (target / max) * (height - padding * 2) : null;
@@ -207,6 +232,11 @@ export function barChartSvg(points, opts = {}) {
     })
     .join("");
 
+  // ±10% band around the target line, behind the bars (#206).
+  const bandRect = band
+    ? `<rect x="${padding}" y="${(height - padding - (band[1] / max) * (height - padding * 2)).toFixed(1)}" width="${width - padding * 2}" height="${(((band[1] - band[0]) / max) * (height - padding * 2)).toFixed(1)}" fill="var(--teal)" opacity="0.18" />`
+    : "";
+
   return `
     <svg viewBox="0 0 ${width} ${height}" class="chart-svg chart-svg--interactive" preserveAspectRatio="none">
       ${
@@ -214,7 +244,7 @@ export function barChartSvg(points, opts = {}) {
           ? `<line x1="${padding}" y1="${targetY.toFixed(1)}" x2="${width - padding}" y2="${targetY.toFixed(1)}" stroke="var(--muted)" stroke-width="1" stroke-dasharray="3 3" />`
           : ""
       }
-      ${bars}
+      ${bandRect}${bars}
       <text x="${padding}" y="12" class="chart-label">${formatNum(energyQuantity(max, energyUnit))}</text>
     </svg>`;
 }

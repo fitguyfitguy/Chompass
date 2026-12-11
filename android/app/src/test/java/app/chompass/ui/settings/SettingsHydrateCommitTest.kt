@@ -2,6 +2,7 @@ package app.chompass.ui.settings
 
 import app.chompass.models.AIProvider
 import app.chompass.models.AiProfile
+import app.chompass.models.UserProfile
 import java.time.Instant
 import java.util.UUID
 import org.junit.Assert.assertEquals
@@ -113,5 +114,31 @@ class SettingsHydrateCommitTest {
 
         val result = commitSettingsHydrate(current, incoming, writeGenAtStart = 0, writeGenNow = 0)
         assertEquals(stored, result.homeDisplay)
+    }
+
+    /**
+     * Codeberg #203: a failed or slow hydrate profile read must not blank the
+     * live profile slice. The store collector paints it, and the hydrate commit
+     * keeps whatever the live state already holds.
+     */
+    @Test
+    fun wholesaleHydration_keepsLiveProfileOverNullSnapshot() {
+        val live = UserProfile(name = "live")
+        val current = SettingsUiState(profile = live)
+        val incoming = SettingsUiState(profile = null)
+
+        val result = commitSettingsHydrate(current, incoming, writeGenAtStart = 0, writeGenNow = 0)
+        assertEquals(live, result.profile)
+    }
+
+    /** Cold start: before the collector's first paint the snapshot still paints the profile. */
+    @Test
+    fun wholesaleHydration_beforeFirstStorePaint_paintsSnapshotProfile() {
+        val stored = UserProfile(name = "stored")
+        val current = SettingsUiState()
+        val incoming = SettingsUiState(profile = stored)
+
+        val result = commitSettingsHydrate(current, incoming, writeGenAtStart = 0, writeGenNow = 0)
+        assertEquals(stored, result.profile)
     }
 }

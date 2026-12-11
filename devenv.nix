@@ -37,12 +37,11 @@
     # Avoid hanging adb commands when Windows also runs adb on the shared WSL localhost.
     export ANDROID_ADB_SERVER_PORT=5038
     # Reject AI attribution commit trailers (Co-authored-by, Made-with, …).
-    # Pin Codeberg maintainer identity for this clone (do not use global personal identity).
+    # The commit identity stays the user's own: pinning a name/email here
+    # makes every clone, contributor forks included, commit as that person.
     if [[ -d .git ]]; then
       chmod +x scripts/git-hooks/* 2>/dev/null || true
       git config core.hooksPath scripts/git-hooks
-      git config user.name fitguy
-      git config user.email fit.guy@mailfence.com
     fi
   '';
 
@@ -52,7 +51,7 @@
   scripts.site-serve.exec = "hugo server -D -s website --baseURL http://localhost:1313/Chompass/ -d /tmp/chompass-hugo-public";
   scripts.site-build.exec = "hugo --minify -s website";
   scripts.site-deploy.exec = "./scripts/deploy_pages.sh";
-  scripts.pwa-test.exec = "cd web && TZ=UTC node --test app/src/lib/chompass-core/__tests__/*.test.js app/src/lib/__tests__/*.test.js";
+  scripts.pwa-test.exec = "cd web && TZ=UTC node --test --test-timeout=30000 app/src/lib/chompass-core/__tests__/*.test.js app/src/lib/__tests__/*.test.js";
   scripts.pwa-typecheck.exec = "cd web && tsc --checkJs --noEmit -p tsconfig.json";
   scripts.pwa-serve.exec = "node web/serve.mjs";
   # Rule scope lives in android/.editorconfig. `kotlin-lint-fix` autocorrects.

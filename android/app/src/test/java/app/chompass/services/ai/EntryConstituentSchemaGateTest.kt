@@ -1,6 +1,7 @@
 package app.chompass.services.ai
 
 import android.app.Application
+import app.chompass.data.FreshDataStoreRule
 import app.chompass.data.PreferencesStore
 import app.chompass.models.AIProvider
 import app.chompass.models.ServingUnitInferenceMode
@@ -9,6 +10,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -20,8 +22,9 @@ import org.robolectric.annotation.Config
  * the macros-only breakdown; the user toggle remains the master opt-out.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [33], application = Application::class)
+@Config(sdk = [34], application = Application::class)
 class EntryConstituentSchemaGateTest {
+    @get:Rule val freshDataStore = FreshDataStoreRule()
     private lateinit var prefs: PreferencesStore
 
     private val foodJson = """
@@ -134,7 +137,7 @@ class EntryConstituentSchemaGateTest {
         val liteFallback = entryJsonSchemaFor(EntryConstituentPromptKind.MACROS)
         val cloudToggleOff = entryJsonSchemaFor(EntryConstituentPromptKind.NONE)
         val lean = entryJsonSchemaFor(EntryConstituentPromptKind.LEAN)
-        assertTrue(primary.contains("Each constituent micronutrient MUST sum") || primary.contains("added_sugar"))
+        assertTrue(primary.contains("added_sugar"))
         assertTrue(entryConstituentsRuleFor(EntryConstituentPromptKind.MICROS).contains("Each constituent micronutrient MUST sum"))
         assertFalse(entryConstituentsRuleFor(EntryConstituentPromptKind.MACROS).contains("Each constituent micronutrient MUST sum"))
         assertEquals("", entryConstituentsRuleFor(EntryConstituentPromptKind.LEAN))

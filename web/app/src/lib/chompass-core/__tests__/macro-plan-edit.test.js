@@ -62,7 +62,7 @@ test("setEnabled requires 2..7 profiles and seeds a default", () => {
 test("upsertProfile clamps calories to the safety floor (MACRO-CYCLE-C)", () => {
   const next = upsertProfile(plan(), { ...TRAINING, id: "x", name: "Very low", calories: 400 }, PROFILE, TODAY);
   const x = next.profiles.find((p) => p.id === "x");
-  assert.ok(x && x.calories >= 1200);
+  assert.ok(x && x.calories === 1780, `calories ${x && x.calories}`);
 });
 
 test("deleteProfile scrubs references and disables below MIN_PROFILES", () => {

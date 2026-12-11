@@ -12,9 +12,7 @@ class LocaleFormatTest {
     @Test
     fun signedDeltaUsesProvidedLocaleDecimalSeparator() {
         val german = UnitFormat.signedDelta(1.5, Locale.GERMAN)
-        assertTrue(german.contains("1,5") || german.contains("1.5"))
-        // Always has sign for positive
-        assertTrue(german.startsWith("+"))
+        assertEquals("+1,5", german)
     }
 
     @Test

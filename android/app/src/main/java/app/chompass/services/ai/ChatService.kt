@@ -64,6 +64,8 @@ internal fun coachSelectedModel(coachModel: String?, primaryModel: String?): Str
 class ChatService(
     private val prefs: PreferencesStore,
     private val keyStore: KeyStore? = null,
+    /** Deferred KeyStore (cold-start: AppContainer passes { keyStore }). */
+    private val keyStoreProvider: (() -> KeyStore?)? = null,
     private val foodAnalysisService: FoodAnalysisService,
     private val okHttp: OkHttpClient = FoodAnalysisService.defaultClient,
     /** Test seam: supplies profile API keys without a real encrypted KeyStore
@@ -76,10 +78,12 @@ class ChatService(
     private val providerDirectory: () -> ProviderDirectory? = { null },
 ) {
     init {
-        require(keyStore != null || keyLookup != null) {
+        require(keyStore != null || keyStoreProvider != null || keyLookup != null) {
             "ChatService requires keyStore or keyLookup"
         }
     }
+
+    private val resolvedKeyStore: KeyStore? get() = keyStoreProvider?.invoke() ?: keyStore
     /** Result of a coach turn: the assistant's reply text, plus at most one pending
      *  write action the model proposed (via a `propose_log_*` tool) awaiting user
      *  confirmation — see [CoachProposal]. Nothing is persisted at this point. */
@@ -146,7 +150,7 @@ class ChatService(
             )
             val baseUrl = c.customBaseUrl?.takeIf { it.isNotEmpty() }?.let(AiHttp::normalizeCustomBaseUrl) ?: provider.baseUrl
             val apiKey = keyLookup?.invoke(c.profile)
-                ?: AiHttp.sanitizeApiKey(keyStore!!.profileApiKey(c.profile.id))
+                ?: AiHttp.sanitizeApiKey(resolvedKeyStore!!.profileApiKey(c.profile.id))
 
             // Coach tool-calling (Tier C) stays debug/experimental for on-device — see docs/ON_DEVICE_LLM.md.
             if (provider.apiFormat == AIProvider.ApiFormat.ON_DEVICE) {
@@ -182,12 +186,14 @@ class ChatService(
         // Coach had no fallback before per-feature routing: with the Coach slot on
         // its own profile, "Gemini photo, DeepSeek Coach" still needs the global
         // fallback when that profile is transiently down (503/timeout/429).
+        // The fallback leg reuses this call's snapshot ([AiCallConfig.forProfile])
+        // so a settings write mid-call cannot mix fields across the two legs.
         return try {
             attempt(cfg)
         } catch (primaryError: Throwable) {
             if (!cfg.fallbackEnabled || !isFallbackEligible(primaryError)) throw primaryError
             val fallback = cfg.fallbackProfile ?: throw primaryError
-            attempt(prefs.aiCallConfig(profileOverride = fallback))
+            attempt(cfg.forProfile(fallback))
         }
     }
 

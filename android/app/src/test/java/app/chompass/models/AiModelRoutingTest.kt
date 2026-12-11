@@ -9,7 +9,7 @@ class AiModelRoutingTest {
     fun textOnlyRequests_usePrimaryModel() {
         assertEquals(
             "gemini-3.6-flash",
-            resolveModelForRequest(AIProvider.GEMINI, "gemini-3.6-flash", "gemini-3.5-flash", hasImages = false),
+            resolveModelForRequest(AIProvider.GEMINI, "gemini-3.6-flash", "gemini-3.8-flash", hasImages = false),
         )
     }
 
@@ -28,8 +28,8 @@ class AiModelRoutingTest {
     @Test
     fun imageRequests_withVisionSlot_useVisionModel() {
         assertEquals(
-            "gemini-3.5-flash",
-            resolveModelForRequest(AIProvider.GEMINI, "gemini-3.6-flash", "gemini-3.5-flash", hasImages = true),
+            "gemini-3.6-flash",
+            resolveModelForRequest(AIProvider.GEMINI, "gemini-3.8-flash", "gemini-3.6-flash", hasImages = true),
         )
     }
 
@@ -58,8 +58,8 @@ class AiModelRoutingTest {
     fun runtimeOpenAiLineupId_survivesRouting() {
         // #107: a picked runtime lineup id (not curated) routes as the primary.
         assertEquals(
-            "gpt-6-astra",
-            resolveModelForRequest(AIProvider.OPENAI, "gpt-6-astra", null, hasImages = false),
+            "gpt-6-nebula",
+            resolveModelForRequest(AIProvider.OPENAI, "gpt-6-nebula", null, hasImages = false),
         )
         // Off-lineup ids still snap to the OpenAI default.
         assertEquals(

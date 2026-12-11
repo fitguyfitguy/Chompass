@@ -43,6 +43,7 @@ class OpenFoodFactsLookupTest {
             code = "9339687206605",
             client = client,
             baseUrl = server.url("/").toString(),
+            retryDelay = {},
         )
     }
 
@@ -208,6 +209,7 @@ class OpenFoodFactsLookupTest {
                 client = client,
                 baseUrl = server.url("/").toString(),
                 searchBaseUrl = server.url("/").toString(),
+                retryDelay = {},
             )
         }
         assertEquals(1, server.requestCount)
@@ -260,6 +262,7 @@ class OpenFoodFactsLookupTest {
                     client = client,
                     baseUrl = server.url("/").toString(),
                     requestTimeoutMs = 250,
+                    retryDelay = {},
                 )
             }
             fail("expected LookupException")

@@ -76,7 +76,9 @@ round. Review checks:
 
 The maintainer runs device passes and lands changes with linear history.
 Your commits keep your authorship; user-visible work gets a
-`docs/CHANGELOG.md` credit.
+`docs/CHANGELOG.md` credit. Commit with your own git identity
+(`git config user.name` / `user.email`): the repo scripts set only the hooks
+path, never an author identity.
 
 ## Do not
 

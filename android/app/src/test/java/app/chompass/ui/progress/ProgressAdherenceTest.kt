@@ -247,4 +247,26 @@ class ProgressAdherenceTest {
         assertNull(laterRow.avgDelta)
         assertNull(laterRow.netKcal)
     }
+
+    @Test
+    fun toleranceBandIsTenPercentAroundGoal() {
+        val band = toleranceBand(2000.0)
+        assertEquals(1800.0, band!!.first, 0.0)
+        assertEquals(2200.0, band.second, 0.0)
+        assertNull(toleranceBand(0.0))
+        assertNull(toleranceBand(-5.0))
+        assertNull(toleranceBand(Double.NaN))
+    }
+
+    @Test
+    fun toleranceStatusClassifiesBoundariesAsWithin() {
+        assertEquals(ToleranceStatus.UNDER, toleranceStatus(89.9, 100.0))
+        assertEquals(ToleranceStatus.WITHIN, toleranceStatus(90.0, 100.0))
+        assertEquals(ToleranceStatus.WITHIN, toleranceStatus(100.0, 100.0))
+        assertEquals(ToleranceStatus.WITHIN, toleranceStatus(110.0, 100.0))
+        assertEquals(ToleranceStatus.OVER, toleranceStatus(110.1, 100.0))
+        assertEquals(ToleranceStatus.UNDER, toleranceStatus(0.0, 100.0))
+        assertNull(toleranceStatus(100.0, 0.0))
+        assertNull(toleranceStatus(Double.NaN, 100.0))
+    }
 }

@@ -60,7 +60,7 @@ class AiHttpTest {
             )
         }
         assertEquals(
-            AiHttp.effectiveReadTimeoutSeconds(AIProvider.GEMINI, 30),
+            AiHttp.CLOUD_READ_TIMEOUT_SECONDS,
             AiHttp.effectiveReadTimeoutSeconds(AIProvider.GEMINI, 300),
         )
     }

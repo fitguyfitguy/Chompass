@@ -17,7 +17,7 @@ import org.robolectric.annotation.Config
  * blank screen. Robolectric supplies the Android `Path` implementation the parser needs.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [33], application = Application::class)
+@Config(sdk = [34], application = Application::class)
 class ChompassMarkGeometryTest {
     private fun bounds(d: String): Rect = PathParser().parsePathString(d).toPath().getBounds()
 

@@ -262,4 +262,11 @@ class SampleDataGeneratorsTest {
                 .first().waistCm,
         )
     }
+
+    @Test
+    fun series_totalDaysOne_isFinite() {
+        val one = SampleDataGenerators.weightSeries(totalDays = 1, startKg = 80.0, endKg = 80.0, seed = 1L)
+        assertEquals(1, one.size)
+        assertTrue(one.single().weightKg.isFinite())
+    }
 }

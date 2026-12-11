@@ -14,6 +14,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.chompass.models.DayTargets
 import app.chompass.models.GoalPhase
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -83,13 +84,12 @@ class GoalPhaseSheetLayoutTest {
         var root = node
         while (root.parent != null) root = root.parent!!
         val window = root.boundsInRoot
-        assert(bounds.width > 0f && bounds.height > 0f) {
-            "$label collapsed to ${bounds.width.roundToInt()}x${bounds.height.roundToInt()}"
-        }
-        assert(bounds.top >= window.top - 1f && bounds.bottom <= window.bottom + 1f) {
+        assertTrue("$label collapsed to ${bounds.width.roundToInt()}x${bounds.height.roundToInt()}", bounds.width > 0f && bounds.height > 0f)
+        assertTrue(
             "$label is clipped: node=[${bounds.top.roundToInt()}..${bounds.bottom.roundToInt()}] " +
-                "window=[${window.top.roundToInt()}..${window.bottom.roundToInt()}]"
-        }
+                            "window=[${window.top.roundToInt()}..${window.bottom.roundToInt()}]",
+            bounds.top >= window.top - 1f && bounds.bottom <= window.bottom + 1f,
+        )
         return node
     }
 
@@ -118,13 +118,16 @@ class GoalPhaseSheetLayoutTest {
             }
             ancestor = ancestor.parent
         }
-        assert(sheetBounds != null) {
+        assertTrue(
             "sheet fills the window (${window.height.roundToInt()} dp): a tall body must be capped " +
-                "so the pinned footer stays reachable"
-        }
-        assert(sheetBounds!!.bottom <= window.bottom + 1f) {
-            "sheet bottom ${sheetBounds.bottom.roundToInt()} exceeds window bottom ${window.bottom.roundToInt()}"
-        }
+                "so the pinned footer stays reachable",
+            sheetBounds != null,
+        )
+        val sheet = sheetBounds!!
+        assertTrue(
+            "sheet bottom ${sheet.bottom.roundToInt()} exceeds window bottom ${window.bottom.roundToInt()}",
+            sheet.bottom <= window.bottom + 1f,
+        )
     }
 
     @Test

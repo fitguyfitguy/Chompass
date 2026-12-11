@@ -1,5 +1,6 @@
 package app.chompass.ui.home
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -8,11 +9,14 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -24,6 +28,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -35,10 +40,12 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.chompass.R
+import app.chompass.models.EnergyFormat
 import app.chompass.models.FoodConstituent
 import app.chompass.models.MacroValueFormatter
 import app.chompass.models.MicronutrientField
@@ -47,7 +54,12 @@ import app.chompass.models.OptionalNutrient
 import app.chompass.models.ServingUnitOption
 import app.chompass.models.OptionalNutrientGoals
 import app.chompass.services.ai.ConstituentReconcile
+import app.chompass.ui.components.ChompassDialog
+import app.chompass.ui.components.ChompassDialogActions
+import app.chompass.ui.components.ChompassTextField
 import app.chompass.ui.components.energyText
+import app.chompass.ui.components.energyUnitLabel
+import app.chompass.ui.navigation.LocalEnergyUnit
 import app.chompass.ui.theme.MacroKind
 import java.util.Locale
 import kotlin.math.roundToInt
@@ -131,6 +143,7 @@ private fun ConstituentRowCard(
         )
     }
     var unitMenuExpanded by remember { mutableStateOf(false) }
+    var macroEditorOpen by rememberSaveable { mutableStateOf(false) }
     val selected = ServingUnitOption.optionMatching(unitId, row.servingUnitOptions)
 
     fun applyQuantity(text: String) {
@@ -227,9 +240,141 @@ private fun ConstituentRowCard(
                     )
                 },
             )
-            ConstituentMacroLine(row)
+            // Tap the macro line to edit kcal/P/C/F in place; the line itself
+            // stays the read-only summary (shared with the ingredient row).
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { macroEditorOpen = true },
+            ) {
+                ConstituentMacroLine(row, modifier = Modifier.weight(1f))
+                Icon(
+                    Icons.Filled.Edit,
+                    contentDescription = stringResource(R.string.analysis_queue_edit),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(14.dp),
+                )
+            }
             ConstituentMicrosDisclosure(row, optionalGoals)
         }
+    }
+    if (macroEditorOpen) {
+        ConstituentMacroEditorDialog(
+            row = row,
+            onDismiss = { macroEditorOpen = false },
+            onSave = { updated ->
+                macroEditorOpen = false
+                onChange(updated)
+            },
+        )
+    }
+}
+
+/**
+ * Compact kcal/P/C/F editor for one constituent row. Values are display-space
+ * (the row is already scaled to the current serving), so the write-back is a
+ * plain [FoodConstituent.copy] and the host's row-change path rebases totals.
+ * Energy follows the user's kcal/kJ preference like every other energy field.
+ */
+@Composable
+private fun ConstituentMacroEditorDialog(
+    row: FoodConstituent,
+    onDismiss: () -> Unit,
+    onSave: (FoodConstituent) -> Unit,
+) {
+    val energyUnit = LocalEnergyUnit.current
+    var caloriesText by rememberSaveable { mutableStateOf(EnergyFormat.quantity(row.calories, energyUnit).toString()) }
+    var proteinText by rememberSaveable { mutableStateOf(MacroValueFormatter.string(row.protein)) }
+    var carbsText by rememberSaveable { mutableStateOf(MacroValueFormatter.string(row.carbs)) }
+    var fatText by rememberSaveable { mutableStateOf(MacroValueFormatter.string(row.fat)) }
+    val canSave = parseDecimalValue(caloriesText) != null &&
+        parseDecimalValue(proteinText) != null &&
+        parseDecimalValue(carbsText) != null &&
+        parseDecimalValue(fatText) != null
+
+    ChompassDialog(onDismissRequest = onDismiss, scrollable = true) {
+        if (row.name.isNotBlank()) {
+            Text(row.name, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+        }
+        MacroEditField(
+            label = stringResource(R.string.macro_calories),
+            unit = energyUnitLabel(),
+            value = caloriesText,
+            onValueChange = { caloriesText = it },
+            keyboardType = KeyboardType.Number,
+        )
+        MacroEditField(
+            label = stringResource(R.string.macro_protein),
+            unit = stringResource(R.string.unit_g),
+            value = proteinText,
+            onValueChange = { proteinText = it },
+            keyboardType = KeyboardType.Decimal,
+        )
+        MacroEditField(
+            label = stringResource(R.string.macro_carbs),
+            unit = stringResource(R.string.unit_g),
+            value = carbsText,
+            onValueChange = { carbsText = it },
+            keyboardType = KeyboardType.Decimal,
+        )
+        MacroEditField(
+            label = stringResource(R.string.macro_fat),
+            unit = stringResource(R.string.unit_g),
+            value = fatText,
+            onValueChange = { fatText = it },
+            keyboardType = KeyboardType.Decimal,
+        )
+        ChompassDialogActions(
+            primaryText = stringResource(R.string.action_save),
+            onPrimary = {
+                val kcal = parseDecimalValue(caloriesText)?.roundToInt()
+                val protein = parseDecimalValue(proteinText)
+                val carbs = parseDecimalValue(carbsText)
+                val fat = parseDecimalValue(fatText)
+                if (kcal != null && protein != null && carbs != null && fat != null) {
+                    onSave(
+                        row.copy(
+                            calories = EnergyFormat.toKcal(kcal, energyUnit),
+                            protein = protein,
+                            carbs = carbs,
+                            fat = fat,
+                        ),
+                    )
+                }
+            },
+            primaryEnabled = canSave,
+            dismissText = stringResource(R.string.action_cancel),
+            onDismiss = onDismiss,
+        )
+    }
+}
+
+@Composable
+private fun MacroEditField(
+    label: String,
+    unit: String,
+    value: String,
+    onValueChange: (String) -> Unit,
+    keyboardType: KeyboardType,
+) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(label, fontSize = 16.sp, modifier = Modifier.weight(1f))
+        ChompassTextField(
+            value = value,
+            onValueChange = onValueChange,
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
+            modifier = Modifier
+                .width(96.dp)
+                .semantics { contentDescription = label },
+        )
+        Text(
+            unit,
+            fontSize = 14.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(start = 6.dp),
+        )
     }
 }
 

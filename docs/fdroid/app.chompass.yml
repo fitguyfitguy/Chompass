@@ -15,9 +15,42 @@ RepoType: git
 Repo: https://codeberg.org/fitguy/chompass.git
 
 Builds:
+  - versionName: 6.4.0
+    versionCode: 125
+    commit: 2cc80b5d0bd1fc0b4cb9033d0588cda177e49ee9
+    subdir: android/app
+    gradle:
+      - yes
+    scandelete:
+      - web
+    gradleprops:
+      - releaseAbi=arm64-v8a
+  - versionName: 6.3.1
+    versionCode: 124
+    commit: 002c8de024ae7febac86477f00f19692eb9d3bf6
+    subdir: android/app
+    gradle:
+      - yes
+    scandelete:
+      - web
+    gradleprops:
+      - releaseAbi=arm64-v8a
+  - versionName: 6.3.0
+    versionCode: 123
+    commit: e6caae6259f1e040c6e10b8555b6e052f4a1f362
+    subdir: android/app
+    gradle:
+      - yes
+    scandelete:
+      - web
+    gradleprops:
+      - releaseAbi=arm64-v8a
   - versionName: 6.2.0
     versionCode: 117
-    commit: e2de9821da2d14d6adf2f64825f54b11af348b11
+    # fdroiddata pins 6f1ebf2b (the v6.2.0 tag commit); the original e2de9821
+    # release-commit pin died in the #166 history rewrite (2026-11-15) and was
+    # 404 on Codeberg, which is why F-Droid's 117 build failed for 16 days.
+    commit: 6f1ebf2b6d43d20c48dd4b011a0f4785c0f5dc50
     subdir: android/app
     gradle:
       - yes
@@ -495,5 +528,5 @@ Builds:
 
 AutoUpdateMode: Version
 UpdateCheckMode: Tags ^v[0-9.]+$
-CurrentVersion: 6.2.0
-CurrentVersionCode: 117
+CurrentVersion: 6.4.0
+CurrentVersionCode: 125

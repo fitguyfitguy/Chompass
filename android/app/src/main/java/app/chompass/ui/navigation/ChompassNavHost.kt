@@ -84,6 +84,7 @@ import app.chompass.ui.settings.CaffeineSettingsScreen
 import app.chompass.ui.settings.NicotineSettingsScreen
 import app.chompass.ui.settings.NotesSettingsScreen
 import app.chompass.ui.settings.FastingSettingsScreen
+import app.chompass.ui.settings.SupplementsSettingsScreen
 import app.chompass.ui.theme.AppMotion
 import app.chompass.ui.theme.ChompassNavTransitions
 
@@ -563,6 +564,20 @@ fun ChompassNavHost(
                     }),
                 ) { entry ->
                     FastingSettingsScreen(
+                        container = container,
+                        nav = nav,
+                        onBack = { nav.popBackStack() },
+                        from = entry.arguments?.getString("from") ?: "app",
+                    )
+                }
+                composable(
+                    route = ChompassRoutes.SETTINGS_SUPPLEMENTS,
+                    arguments = listOf(navArgument("from") {
+                        type = NavType.StringType
+                        defaultValue = "app"
+                    }),
+                ) { entry ->
+                    SupplementsSettingsScreen(
                         container = container,
                         nav = nav,
                         onBack = { nav.popBackStack() },

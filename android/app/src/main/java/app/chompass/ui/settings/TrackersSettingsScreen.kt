@@ -4,6 +4,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.FilterAlt
 import androidx.compose.material.icons.outlined.LocalCafe
 import androidx.compose.material.icons.outlined.Notes
+import androidx.compose.material.icons.outlined.Medication
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.WaterDrop
@@ -104,6 +105,19 @@ fun TrackersSettingsScreen(
                 },
                 icon = Icons.Outlined.Schedule,
             ) { nav.navigate(ChompassRoutes.fastingRoute("trackers")) }
+            HorizontalDivider()
+            SettingRow(
+                stringResource(R.string.settings_supplements_title),
+                if (ui.supplementReminders.any { it.enabled }) {
+                    stringResource(
+                        R.string.settings_supplements_summary,
+                        ui.supplementReminders.count { it.enabled },
+                    )
+                } else {
+                    stringResource(R.string.settings_off)
+                },
+                icon = Icons.Outlined.Medication,
+            ) { nav.navigate(ChompassRoutes.supplementsRoute("trackers")) }
             HorizontalDivider()
             SettingRow(
                 stringResource(R.string.settings_notifications),

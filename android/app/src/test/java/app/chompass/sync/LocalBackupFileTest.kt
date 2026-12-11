@@ -25,7 +25,7 @@ import java.io.File
 import java.nio.file.Files
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [33], application = android.app.Application::class)
+@Config(sdk = [34], application = android.app.Application::class)
 class LocalBackupFileTest {
     private val authority = "app.chompass.test.backup"
     private lateinit var context: Context

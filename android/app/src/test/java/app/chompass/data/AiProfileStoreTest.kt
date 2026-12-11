@@ -13,6 +13,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -28,8 +29,9 @@ import java.util.UUID
  * idempotency, legacy key/DataStore sweep, and the fresh-install default.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [33], application = android.app.Application::class)
+@Config(sdk = [34], application = android.app.Application::class)
 class AiProfileStoreTest {
+    @get:Rule val freshDataStore = FreshDataStoreRule()
     private val context = RuntimeEnvironment.getApplication()
 
     @Before

@@ -26,7 +26,7 @@ import java.io.FileOutputStream
  * and never pass raw undecodable bytes through.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [33], application = Application::class)
+@Config(sdk = [34], application = Application::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class AiImageBytesTest {
     private fun jpegBytes(width: Int, height: Int): ByteArray {

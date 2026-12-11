@@ -8,7 +8,7 @@ policies for touching any of it.
 ## Upstream pin
 
 - Repository: `https://github.com/oliexdev/openScale`
-- Commit: `35a67c7eea706d0c0cbd6a48b98f7b352960d0a1` (branch `master`, recorded 2026-11-03)
+- Commit: `2f5eeb75d18b522d3155b7e7fbd72cbca562cd2c` (branch `master`, recorded 2026-11-15)
 - Upstream license: GPL-3.0-or-later (same as Chompass; headers kept verbatim)
 - BLE stack: [blessed-kotlin](https://github.com/weliem/blessed-kotlin) 3.1.0 (MIT, via JitPack) — NOT vendored, a Gradle dependency.
 
@@ -85,7 +85,7 @@ Hashes are of the **tree copy** after the recorded deltas. Verified by
 | Upstream path | Delta | sha256 (tree copy) |
 |---|---|---|
 | android_app/app/src/main/java/com/health/openscale/core/bluetooth/ScaleCommunicator.kt | - | 56cb09ccfaceadec97949c47c9925ae6336521e449c4eec35cabf65ac4b953b3 |
-| android_app/app/src/main/java/com/health/openscale/core/bluetooth/data/ScaleMeasurement.kt | - | 01ac1bb7b657f4fd1178a12aa5d231f07fa3f0888ce93d35e3eaf50907987b26 |
+| android_app/app/src/main/java/com/health/openscale/core/bluetooth/data/ScaleMeasurement.kt | - | a9dcc73bd38173b451cd37f9f8e05a2040b5ead274d94dc286254af74deafc9c |
 | android_app/app/src/main/java/com/health/openscale/core/bluetooth/data/ScaleUser.kt | - | af75d82bb8b60cdb85091d746f4e0f9e4fcbb06a89371db36aeefae8e4513617 |
 | android_app/app/src/main/java/com/health/openscale/core/bluetooth/libs/BeurerBf1000Lib.kt | - | 2e0ab8b5c61a5edae6f06402d689073e0c7634b17719d7c75c241939f55bd058 |
 | android_app/app/src/main/java/com/health/openscale/core/bluetooth/libs/BodyMiScaleLib.kt | - | 4c76cef3864f3dc9d9368f0a48e636df93452c942f6f13baedada9f45af30a1e |
@@ -95,17 +95,19 @@ Hashes are of the **tree copy** after the recorded deltas. Verified by
 | android_app/app/src/main/java/com/health/openscale/core/bluetooth/scales/BeurerSanitasHandler.kt | R-IMPORT | dede8b6394d5483dbd159976bf27a79a32aa16106aa6d781a0120a0575971487 |
 | android_app/app/src/main/java/com/health/openscale/core/bluetooth/scales/MGBHandler.kt | R-IMPORT | fc90289c776bdfc305a6a81f25a35f770dad15f9c6e015d6b279052cb0cb5ea1 |
 | android_app/app/src/main/java/com/health/openscale/core/bluetooth/scales/MedisanaBs44xHandler.kt | R-IMPORT | 3f8c1bd292c6e886331bd1c6fa00f75ee6ff7c1e7aba7d31bb5c189381b110f9 |
-| android_app/app/src/main/java/com/health/openscale/core/bluetooth/scales/MiScaleHandler.kt | R-IMPORT | 602d31c1c29fa61f6a202e6268a9cc7d2649a30b1ca01d415d9959753172df54 |
+| android_app/app/src/main/java/com/health/openscale/core/bluetooth/scales/MiScaleHandler.kt | R-IMPORT | 9083a0e19e379d80cf072bb55fdf59730b0731e2caaa46acd7adac2ac6176786 |
 | android_app/app/src/main/java/com/health/openscale/core/bluetooth/scales/PlainSigScaleHandler.kt | - | d47da8725b680bfb72b2bdd9cdf5296a6cca1a0f6849f8a435737e357132622c |
 | android_app/app/src/main/java/com/health/openscale/core/bluetooth/scales/RenphoHandler.kt | R-IMPORT | 489d95ae9aa85b1c9d6559c39f9109463b77ffadbd324c8a6e5ef5341cf656b8 |
 | android_app/app/src/main/java/com/health/openscale/core/bluetooth/scales/ScaleDeviceHandler.kt | R-IMPORT | a59908aa742b07f2c0f72ad240edeb9e9d6188497e97d8c923a15a35465572dd |
 | android_app/app/src/main/java/com/health/openscale/core/bluetooth/scales/StandardBeurerSanitasHandler.kt | R-IMPORT | ba8ffffbd4ecd2b74646fc1db19e4f87b7eab2744e39703aadc0142b8e7df84b |
 | android_app/app/src/main/java/com/health/openscale/core/bluetooth/scales/StandardWeightProfileHandler.kt | R-IMPORT+HOLD | 04d284bdce423c614a45884a9f947774072aebfffa3778b5df1193c695e1ea2f |
-| android_app/app/src/main/java/com/health/openscale/core/data/Enums.kt | R-IMPORT | 8a47508f2689aa4a8f14e11f2f54d16403778aaea9c8a26be613904eceb6362b |
+| android_app/app/src/main/java/com/health/openscale/core/data/Enums.kt | R-IMPORT | 31f69db72736083df80ecbdf9e85f9e4d3bb37d6c61056481f4e1af9e39add6a |
 | android_app/app/src/main/java/com/health/openscale/core/data/Measurement.kt | - | 5e2b52be01d7c83c268574e85ad12f8700a81202e07291a34c4e706321a7af69 |
-| android_app/app/src/main/java/com/health/openscale/core/data/MeasurementType.kt | R-IMPORT | 5ff214acc8a4c82778cc688c9ecefb686648eebacd1e29fbeb8939d1875ce217 |
+| android_app/app/src/main/java/com/health/openscale/core/data/MeasurementType.kt | R-IMPORT | 02030b387e2b114f67a0f403ea72a5927e5b87b2b76a8270022aeee282494da5 |
 | android_app/app/src/main/java/com/health/openscale/core/data/MeasurementValue.kt | - | 1fcf06dad853caf094aeba406b55dbf0cdb97861b4154bc997beba1fe0180fb7 |
 | android_app/app/src/main/java/com/health/openscale/core/data/User.kt | - | b41c55f59f8070e495318d2926c649a93f762d8f68c71afbf3d05955282c9f4e |
+| android_app/app/src/main/java/com/health/openscale/core/model/MeasurementValueWithType.kt | - | 21db01b6b4538b9f4a04588b5f9005b3e7034701a3f7d23141cb557071989692 |
+| android_app/app/src/main/java/com/health/openscale/core/model/MeasurementWithValues.kt | - | f98a35fb194379e82c867285b2b1b1ffc375da7025bac3d23e7112e54836a703 |
 | android_app/app/src/main/java/com/health/openscale/core/utils/ConverterUtils.kt | - | 2f60c2c5a8a8588ecb4d1706197ab41654c79a0e1f5509c006d15f0ed42c71ce |
 | android_app/app/src/main/java/com/health/openscale/core/utils/LocaleUtils.kt | - | edbffcf5e04eacc7753b0628b793563b4ee71c76a674c35fbffb29e5f349325a |
 | android_app/app/src/main/java/com/health/openscale/core/utils/LogManager.kt | - | 6c5bac81dd62ac407d6cfcf6e683ff3d43e3870e934ccfbe54b9d985f03e670d |

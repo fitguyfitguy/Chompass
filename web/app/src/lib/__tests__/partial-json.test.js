@@ -41,7 +41,7 @@ test("partialJson_advancesMacros", () => {
   assert.equal(last.calories, 300);
   assert.equal(last.proteinG, 10.5);
   assert.equal(last.quantityG, 250);
-  assert.ok(last.micronutrientCount >= 1);
+  assert.equal(last.micronutrientCount, 1);
 });
 
 test("partialFromEstimate_marksStreamingFalse", () => {

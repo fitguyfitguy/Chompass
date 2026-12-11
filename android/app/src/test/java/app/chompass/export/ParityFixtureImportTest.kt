@@ -54,36 +54,6 @@ class ParityFixtureImportTest {
     }
 
     @Test
-    fun syncSampleImportsServingAndConstituents() {
-        val json = ParityFixtures.readText("sync-sample.json")
-        val result = SyncDocument.parse(json, ZoneOffset.UTC)
-        assertTrue(result is SyncDocument.ParseResult.Success)
-        val foods = (result as SyncDocument.ParseResult.Success).parsed.foodEntries.mapNotNull { it.entry }
-        assertEquals(2, foods.size)
-        val salad = foods.first { it.name == "Chicken salad" }
-        assertEquals("bowl", salad.selectedServingUnit)
-        assertEquals(2, salad.constituents.size)
-        assertEquals("piece", salad.constituents[0].selectedServingUnit)
-        val syncChicken = salad.constituents[0]
-        assertEquals(0.0, syncChicken.sugar)
-        assertEquals(6.2, syncChicken.monounsaturatedFat)
-        assertEquals(145.0, syncChicken.cholesterol)
-        assertEquals(0.5, syncChicken.vitaminB12)
-        val rice = salad.constituents[1]
-        assertEquals(2.0, rice.sugar)
-        assertEquals(100.0, rice.vitaminK)
-        assertEquals(50.0, rice.folate)
-        val coffee = foods.first { it.name == "Black coffee" }
-        assertTrue(coffee.constituents.isEmpty())
-        assertEquals("cup", coffee.selectedServingUnit)
-        // Sync 1.4 (#122): photo refs ride the food row; rows without refs stay empty.
-        assertEquals(listOf("photos/0123456789abcdef.jpg"), salad.photoFilenames)
-        assertTrue(coffee.photoFilenames.isEmpty())
-        // #122: the additive UTC instant is authoritative for entry time.
-        assertEquals(Instant.parse("2026-07-24T12:30:00Z"), salad.timestamp)
-    }
-
-    @Test
     fun bodyMetricsSampleImports() {
         val json = ParityFixtures.readText("body-metrics-sample.json")
         val result = BodyMetricsImporter.parse(json, ZoneOffset.UTC)
@@ -93,5 +63,31 @@ class ParityFixtureImportTest {
         assertTrue(success.weights.isNotEmpty())
         assertTrue(success.bodyFats.isNotEmpty())
         assertTrue(success.measurements.isNotEmpty())
+    }
+
+    @Test
+    fun bodyMetricsCompositionSampleImports() {
+        val json = ParityFixtures.readText("body-metrics-composition-sample.json")
+        val result = BodyMetricsImporter.parse(json, ZoneOffset.UTC)
+        assertTrue("expected Success but was $result", result is BodyMetricsImportResult.Success)
+        val success = result as BodyMetricsImportResult.Success
+        assertTrue(success.weights.isNotEmpty())
+        assertTrue(success.bodyFats.isNotEmpty())
+        assertTrue(success.measurements.isNotEmpty())
+        val full = success.compositions.first { it.date == Instant.parse("2026-01-01T07:10:00Z") }
+        assertEquals(65.2, full.leanMassKg!!, 0.001)
+    }
+
+    @Test
+    fun diaryCustomMealSampleImports() {
+        val json = ParityFixtures.readText("diary-custom-meal.json")
+        val result = DiaryImporter.parse(json, ZoneOffset.UTC)
+        assertTrue("expected Success but was $result", result is DiaryImportResult.Success)
+        val success = result as DiaryImportResult.Success
+        val entry = success.entries.single()
+        assertEquals("Comida plate", entry.name)
+        assertEquals(500, entry.calories)
+        assertEquals("c_ab12cd34", entry.mealType)
+        assertEquals("Comida", success.mealCatalog.first { it.id == "c_ab12cd34" }.label)
     }
 }

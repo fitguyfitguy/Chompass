@@ -6,21 +6,88 @@ Style: entries follow the release-text style guide (maintainer-local, not publis
 
 ## [Unreleased]
 
-### Fixed
+### Added
 
-- **A prescribed calorie target is reachable** (Android): a target outside the automatic floor and ceiling, such as a clinician's 1,700 kcal, can now be set on the Calories wheel, in the onboarding plan editor, and from the Recalculate result sheet. A value under the safety floor still asks for confirmation first. Closes Codeberg [#162](https://codeberg.org/fitguy/Chompass/issues/162)
+- **Each AI feature can use its own provider** (Android): food photos, food text, the AI Coach and goal recalculation can now each be pinned to a different AI profile, so a vision model can handle photos while a cheaper model handles Coach and goal recalculation. Features you leave unset keep using the active profile, so nothing changes until you set one. Follows Codeberg [#177](https://codeberg.org/fitguy/Chompass/pulls/177) by [@friskchen](https://codeberg.org/friskchen).
 
-## [6.3.0] - 2026-11-06
+## [6.4.0] - 2026-12-11
 
 ### Added
 
+- **Supplement reminders** (Android): add creatine, vitamins, or any supplement by name under Settings → Trackers & Reminders → Supplements, turn each one on or off, and set one or more times a day to be reminded. Reminders only. Nothing is logged when one fires, and there are no streaks to keep. By DontBlameMe. Closes Codeberg [#201](https://codeberg.org/fitguy/Chompass/issues/201) by @cilgin
+
+- **New ingredients can be given their own macros** (Android): a hand-added ingredient in a meal now opens an editor for calories, protein, carbs and fat, so it no longer stays at 0 kcal and forces you to adjust the meal totals.
+- **Recipes import from Tandoor** (Android): Saved Meals → Recipes gains an import option for a self-hosted Tandoor instance. Enter the host and an access token, pick recipes from the list, and they land in Saved Meals as named meals, ready to log. Recipes without nutrition values in Tandoor arrive with ingredient names and amounts only. This covers recipes only, not meal plans or Tandoor products. By DontBlameMe. Follows Codeberg [#197](https://codeberg.org/fitguy/Chompass/issues/197) by @Maxnet
+
+- **Progress bars show a 10% tolerance band around the target** (Android and web app): the macro and nutrient average bars now shade the ±10% zone around the goal with a tick at the goal itself, and the daily calorie chart shades the same zone around each day's goal on Android and around the flat target in the web app. A bar that reaches into the shaded zone is close enough, a pale bar is still under it, and a bar past the zone turns the over color. The numbers still show the exact average and goal. By DontBlameMe. Closes Codeberg [#206](https://codeberg.org/fitguy/Chompass/issues/206) by @LeonardoKopeski
+
+- **Pasted nutrition text becomes food rows** (Android): Add Food → More → Quick Paste takes a line such as `牛肉饭55蛋白30碳水15膳食1500大卡45脂肪` or `Chicken 350 kcal protein 30g carbs 20g fat 8g`, parses the name and the five macro fields on the device with no AI call or network request, and shows them in editable fields before anything is saved. Paste several foods, one per line, and each line gets its own editable row. Lines that do not parse or are missing values stay flagged in the preview and block saving until you fix them, and a 0 kcal row is refused like manual entry. kJ and 千焦 are converted to kcal, duplicate or unit-mismatched values are flagged instead of guessed, and rows are only written to the diary when you tap Save. The parser reads English and Simplified Chinese nutrition text. By DontBlameMe. Closes Codeberg [#165](https://codeberg.org/fitguy/Chompass/issues/165) by @NiklasMM
+
+### Fixed
+
+- **Later today can be planned, not eaten** (Android): with meal planning on, logging or pasting a meal for a time later today now shows it as planned instead of already eaten. The meal becomes eaten when you tap Log now. By DontBlameMe. Follows Codeberg [#204](https://codeberg.org/fitguy/Chompass/issues/204) by @cilgin
+
+- **Typed entries take less space** (Android): typing a calorie, macro, weight, limit, date or time value no longer leaves a tall empty gap around the input.
+
+- **Settings keeps your targets on screen** (Android): the Calories & macros rows now follow the stored profile instead of a one-time snapshot, so a slow or failed profile read no longer leaves the section empty for the rest of the session.
+
+- **Swiss food search shows omega-3** (Android): foods from the Swiss Food Composition Database now carry omega-3 (ALA + EPA + DHA), so salmon, flaxseed oil and the other database hits no longer show it as missing. Vitamin K and added sugar are not published by the Swiss database, so those stay blank.
+
+- **Checking off a meal-prepped item records the time you ate it** (Android): tapping the tick on a planned item now stamps the current device time and the meal slot for that time. Before, an item planned for today or an earlier day kept its planned time, so the diary showed the prep time instead of the meal time. By DontBlameMe. Closes Codeberg [#199](https://codeberg.org/fitguy/Chompass/issues/199)
+
+- **Clearing a body-fat reading keeps the accuracy you typed** (Android): the Clear action now saves the accuracy value you entered instead of dropping it.
+
+- **Fixed Launcher Icon holds through dark mode** (Android): with the switch on, the home-screen tile now stays the brand icon when the system changes between light and dark mode, so it no longer swaps on its own and vanishes from launchers that react badly to a swap. Closes Codeberg [#221](https://codeberg.org/fitguy/Chompass/issues/221) by @debitux
+
+Thanks to @DontBlameMe for the twelve PRs in this release.
+
+## [6.3.1] - 2026-12-02
+
+### Changed
+
+- **The model pickers offer each provider's current models** (Android and web app): Gemini, OpenAI, Claude, Grok, Mistral, Together, Hugging Face, Fireworks and Ollama Cloud now list the models those providers serve today, and models that were retired or replaced are gone. OpenAI's fallback model is now gpt-6-luna, and Ollama Cloud's is kimi-k3.1-pro.
+
+- **Speech-to-text defaults stay on supported models** (Android): OpenAI transcription now defaults to gpt-transcribe and AssemblyAI to universal-3-6-pro. Both replace models that are being shut down or are no longer documented.
+
+- **The built-in provider directory is current** (Android): when you add an OpenAI-compatible provider, the suggested endpoint and the vision model list come from the current provider list.
+
+### Fixed
+
+- **Swiss food search shows vitamin A** (Android): foods from the Swiss Food Composition Database now carry vitamin A (retinol activity equivalent), so carrot, spinach and the other database hits no longer show it as missing.
+
+- **The web app cannot stay stuck on an old cached version** (web app): the update toast is no longer the only way forward. An update that installs while the app is closed now applies at the next launch by itself, and when the served version is newer but the browser keeps starting the cached copy, the toast names that newer version and Reload clears the cached app files and reloads. The diary, settings and provider keys are not touched. Settings → About keeps showing the version you are on.
+
+- **The Add Food search box shows long text** (Android): the top field wraps as you type or paste a list instead of scrolling sideways, and grows up to four lines. After that the rest scrolls inside the field, so the tool buttons and results stay on screen. A pasted list with line breaks starts the analysis at once, and Enter still does. Closes Codeberg [#191](https://codeberg.org/fitguy/Chompass/issues/191) by @burdick-ryan
+
+- **Scanned products pick up later Open Food Facts corrections** (Android and web app): a barcode result was kept for good after the first scan, so a product whose Open Food Facts entry was completed later kept opening at the old values. Results now refresh after 30 days, and a product with no package weight or serving size on Open Food Facts refreshes on every scan while online. Offline scans still open the saved result.
+
+- **The barcode review says when the weight is unknown** (Android and web app): when Open Food Facts has no package weight and no serving size for a scanned product, the sheet opens at 100 g as before, and its notes line now says that amount is a placeholder and to set it from the label. The web app puts the same line in the entry note.
+
+- **Saving a Saved Food closes its editor** (Android): tapping Save in Settings → Saved Foods now closes the editor and returns to the list, so the change you made is visible right away instead of leaving the sheet open with no feedback. Closes Codeberg [#192](https://codeberg.org/fitguy/Chompass/issues/192) by @burdick-ryan
+
+- **Progress stops showing false empty states while it loads** (Android): after a cold start the body and calorie cards wait for the first data read instead of briefly saying there is no weight or no meals yet. The cards render as usual once the saved data arrives.
+
+- **The web app shows which version you run** (web app): Settings → About now lists the version, and the update toast names the version waiting to load, so "did the update arrive?" has an answer in the app.
+
+- **A swipe on the meal-times sheet keeps your edits** (Android): pulling the sheet down while a time change is unsaved shows the discard prompt and leaves the sheet open. Keep editing returns to the meal list, Discard closes the sheet. Closes Codeberg [#195](https://codeberg.org/fitguy/Chompass/issues/195)
+
+## [6.3.0] - 2026-11-26
+
+### Added
+
+- **The weight chart can hide the goal line** (Android and web app): the chart stretches to include the goal, so small changes look flat while the goal is far away. A new *Show goal line* switch turns the goal line off; the chart then zooms to the logged values. On Android the switch also hides the goal line of the body-fat chart. Find it in *Settings → Display → Customize progress* on Android and under *Settings → App & Display → Units & schedule* in the web app. It is on by default. Closes Codeberg [#190](https://codeberg.org/fitguy/Chompass/issues/190) by @NiklasMM
+
+- **Trackers get a Progress card** (Android and web app): turn on water, nicotine, or caffeine tracking and Progress shows their average per logged day for the chosen 1W, 1M, 3M, 6M, 1Y, or All range. Caffeine follows the Home total, including caffeine from food entries. Settings → Display → Customize progress controls which rows appear, offering only trackers that are on now or have past logs. Closes Codeberg [#154](https://codeberg.org/fitguy/Chompass/issues/154)
+
 - **Choose where copied entries go** (Android): copying diary rows now opens a paste sheet instead of a floating paste chip. Pick the day on the week strip, then paste at the rows' original times or at the current time. Scrolling the strip names the month of the week in view. Pasting onto another day switches the diary to it, and an undo snackbar removes the pasted rows. Design and translations by Philip Whiteside. Closes Codeberg [#140](https://codeberg.org/fitguy/Chompass/pulls/140)
-- **More scales sync straight into Chompass** (Android): Bluetooth scale sync now also understands generic SIG-standard scales (A&D UC-352BLE, Samsung GP-BELAD001BP0 and other PlainSIG models), Xiaomi Mi Scale v1/v2, and Renpho scales, alongside the Beurer/Sanitas/Medisana families. These three are verified against the upstream driver test suite, not on physical hardware — tell the tracker how yours behaves.
+- **More scales sync straight into Chompass** (Android): Bluetooth scale sync now also understands generic SIG-standard scales (A&D UC-352BLE, Samsung GP-BELAD001BP0 and other PlainSIG models), Xiaomi Mi Scale v1/v2, and Renpho scales, alongside the Beurer/Sanitas/Medisana families. These three are verified against the upstream driver test suite, not on physical hardware: tell the tracker how yours behaves.
 - **A running scale sync survives the screen turning off** (Android): the sync runs as a foreground service with a progress notification while it talks to the scale, so a weigh-in keeps going with the screen off, and a brief connection drop now gets one automatic retry instead of ending the run.
-- **Goal phases arrive in the web app** (web app): Settings → Goals gains Goal phases, matching the Android app — plan a cut, maintain or bulk window with its own calorie and macro targets over an inclusive date range. Day goals and the goal journal follow the window as it rolls, Progress shows how each phase went (average change per day, net, days logged), and removing a phase leaves manual day switches alone. It rides the profile, so backups and sync carry it with no format change.
+- **Goal phases arrive in the web app** (web app): Settings → Goals gains Goal phases, matching the Android app: plan a cut, maintain or bulk window with its own calorie and macro targets over an inclusive date range. Day goals and the goal journal follow the window as it rolls, Progress shows how each phase went (average change per day, net, days logged), and removing a phase leaves manual day switches alone. It rides the profile, so backups and sync carry it with no format change.
 - **Today's numbers stay in the shade** (Android): Settings → Trackers & Reminders → Notifications gains an Ongoing summary switch. It keeps today's calories with a progress bar and your macros in a notification that stays visible and updates as you log, at midnight, and after a reboot. By DontBlameMe. Closes Codeberg [#169](https://codeberg.org/fitguy/Chompass/issues/169)
 
 ### Changed
+
+- **Tapping a saved food in Add Food opens the amount right away** (Android): the row is logged at its last or default amount and its edit sheet opens with the serving amount focused, so correcting it is one tap on the keyboard instead of finding the row, opening it and scrolling to the amount. Save applies the change to that row; closing the sheet keeps the logged amount. The Saved Meals sheet behind More options still logs on tap without opening a sheet, and a long-press still reviews first. By DontBlameMe. Closes Codeberg [#159](https://codeberg.org/fitguy/Chompass/issues/159)
 
 - **The Home screen fits more of your day** (Android): the calorie ring keeps its size but sheds the slack around it, so the food log starts higher up; meal headers, the macro row and the View More link now share one margin. The Add Food search field matches the tool buttons beside it, and the meal review sheet's list reads on its own soft background instead of over the ring.
 - **Recipes log as one meal** (Android): recipes you build in the app now log the same way imported recipes do, as one named diary row with the ingredients listed inside, instead of one row per ingredient.
@@ -35,13 +102,21 @@ Style: entries follow the release-text style guide (maintainer-local, not publis
 - **Every calorie layout glides** (Android): switching days, logging food, and a change in workout burn now spring the ring or the bar, including the planned stretch and the burn shades, and the calorie figures slide instead of snapping.
 - **Ingredient rows take less room** (Android): each ingredient in the meal editor now shows its name on one line, without a tall outlined field, so three ingredients fit in the list where two used to.
 - **The scale sync sheet explains what the scale wants** (Android): when the scale has no saved profiles, the sheet says to create one on the scale itself (SET button, pick a slot) or register a new profile from the phone; a refused 4-digit code explains the mismatch and offers registering a new profile instead; and a scale that keeps failing to connect because of a stale pairing gets an unpair instruction with a button that opens Android's Bluetooth settings.
-- **Scale discovery scans smarter** (Android): the sync first scans for the Bluetooth services the supported families advertise, then falls back to a full scan — supported scales are found sooner, and scales that stay quiet are still found.
+- **Scale discovery scans smarter** (Android): the sync first scans for the Bluetooth services the supported families advertise, then falls back to a full scan. Supported scales are found sooner, and scales that stay quiet are still found.
 - **The photo note check asks once** (Android): when you analyze a photo without a note, the "Analyze now?" confirmation now appears only the first time. After you confirm once, later noteless single-photo logs run straight through; photos with a note and multi-photo logs still get their checks. Turning "Ask for a photo note" off and back on in Settings → Food & Entry brings the check back.
-- **Dates can be typed** (Android): date wheels gain the time picker's tap-to-type — tap the wheel to type the digits in your region's order (month/day/year or day/month/year), so jumping back a few weeks no longer means flicking through every month.
+- **Dates can be typed** (Android): date wheels gain the time picker's tap-to-type: tap the wheel to type the digits in your region's order (month/day/year or day/month/year), so jumping back a few weeks no longer means flicking through every month.
 - **Saved meals log on tap** (Android): tapping a saved meal or recipe in the list logs it right away; a long-press still opens the full review sheet.
 - **The calorie ring opens on the day type** (Android): with Health Connect, a training morning shows that day type's usual burn from the start. The number stays there unless you switch. If this hour looks much more like another day type, Home asks. A day with no type still starts at your usual burn and moves toward a lighter or harder day only when the same hour of past days supports it.
 
 ### Fixed
+
+- **The last diary entry no longer hides under the bottom bar** (web app): the page reserved the bottom chrome (nav, install banner, add button) inside the first screenful only, so with enough entries the last row ended under the bottom navigation and the floating add button covered part of it. The page now grows with its content and Home reserves the add-button zone, so every entry scrolls fully clear, on phones and on the wide layout alike. Closes Codeberg [#182](https://codeberg.org/fitguy/Chompass/issues/182)
+- **The "missing nutrition data" banner no longer covers Save on other pages** (web app): Home's fill-gaps reminder ("3 meals are missing nutrition data") stayed on screen on every other page, and its fixed strip sat over the top of the Edit Entry form's Save button. Tapping Save there opened the banner's sheet instead. The banner now belongs to Home only and is removed as soon as another page opens. Closes Codeberg [#181](https://codeberg.org/fitguy/Chompass/issues/181)
+- **Save on the Edit Entry form always resolves now** (web app): tapping Save could silently do nothing in two ways. Decimal grams below 10 (0.25 g sugar, 1.65 g saturated fat) failed the inputs' 0.1 step validation while sitting in the collapsed "more nutrition" section, where the browser could not focus them to explain. Save just did nothing; those inputs now accept any decimal. And the browser's own submit block fired before the app could react, so the form now checks itself on submit: collapsed sections open and the offending field gets the standard focus and message.
+- **Open Food Facts products that publish "prepared" values only now resolve** (web app and Android): some labels, like instant noodle mixes, print nutrition as prepared, and Open Food Facts stores only those values, so both apps showed the product as having no nutrition at all. Lookups now fall back to the prepared values when the product has no as-sold macros, prefer the as-sold values when both are published, and say so on the entry. A product without a labeled serving opens at 100 g of the prepared food, never at the whole package. Android search results follow the same rule. By DontBlameMe. Closes Codeberg [#176](https://codeberg.org/fitguy/Chompass/issues/176)
+- **Barcode scanning now works on browsers without a built-in detector** (web app): on those browsers the scanner showed a single frozen frame and fell back to manual entry, because the app's content security policy blocked compiling the bundled barcode reader. The policy now permits WebAssembly compilation only (JavaScript eval stays forbidden), so the bundled reader takes over automatically wherever the browser has no working native detector.
+- **A prescribed calorie target is reachable** (Android): a target outside the automatic floor and ceiling, such as a clinician's 1,700 kcal, can now be set on the Calories wheel, in the onboarding plan editor, and from the Recalculate result sheet. A value under the safety floor still asks for confirmation first. Closes Codeberg [#162](https://codeberg.org/fitguy/Chompass/issues/162)
+- **Add Food now says when Open Food Facts had no match** (Android): when the Open Food Facts search came back empty, the search sheet stayed silent, so results from the bundled USDA and Swiss databases read as if those were all the app has. A "no matches in Open Food Facts" note now appears under the databases heading. Relevant right now: Open Food Facts' search service has been returning empty results for products added after late 2024, an upstream outage on their side. Barcode scans use a different, live endpoint and are unaffected.
 
 - **Sync from scale can finish a Beurer BF 105 weigh-in** (Android): finding the scale no longer drops the connection, and a reading that has no notification support no longer closes the app.
 - **Fluid ounces read right on the water card** (Android): an empty day showed "1 fl oz" instead of 0, and an 8 fl oz serving stored one ounce low and read back as 7. Conversions now round both ways, and the water goal rows in Settings show fluid ounces when your units are imperial, with a fluid-ounce goal wheel to match. Closes Codeberg [#163](https://codeberg.org/fitguy/Chompass/issues/163) by [@burdick-ryan](https://codeberg.org/burdick-ryan)
@@ -53,9 +128,9 @@ Style: entries follow the release-text style guide (maintainer-local, not publis
 - **Delete-undo no longer fights the Add button** (Android): the "Food removed" snackbar now appears above the floating Add button instead of underneath it, so tapping Undo always undoes instead of opening Add Food, and the undo window stays open for 10 seconds instead of 4.
 - **The camera shutter reads to TalkBack** (Android): the in-app camera's round shutter button now announces "Take photo" to screen readers and automation instead of being an unlabeled circle.
 - **The ambient background stands still when your phone does** (Android): with animations removed in developer options or battery saver on, the wax field's tilt parallax now stops together with the wax drift, instead of redrawing the screen forever while the app sits idle.
-- **Unit switches keep the true amount** (Android): converting an entry to another unit (cups, oz, pieces) could silently round the stored amount — a 200 g ingredient shown as 7.14 oz came back as 7.1 oz with recalculated macros after saving. The stored amount now matches the value the picker shows, and the macros follow that same value.
+- **Unit switches keep the true amount** (Android): converting an entry to another unit (cups, oz, pieces) could silently round the stored amount: a 200 g ingredient shown as 7.14 oz came back as 7.1 oz with recalculated macros after saving. The stored amount now matches the value the picker shows, and the macros follow that same value.
 - **No more duplicate launcher icon** (Android): if the launcher icon was mid-switch when the app got interrupted (for example stopped by Android right after being backgrounded), two Chompass entries could remain in the app drawer; the next start now removes the leftover one. Closes Codeberg [#173](https://codeberg.org/fitguy/Chompass/issues/173)
-- **The paste sheet starts on today** (Android): copying diary rows while viewing another day no longer targets that day — the sheet opens on today, and the week strip still switches the target. Closes Codeberg [#171](https://codeberg.org/fitguy/Chompass/issues/171)
+- **The paste sheet starts on today** (Android): copying diary rows while viewing another day no longer targets that day: the sheet opens on today, and the week strip still switches the target. Closes Codeberg [#171](https://codeberg.org/fitguy/Chompass/issues/171)
 - **Barcode items open with the package weight** (Android, web app): when a barcode product has no labeled serving size, the review sheet showed "1 package" with the fallback 100 g totals, and only changing the quantity or saving set the real weight. The package size is now the portion basis, so a 250 ml drink opens as 1 package = 250 g with the macros to match. Closes Codeberg [#168](https://codeberg.org/fitguy/Chompass/issues/168)
 - **Home display toggles stay put** (Android): on Settings → Home display, a toggle like "Full nutrient names" could flip back on its own while the screen was still loading in the background. The setting you pick now stays picked.
 - **The store description names the GPL** (F-Droid): the listing text no longer says the app is MIT licensed. It is GPL-3.0-or-later, the same license as the app.

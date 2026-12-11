@@ -9,6 +9,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -23,8 +24,9 @@ import java.util.UUID
  * the catalog prefs round-trip validated catalogs.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [33], application = Application::class)
+@Config(sdk = [34], application = Application::class)
 class TrackerPresetRepositoryTest {
+    @get:Rule val freshDataStore = FreshDataStoreRule()
     @Test
     fun `caffeine reassignKind moves only matching kind`() = runBlocking {
         val prefs = PreferencesStore(RuntimeEnvironment.getApplication())

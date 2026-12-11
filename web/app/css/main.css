@@ -167,7 +167,11 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 
-html, body { height: 100%; }
+/* The body only needs a floor. With a fixed 100% height its bottom padding
+   (the nav, banner and FAB-zone reserves) stays inside the first screen and
+   never follows overflowing content (Codeberg #182). */
+html { height: 100%; }
+body { min-height: 100%; }
 
 body {
   margin: 0;
@@ -1524,6 +1528,15 @@ main.view {
 
 .fab[aria-expanded="true"] { transform: rotate(45deg); }
 
+/* Home reserves the FAB zone (its 1rem lift + 3.4rem size) so the last entry
+   scrolls clear of the add button, not only of the nav (Android parity with
+   the #156 fix; PWA half of #182). diary-view is an inline custom element:
+   block is what gives its bottom padding a place in flow. */
+diary-view {
+  display: block;
+  padding-bottom: 4.4rem;
+}
+
 .toast {
   position: fixed;
   left: 50%;
@@ -2111,6 +2124,12 @@ body:has(coach-view) .toast {
   font-weight: 600;
 }
 
+.progress-subtitle {
+  margin: 0.2rem 0 0.75rem;
+  font-size: 0.78rem;
+  color: color-mix(in srgb, var(--text) var(--opacity-muted), transparent);
+}
+
 .progress-avg {
   font-size: 0.94rem;
   font-weight: 500;
@@ -2274,12 +2293,32 @@ body:has(coach-view) .toast {
   border-radius: 0.25rem;
   background: color-mix(in srgb, var(--teal) 16%, transparent);
   overflow: hidden;
+  position: relative;
 }
 
 .macro-progress__fill {
+  position: relative;
   height: 0.5rem;
   border-radius: 0.25rem;
   transition: width 300ms ease;
+}
+
+/* ±10% tolerance band segment (#206): stronger tint over the track, plus the
+   target tick at the goal position. Sits under the fill in paint order. */
+.macro-progress__band {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: color-mix(in srgb, var(--tube-color) 30%, transparent);
+}
+
+.macro-progress__tick {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: color-mix(in srgb, var(--text) 65%, transparent);
 }
 
 /* Android BodyMetricToggle segmented control */
@@ -3085,6 +3124,13 @@ form.entry-form > button.btn--primary,
 .update-toast__text {
   min-width: 0;
   flex: 1;
+}
+
+.update-toast__version {
+  margin-left: 0.4rem;
+  color: var(--muted);
+  font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
 }
 
 .update-toast__actions {
@@ -5365,6 +5411,13 @@ body.camera-open {
   font-style: italic;
   letter-spacing: 0.005em;
   color: var(--muted);
+}
+
+.brand-lockup__version {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
 }
 
 /* —— Reduced motion —— */

@@ -334,6 +334,10 @@ class PreferencesStore(private val appContext: Context) : NutritionSyncStore {
     ) = applyCaffeineBucketChangesImpl(upsertsByMonth, removalIdsByMonth)
     val manualActiveEntries: Flow<List<ManualActiveEntry>> get() = manualActiveEntriesImpl
     suspend fun setManualActiveEntries(entries: List<ManualActiveEntry>) = setManualActiveEntriesImpl(entries)
+    // Supplement reminders (Codeberg #201); local-only, reminder config only.
+    val supplementReminders: Flow<List<app.chompass.models.SupplementReminder>> get() = supplementRemindersImpl
+    suspend fun setSupplementReminders(reminders: List<app.chompass.models.SupplementReminder>) =
+        setSupplementRemindersImpl(reminders)
     // Optional intermittent-fasting timer (docs/local/PLAN_FASTING_TRACKER.md); local-only.
     val fastingEnabled: Flow<Boolean> get() = fastingEnabledImpl
     suspend fun setFastingEnabled(v: Boolean) = setFastingEnabledImpl(v)
@@ -486,6 +490,11 @@ class PreferencesStore(private val appContext: Context) : NutritionSyncStore {
     val progressNutrientAveragesSelection: Flow<Set<String>> get() = progressNutrientAveragesSelectionImpl
     suspend fun setProgressNutrientAveragesSelection(keys: Set<String>) =
         setProgressNutrientAveragesSelectionImpl(keys)
+    val progressShowGoalRule: Flow<Boolean> get() = progressShowGoalRuleImpl
+    suspend fun setProgressShowGoalRule(v: Boolean) = setProgressShowGoalRuleImpl(v)
+    val progressHiddenTrackedItems: Flow<Set<String>> get() = progressHiddenTrackedItemsImpl
+    suspend fun setProgressHiddenTrackedItems(keys: Set<String>) =
+        setProgressHiddenTrackedItemsImpl(keys)
 
     val mealSchedule: Flow<app.chompass.models.MealSchedule> get() = mealScheduleImpl
     suspend fun setMealSchedule(schedule: app.chompass.models.MealSchedule) = setMealScheduleImpl(schedule)
@@ -709,6 +718,8 @@ class PreferencesStore(private val appContext: Context) : NutritionSyncStore {
     val webDavUrl: Flow<String> get() = webDavUrlImpl
     suspend fun setWebDavUrl(url: String) = setWebDavUrlImpl(url)
     val mealieBaseUrl: Flow<String> get() = mealieBaseUrlImpl
+    val tandoorBaseUrl: Flow<String> get() = tandoorBaseUrlImpl
+    suspend fun setTandoorBaseUrl(url: String) = setTandoorBaseUrlImpl(url)
     suspend fun setMealieBaseUrl(url: String) = setMealieBaseUrlImpl(url)
     val webDavUsername: Flow<String> get() = webDavUsernameImpl
     suspend fun setWebDavUsername(username: String) = setWebDavUsernameImpl(username)

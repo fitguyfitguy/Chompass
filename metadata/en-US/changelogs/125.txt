@@ -1,0 +1,11 @@
+• Quick Paste turns pasted nutrition text into food rows: one food per line, parsed on the device with no AI call, shown in editable fields before anything is saved (Android).
+• A meal logged or pasted for a later time today is saved as planned, not eaten; tap Log now to mark it eaten (Android).
+• Progress bars shade a 10% tolerance band around each target, with a tick at the goal, and the daily calorie chart shades the same zone (Android and web app).
+• Supplement reminders: add creatine, vitamins or any supplement by name and set the times you want a nudge; nothing is logged (Android).
+• Recipes import from a self-hosted Tandoor instance (Android).
+• A hand-added ingredient in a meal opens an editor for calories, protein, carbs and fat (Android).
+• Settings keeps your calorie and macro targets on screen instead of a one-time snapshot (Android).
+• Swiss food search shows omega-3 (Android).
+• Checking off a meal-prepped item records the time you ate it (Android).
+• The fixed launcher icon holds through dark mode (Android).
+• Typed entries take less space, and clearing a body-fat reading keeps the accuracy you typed (Android).

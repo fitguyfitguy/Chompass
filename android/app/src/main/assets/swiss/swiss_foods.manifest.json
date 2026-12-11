@@ -1,12 +1,14 @@
 {
-  "dataset_version": "swiss-sfdc-2026-08",
+  "dataset_version": "swiss-sfdc-2026-12",
   "food_count": 4760,
-  "sha256": "4b03fda57643856cefec537b1f9351426edda511c78711cedd2f847e06991fca",
   "langs": [
     "en",
     "de",
     "fr",
     "it"
   ],
-  "source": "Swiss Food Composition Database (naehrwertdaten.ch)"
+  "source": "Swiss Food Composition Database (naehrwertdaten.ch)",
+  "vitamin_a_source": "naehrwertdaten.ch XLSX v7.1 (2026-07), Vitamin A activity RAE",
+  "omega3_source": "naehrwertdaten.ch XLSX v7.1 (2026-07), omega-3 = ALA + EPA + DHA (g); DPA not published",
+  "sha256": "ab131b79e98bcc694f711beff07fc107aa7309f9ed04512f35406eb930d4af78"
 }

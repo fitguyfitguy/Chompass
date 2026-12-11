@@ -731,6 +731,10 @@ internal data class AiCallConfig(
     val reasoningEffort: OpenRouterReasoningEffort,
     val goalRecalcTier: GoalRecalcTierOverride,
     val fallbackEnabled: Boolean,
+    /** Raw global Gemini-search switch, kept so [forProfile] can re-derive it. */
+    val globalGeminiGoogleSearch: Boolean,
+    /** Raw global read timeout, kept so [forProfile] can re-derive it. */
+    val globalReadTimeoutSeconds: Int,
 ) {
     // Derived compat accessors: pre-profile call sites read provider/model/url
     // straight off the config snapshot.
@@ -742,6 +746,19 @@ internal data class AiCallConfig(
     val visionModel: String? get() = profile.visionModel
     /** Raw profile Coach slot; null = [selectedModel] serves Coach too. */
     val coachModel: String? get() = profile.coachModel
+
+    /**
+     * The same snapshot re-pointed at [profile] for a fallback leg: per-profile
+     * derivations are recomputed from the raw globals, so both legs share one
+     * DataStore read and a settings write mid-call cannot tear them apart.
+     */
+    fun forProfile(profile: AiProfile): AiCallConfig = copy(
+        profile = profile,
+        fallbackProfile = null,
+        maxResponseTokens = responseCapFor(profile.provider, reasoningEffort),
+        aiReadTimeoutSeconds = effectiveReadTimeoutSeconds(profile, globalReadTimeoutSeconds),
+        geminiGoogleSearch = profile.geminiGoogleSearch ?: globalGeminiGoogleSearch,
+    )
 }
 
 /** In-memory stand-in used when the profile store is empty (pre-migration call). */
@@ -769,6 +786,8 @@ internal suspend fun PreferencesStore.aiCallConfigImpl(
     }
     val reasoningEffort = profile.reasoningEffort?.let(OpenRouterReasoningEffort::fromStorage)
         ?: OpenRouterReasoningEffort.fromStorage(prefs[Keys.OPENROUTER_REASONING_EFFORT])
+    val globalGeminiGoogleSearch = prefs[Keys.GEMINI_GOOGLE_SEARCH_ENABLED] ?: false
+    val globalReadTimeoutSeconds = prefs[Keys.AI_READ_TIMEOUT_SECONDS] ?: DEFAULT_AI_READ_TIMEOUT_SECONDS
     return AiCallConfig(
         profile = profile,
         fallbackProfile = fallbackProfile,
@@ -776,10 +795,12 @@ internal suspend fun PreferencesStore.aiCallConfigImpl(
         userContext = prefs[Keys.USER_CONTEXT].orEmpty(),
         allowInsecureHttp = prefs[Keys.ALLOW_INSECURE_HTTP] ?: false,
         maxResponseTokens = responseCapFor(profile.provider, reasoningEffort),
-        aiReadTimeoutSeconds = effectiveReadTimeoutSeconds(profile, prefs[Keys.AI_READ_TIMEOUT_SECONDS] ?: DEFAULT_AI_READ_TIMEOUT_SECONDS),
-        geminiGoogleSearch = profile.geminiGoogleSearch ?: (prefs[Keys.GEMINI_GOOGLE_SEARCH_ENABLED] ?: false),
+        aiReadTimeoutSeconds = effectiveReadTimeoutSeconds(profile, globalReadTimeoutSeconds),
+        geminiGoogleSearch = profile.geminiGoogleSearch ?: globalGeminiGoogleSearch,
         reasoningEffort = reasoningEffort,
         goalRecalcTier = GoalRecalcTierOverride.fromStorage(prefs[Keys.GOAL_RECALC_TIER]),
         fallbackEnabled = prefs[Keys.FALLBACK_ENABLED] ?: true,
+        globalGeminiGoogleSearch = globalGeminiGoogleSearch,
+        globalReadTimeoutSeconds = globalReadTimeoutSeconds,
     )
 }

@@ -199,7 +199,7 @@ data class Recipe(
     val ingredients: List<RecipeIngredient> = emptyList(),
     @Serializable(with = InstantSerializer::class)
     val createdAt: Instant = Instant.now(),
-    /** Import stamp, e.g. `mealie:<slug>`. Null for hand-built recipes. */
+    /** Import stamp, e.g. `mealie:<slug>` or `tandoor:<host>:<id>`. Null for hand-built recipes. */
     val source: String? = null,
     val nutritionCalories: Int? = null,
     val nutritionProtein: Double? = null,
@@ -268,5 +268,6 @@ data class Recipe(
 
     companion object {
         const val MEALIE_SOURCE_PREFIX = "mealie:"
+        const val TANDOOR_SOURCE_PREFIX = "tandoor:"
     }
 }

@@ -1,11 +1,15 @@
 // @ts-check
 import { captureRerender } from "../lib/ui/rerender.js";
+import { APP_VERSION } from "../lib/version.js";
 import {
   profile as profileStore,
   foodEntries,
   weights,
   bodyFat,
   measurements,
+  water,
+  nicotine,
+  caffeine,
   dailyNotes,
   prefs,
   goalJournal,
@@ -90,7 +94,7 @@ import {
   MIN_PROFILES,
   MAX_PROFILES,
 } from "../lib/chompass-core/macro-plan-edit.js";
-import { resolveDay, resolveDayJournaled } from "../lib/chompass-core/macro-plan.js";
+import { buildJournalByDate, resolveDay, resolveDayJournaled } from "../lib/chompass-core/macro-plan.js";
 import { applyPhase, removePhase, validatePhase, phaseAdherence, MAX_SPAN_DAYS } from "../lib/chompass-core/goal-phase-edit.js";
 import { applyingAiGoalsToPlan } from "../lib/chompass-core/macro-plan-edit.js";
 import { refreshGoalJournal } from "../lib/goal-journal-store.js";
@@ -1269,7 +1273,18 @@ export class SettingsView extends HTMLElement {
   }
 
   async renderUnits() {
-    const p = await prefs.load();
+    const [p, waterLogs, nicotineLogs, caffeineLogs] = await Promise.all([
+      prefs.load(),
+      water.all(),
+      nicotine.all(),
+      caffeine.all(),
+    ]);
+    const hiddenTrackers = new Set(p.progressHiddenTrackedItems ?? []);
+    const trackerToggles = [
+      { id: "water", label: t("diary.water"), available: p.showWater === true || waterLogs.length > 0 },
+      { id: "nicotine", label: t("diary.nicotine"), available: p.showNicotine === true || nicotineLogs.length > 0 },
+      { id: "caffeine", label: t("diary.caffeine"), available: p.showCaffeine === true || caffeineLogs.length > 0 },
+    ].filter((toggle) => toggle.available);
     this.innerHTML = `
       ${subpageBar(t("settings.app.units"), { backHref: SETTINGS_PARENT.units })}
       <form class="entry-form card" id="units-form">
@@ -1345,6 +1360,11 @@ export class SettingsView extends HTMLElement {
               .join("")}
           </select>
           <label class="checkbox-row">
+            <input type="checkbox" id="progressShowGoalRule" name="progressShowGoalRule" value="true" ${p.progressShowGoalRule !== false ? "checked" : ""} />
+            <span>${escapeHtml(t("settings.progress_show_goal_rule"))}</span>
+          </label>
+          <p class="field-hint">${escapeHtml(t("settings.progress_show_goal_rule_subtitle"))}</p>
+          <label class="checkbox-row">
             <input type="checkbox" id="progressNutrientAverages" name="progressNutrientAverages" value="true" ${p.progressNutrientAverages ? "checked" : ""} />
             <span>${escapeHtml(t("settings.progress_nutrient_averages"))}</span>
           </label>
@@ -1362,6 +1382,20 @@ export class SettingsView extends HTMLElement {
             })()}
           </fieldset>
 
+          ${trackerToggles.length
+            ? `<fieldset class="nutrient-picker" id="trackedItemsPicker">
+                <legend class="section-label">${escapeHtml(t("progress.trackers_title"))}</legend>
+                ${trackerToggles
+                  .map(
+                    (toggle) => `
+                    <label class="nutrient-picker__row">
+                      <input type="checkbox" name="progressTrackedItems" value="${toggle.id}" ${hiddenTrackers.has(toggle.id) ? "" : "checked"} />
+                      <span>${escapeHtml(toggle.label)}</span>
+                    </label>`,
+                  )
+                  .join("")}
+              </fieldset>`
+            : ""}
         </div>
         <p class="section-label">${t("settings.units.meal_times")}</p>
         <div class="field-row field-row--2">
@@ -1377,6 +1411,22 @@ export class SettingsView extends HTMLElement {
     this.querySelector("#units-form")?.addEventListener("submit", async (ev) => {
       ev.preventDefault();
       const fd = new FormData(/** @type {HTMLFormElement} */ (ev.target));
+      const shownTrackedItems = new Set(
+        [
+          .../** @type {NodeListOf<HTMLInputElement>} */ (
+            (/** @type {HTMLFormElement} */ (ev.target)).querySelectorAll(
+              'input[name="progressTrackedItems"]',
+            )
+          ),
+        ]
+          .filter((el) => el.checked)
+          .map((el) => el.value),
+      );
+      const hiddenAfterSave = new Set(hiddenTrackers);
+      for (const toggle of trackerToggles) {
+        if (shownTrackedItems.has(toggle.id)) hiddenAfterSave.delete(toggle.id);
+        else hiddenAfterSave.add(toggle.id);
+      }
       await prefs.save({
         energyUnit: /** @type {"kcal"|"kj"} */ (fd.get("energyUnit") || "kcal"),
         weightUnit: /** @type {any} */ (fd.get("weightUnit")),
@@ -1386,6 +1436,7 @@ export class SettingsView extends HTMLElement {
         weekStartDay: /** @type {"monday"|"sunday"|"saturday"} */ (String(fd.get("weekStartDay") || "monday")),
         weekStartsOnMonday: String(fd.get("weekStartDay") || "monday") === "monday",
         progressDefaultRangeId: String(fd.get("progressDefaultRangeId") || "1W"),
+        progressShowGoalRule: fd.get("progressShowGoalRule") === "true",
         progressNutrientAverages: fd.get("progressNutrientAverages") === "true",
         progressNutrientAveragesSelection: [
           .../** @type {NodeListOf<HTMLInputElement>} */ (
@@ -1394,6 +1445,7 @@ export class SettingsView extends HTMLElement {
             )
           ),
         ].filter((el) => el.checked).map((el) => el.value),
+        progressHiddenTrackedItems: [...hiddenAfterSave],
         mealBreakfastStart: timeInputToMinutes(String(fd.get("mealBreakfastStart"))),
         mealLunchStart: timeInputToMinutes(String(fd.get("mealLunchStart"))),
         mealDinnerStart: timeInputToMinutes(String(fd.get("mealDinnerStart"))),
@@ -2207,6 +2259,7 @@ export class SettingsView extends HTMLElement {
         ${brandMarkSvg({ idle: true })}
         ${brandWordmark()}
         <p class="brand-lockup__tagline">${t("settings.about.brand_tagline")}</p>
+        <p class="brand-lockup__version">v${APP_VERSION}</p>
       </div>
       <div class="card">
         <p style="margin:0 0 0.6rem;">${t("settings.about.intro")}</p>
@@ -2341,9 +2394,10 @@ export class SettingsView extends HTMLElement {
       // Day types (#60): journal-first (frozen actuals for past days), live
       // resolution for gaps/today — matches the Android DiaryExporter.
       const today = todayIso();
+      const journalByDate = buildJournalByDate(journal);
       for (const e of entries) {
         if (!targetsByDay[e.date]) {
-          targetsByDay[e.date] = resolveDayJournaled(journal, prof.macroPlan ?? null, targets, e.date, today).targets;
+          targetsByDay[e.date] = resolveDayJournaled(journal, prof.macroPlan ?? null, targets, e.date, today, journalByDate).targets;
         }
       }
     }

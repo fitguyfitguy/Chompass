@@ -1,29 +1,42 @@
 # Device pass (6.2.0-beta.2): Coach quick-prompt editor round trip (#155).
 # Add a custom prompt, save, verify it renders and sends in Coach, survives a
 # restart, then disable the strip and verify the chip row hides.
+# Selectors use the German strings (device locale de-DE, values-de/strings.xml).
 appId: app.chompass.debug
 name: Coach quick prompts customize and disable
 ---
 - launchApp:
     clearState: false
-- tapOn: "Settings"
-- tapOn: "Coach tab, custom instructions"
-- assertVisible: "Quick prompts"
-- assertVisible: "3 shown"
-- tapOn: "Quick prompts"
-- assertVisible: "How am I doing this week?"
-- tapOn: "Add custom"
-- tapOn: "Label"
+- tapOn: "Einstellungen"
+# The Coach group sits below the fold on the settings hub.
+- scrollUntilVisible:
+    element:
+      text: "Coach-Tab, benutzerdefinierte Anweisungen"
+    direction: DOWN
+- tapOn: "Coach-Tab, benutzerdefinierte Anweisungen"
+- assertVisible: "Schnellprompts"
+- assertVisible: "4 angezeigt"   # LOSE goal defaults
+- tapOn: "Schnellprompts"
+- assertVisible: "Wie viel werde ich in 30 Tagen wiegen?"   # LOSE default chip
+- tapOn: "Eigenen hinzufügen"
+- tapOn: "Beschriftung"
 - inputText: "Salt check"
-- tapOn: "Prompt"
+- tapOn: "Prompttext"
 - inputText: "How much salt should I eat today?"
-- tapOn: "Save"
+- tapOn: "Speichern"
 - assertVisible: "Salt check"
-- tapOn: "Save"
-- assertVisible: "4 shown"
+- tapOn: "Speichern"
+- assertVisible: "5 angezeigt"
 # Coach renders the custom chip and tapping sends its prompt verbatim.
-- tapOn: "Settings"
-- tapOn: "Coach"
+- tapOn: "Einstellungen"
+- tapOn: "Trainer"                      # nav_coach
+# The chip row is a horizontal LazyRow; the custom chip is the fifth.
+- swipe:
+    start: "90%, 77%"
+    end: "10%, 77%"
+- swipe:
+    start: "90%, 77%"
+    end: "10%, 77%"
 - assertVisible: "Salt check"
 - tapOn: "Salt check"
 - assertVisible: "How much salt should I eat today?"
@@ -31,18 +44,23 @@ name: Coach quick prompts customize and disable
 - stopApp
 - launchApp:
     clearState: false
-- tapOn: "Settings"
-- tapOn: "Coach tab, custom instructions"
-- assertVisible: "4 shown"
+- tapOn: "Einstellungen"
+- scrollUntilVisible:
+    element:
+      text: "Coach-Tab, benutzerdefinierte Anweisungen"
+    direction: DOWN
+- tapOn: "Coach-Tab, benutzerdefinierte Anweisungen"
+- assertVisible: "5 angezeigt"
 # Disable: delete every entry and save the empty list.
-- tapOn: "Quick prompts"
-- tapOn: "Delete"
-- tapOn: "Delete"
-- tapOn: "Delete"
-- tapOn: "Delete"
-- assertVisible: "Quick prompts are hidden."
-- tapOn: "Save"
-- assertVisible: "Hidden"
-- tapOn: "Settings"
-- tapOn: "Coach"
+- tapOn: "Schnellprompts"
+- tapOn: "Löschen"
+- tapOn: "Löschen"
+- tapOn: "Löschen"
+- tapOn: "Löschen"
+- tapOn: "Löschen"
+- assertVisible: "Schnellprompts sind ausgeblendet.*"
+- tapOn: "Speichern"
+- assertVisible: "Ausgeblendet"   # empty list renders the hidden summary, not "0 angezeigt"
+- tapOn: "Einstellungen"
+- tapOn: "Trainer"                      # nav_coach
 - assertNotVisible: "Salt check"

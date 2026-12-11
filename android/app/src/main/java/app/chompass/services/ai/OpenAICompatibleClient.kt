@@ -83,7 +83,7 @@ object OpenAICompatibleClient {
      * Flat `reasoning_effort` value the official OpenAI chat endpoint needs for
      * tool calls. Chat Completions accepts `function` tools on the GPT-5.4+ and
      * GPT-6 ids only with reasoning off; the GPT-4.x ids are non-reasoning and
-     * take no field. Runtime-only lineup ids (e.g. `gpt-6-astra`, #107) reject
+     * take no field. Runtime-only lineup ids (e.g. `gpt-6-nebula`, #107) reject
      * `none` with HTTP 400 and cannot call tools on Chat Completions at all, so
      * curated-list membership is the gate.
      */

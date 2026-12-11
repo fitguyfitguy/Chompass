@@ -11,6 +11,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -25,8 +26,9 @@ import org.robolectric.annotation.Config
  * 1000 ids with oldest-first eviction.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [33], application = android.app.Application::class)
+@Config(sdk = [34], application = android.app.Application::class)
 class WeightHcTombstoneTest {
+    @get:Rule val freshDataStore = FreshDataStoreRule()
     private lateinit var prefs: PreferencesStore
     private lateinit var profiles: ProfileRepository
     private lateinit var health: HealthConnectManager
@@ -44,18 +46,15 @@ class WeightHcTombstoneTest {
 
     @Test
     fun deletedImportStaysDeletedOnReimport() = runBlocking {
-        // "wt-tombstone-t1" is unique to this test: the DataStore singleton leaks
-        // across tests in the sandbox, so a shared seed would tombstone the id a
-        // sibling test still needs to import.
+        // The store is cleared per test by FreshDataStoreRule.
         repo.importExternalWeights(
             listOf(ExternalWeight(time = now, weightKg = 82.5, clientRecordId = null, recordId = "wt-tombstone-t1"))
         )
         val imported = prefs.weightEntries.first().single()
         repo.deleteEntry(imported.id)
         assertTrue(prefs.weightEntries.first().isEmpty())
-        // contains, not equality: the DataStore singleton leaks across sandbox
-        // tests, so earlier tests' ids may legitimately still be listed.
-        assertTrue(prefs.healthDeletedWeightIds.first().contains(imported.id))
+        // The store is cleared per test by FreshDataStoreRule.
+        assertEquals(listOf(imported.id), prefs.healthDeletedWeightIds.first())
 
         // The same record on the next backfill maps onto the same deterministic
         // id and must be dropped instead of resurrecting.

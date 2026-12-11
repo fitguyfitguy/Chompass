@@ -152,13 +152,26 @@ test("exportSyncDocument round-trips food id", () => {
   assert.equal(live[0].constituents[0].caffeineMg, null);
 });
 
-test("sync 1.4 accepted, newer rejected", () => {
+test("sync 1.0-1.5 accepted, newer rejected", () => {
   assert.equal(SYNC_FORMAT_VERSION, "1.3");
-  for (const v of ["1.0", "1.1", "1.2", "1.3", "1.4"]) {
+  for (const v of ["1.0", "1.1", "1.2", "1.3", "1.4", "1.5"]) {
     assert.ok(SYNC_IMPORT_VERSIONS.has(v), v);
   }
-  const doc = { export: { app: "Chompass", kind: "sync", format_version: "1.5" } };
-  assert.throws(() => parseSyncDocument(doc), UnsupportedSyncFormatError);
+  const doc = { export: { app: "Chompass", kind: "sync", format_version: "9.9" } };
+  assert.throws(() => parseSyncDocument(doc), /Unsupported format_version/);
+});
+
+test("Android sync 1.5 composition sample parses with serving units", () => {
+  const parsed = parseSyncDocument(loadParityFixture("sync-composition-sample.json"));
+  assert.equal(parsed.export.format_version, "1.5");
+  assert.equal(parsed.food_entries.length, 2);
+  assert.equal(parsed.body_composition.length, 3);
+  assert.equal(parsed.weights.length, 1);
+  const chicken = parsed.food_entries[0].constituents[0];
+  assert.equal(chicken.name, "Chicken");
+  assert.equal(chicken.quantity_g, 180);
+  assert.equal(chicken.selected_serving_unit, "piece");
+  assert.equal(chicken.selected_serving_quantity, 2);
 });
 
 test("exportSyncDocument stamps 1.4 iff photo refs present, round-trips them", () => {

@@ -3,6 +3,7 @@ package app.chompass.services.ai
 import android.app.ActivityManager
 import android.app.Application
 import android.content.Context
+import app.chompass.data.FreshDataStoreRule
 import app.chompass.data.PreferencesStore
 import app.chompass.models.AIProvider
 import app.chompass.models.FoodEntry
@@ -29,6 +30,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -45,8 +47,9 @@ import org.robolectric.annotation.Config
  * which provider/model/tier actually answered and whether a fallback fired.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [33], application = Application::class)
+@Config(sdk = [34], application = Application::class)
 class GoalTierSelectionTest {
+    @get:Rule val freshDataStore = FreshDataStoreRule()
     private lateinit var server: MockWebServer
     private lateinit var prefs: PreferencesStore
 
@@ -146,7 +149,7 @@ class GoalTierSelectionTest {
             prefs.setFallbackEnabled(false)
             // Pin the primary model: debug builds default to flash-lite, which
             // runs the SAFE goal tier — these tests plumb the SMART prompt.
-            prefs.setSelectedAIModel("gemini-3.7-flash")
+            prefs.setSelectedAIModel("gemini-3.8-flash")
         }
     }
 

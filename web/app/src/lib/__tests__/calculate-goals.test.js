@@ -289,3 +289,11 @@ test("calculateGoalsWithAi_leavesCapToProviderDefault", async () => {
   assert.equal(requests.length, 1);
   assert.equal(requests[0].maxTokens, undefined);
 });
+
+test("parseGoalCalculation rejects unparseable text", () => {
+  assert.throws(() => parseGoalCalculation("not json"), /Could not parse goal calculation/);
+});
+
+test("parseGoalCalculation rejects a reply without calories", () => {
+  assert.throws(() => parseGoalCalculation('{"protein":140}'), /missing calories/);
+});

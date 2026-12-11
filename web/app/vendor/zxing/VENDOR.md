@@ -1,12 +1,12 @@
 # Vendored: zxing-wasm (reader-only build)
 
-- Package: `zxing-wasm` v3.1.2 (https://github.com/Sec-ant/zxing-wasm)
+- Package: `zxing-wasm` v3.1.8 (https://github.com/Sec-ant/zxing-wasm)
 - License: MIT (wrapper) / Apache-2.0 (embedded zxing-cpp)
-- Files (downloaded 2026-07-23 from jsDelivr, pinned version):
-  - `zxing-reader.js` — `https://cdn.jsdelivr.net/npm/zxing-wasm@3.1.2/dist/iife/reader/index.js`
-    - sha256 `bddd65fa7160b050111eaa5417f238715bd31e7d5703211d6e5b15576d3a3532`
-  - `zxing_reader.wasm` — `https://cdn.jsdelivr.net/npm/zxing-wasm@3.1.2/dist/reader/zxing_reader.wasm`
-    - sha256 `0e8d688d71932ebb6b8b33f700d43d3cb997f59ed9cab3c05102d7f10288a392`
+- Files (downloaded 2026-12-02 from jsDelivr, pinned version):
+  - `zxing-reader.js` — `https://cdn.jsdelivr.net/npm/zxing-wasm@3.1.8/dist/iife/reader/index.js`
+    - sha256 `7eae17ea3809796ea13b63d175a404dcea1e2f737697e90656fb374b16583758`
+  - `zxing_reader.wasm` — `https://cdn.jsdelivr.net/npm/zxing-wasm@3.1.8/dist/reader/zxing_reader.wasm`
+    - sha256 `8451d7fe72f3d8e9ced56c7b6805e8bab88a0c218bfcd25c47c0a999e8188f3d`
 
 Why the IIFE build: the ES build (`dist/es/reader/`) is not self-contained (imports
 `../share.js`, `../bindings/*`), which would mean vendoring a file tree and pulling

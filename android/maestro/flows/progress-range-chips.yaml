@@ -14,11 +14,7 @@ name: Progress tab and range chips
 - extendedWaitUntil:                        # seeded chart titles
     visible: "Gewicht"
     timeout: 10000
-- tapOn:                                  # range chip (if the device renders
-    text: "1 Monat"                       # "1M" instead, adjust both labels)
-    optional: true
+- tapOn: "1M"                               # progress_range_month
 - assertVisible: "Gewicht"
-- tapOn:
-    text: "1 Woche"                       # range chip back
-    optional: true
+- tapOn: "1W"                               # progress_range_week
 - assertVisible: "Fortschritt anpassen"

@@ -14,8 +14,10 @@ name: WebDAV photo resync
 - tapOn: "Einstellungen"
 - tapOn: "Daten & Backup"
 - tapOn: "Synchronisierung"
-- extendedWaitUntil:
-    visible: "Jetzt synchronisieren"
+- scrollUntilVisible:
+    element:
+      text: "Jetzt synchronisieren"
+    direction: down
     timeout: 20000
 - tapOn: "Jetzt synchronisieren"
 - extendedWaitUntil:

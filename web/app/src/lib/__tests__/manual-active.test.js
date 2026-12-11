@@ -52,7 +52,7 @@ describe("manual active burn helpers", () => {
   it("resolveGaugeTarget hold-back delegates to addActiveGaugeTarget", () => {
     assert.equal(
       resolveGaugeTarget(2200, 1800, { calories: 450, source: "estimated" }, 50, false),
-      addActiveGaugeTarget(2200, 1800, { calories: 450 }),
+      2250,
     );
     assert.equal(resolveGaugeTarget(2200, 1800, null, 0, false), 2200);
   });

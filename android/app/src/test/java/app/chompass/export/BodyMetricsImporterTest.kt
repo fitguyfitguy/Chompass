@@ -237,4 +237,13 @@ class BodyMetricsImporterTest {
         val old = success(json10)
         assertTrue(old.compositions.isEmpty())
     }
+
+    @Test
+    fun `malformed json and foreign app are rejected`() {
+        assertTrue(BodyMetricsImporter.parse("{not json", ZoneOffset.UTC) is BodyMetricsImportResult.Malformed)
+        assertTrue(
+            BodyMetricsImporter.parse("""{"export":{"app":"nobody"}}""", ZoneOffset.UTC)
+                is BodyMetricsImportResult.UnsupportedFormat,
+        )
+    }
 }

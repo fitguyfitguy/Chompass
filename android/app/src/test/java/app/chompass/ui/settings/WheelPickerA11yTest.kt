@@ -20,6 +20,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.chompass.BuildConfig
 import app.chompass.ui.components.NumericWheelPicker
 import app.chompass.ui.components.WheelPicker
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -77,28 +78,20 @@ class WheelPickerA11yTest {
 
         val centerNode = composeRule.onNodeWithText("3").fetchSemanticsNode()
         val center = centerNode.config
-        assert(center.getOrNull(SemanticsProperties.Selected) == true) {
-            "center wheel row must expose selected=true (audit H1)"
-        }
+        assertTrue("center wheel row must expose selected=true (audit H1)", center.getOrNull(SemanticsProperties.Selected) == true)
         // Debug builds append ", selected" so device dumps can tell which row
         // is centred (uiautomator reports selected="false" for every row);
         // release announces the bare label.
         val expectedCenterDescription = if (BuildConfig.DEBUG) "3, selected" else "3"
-        assert(
-            center.getOrNull(SemanticsProperties.ContentDescription) ==
-                listOf(expectedCenterDescription)
-        ) {
-            "center wheel row must expose its label as contentDescription (audit H1)"
-        }
+        assertTrue(
+            "center wheel row must expose its label as contentDescription (audit H1)",
+            center.getOrNull(SemanticsProperties.ContentDescription) == listOf(expectedCenterDescription),
+        )
 
         val offCenter = composeRule.onNodeWithText("4").fetchSemanticsNode().config
-        assert(offCenter.getOrNull(SemanticsProperties.Selected) == false) {
-            "non-center wheel row must expose selected=false (audit H1)"
-        }
+        assertTrue("non-center wheel row must expose selected=false (audit H1)", offCenter.getOrNull(SemanticsProperties.Selected) == false)
 
-        assert(containerStateDescription(centerNode) == "3") {
-            "wheel container must expose the live center value as its state (audit H1)"
-        }
+        assertTrue("wheel container must expose the live center value as its state (audit H1)", containerStateDescription(centerNode) == "3")
     }
 
     @Test
@@ -154,10 +147,8 @@ class WheelPickerA11yTest {
 
         val wheelRight = composeRule.onNodeWithText("5").fetchSemanticsNode().boundsInRoot.right
         val unit = composeRule.onNodeWithText("kcal").fetchSemanticsNode().boundsInRoot
-        assert(unit.left >= wheelRight - 1f) {
-            "unit label must sit beside the bounded wheel (unit.left=${unit.left}, wheel.right=$wheelRight)"
-        }
-        assert(unit.width > 0f) { "unit label must keep nonzero width" }
+        assertTrue("unit label must sit beside the bounded wheel (unit.left=${unit.left}, wheel.right=$wheelRight)", unit.left >= wheelRight - 1f)
+        assertTrue("unit label must keep nonzero width", unit.width > 0f)
     }
 
     /** Tap-to-type enters any value the host range allows; the separate
@@ -202,9 +193,9 @@ class WheelPickerA11yTest {
 
         composeRule.onNodeWithText("Save").performClick()
         composeRule.onNodeWithText("Unusual amount").assertExists()
-        assert(saved == -1) { "nothing may save before the confirmation" }
+        assertTrue("nothing may save before the confirmation", saved == -1)
 
         composeRule.onAllNodesWithText("Save").onLast().performClick()
-        assert(saved == 40) { "confirming must commit the shown value, got $saved" }
+        assertTrue("confirming must commit the shown value, got $saved", saved == 40)
     }
 }

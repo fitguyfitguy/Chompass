@@ -11,22 +11,13 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import org.junit.Before
 import org.junit.Test
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
-import java.util.TimeZone
 
 class OverlayModelTest {
     private val zone = ZoneOffset.UTC
-
-    @Before
-    fun utcZone() {
-        // The model buckets days with ZoneId.systemDefault(); pin it to UTC so
-        // the epoch-ms assertions match the UTC-constructed fixtures.
-        TimeZone.setDefault(TimeZone.getTimeZone("UTC"))
-    }
 
     private fun at(day: LocalDate) = day.atStartOfDay(zone).toInstant()
 
@@ -75,6 +66,24 @@ class OverlayModelTest {
         val scale = OverlayScale.of(emptyList(), goal = null)
         assertEquals(0.0, scale.min, 1e-12)
         assertEquals(1.0, scale.max, 1e-12)
+    }
+
+    @Test
+    fun hiddenGoalRuleKeepsTheScaleOnTheData() {
+        // Codeberg #190: with the goal rule hidden the scale follows the
+        // logged values alone, so small changes stay visible.
+        val scale = OverlayScale.of(listOf(97.2, 97.6), chartGoal(85.0, false))
+        assertEquals(97.2, scale.min, 1e-12)
+        assertEquals(97.6, scale.max, 1e-12)
+    }
+
+    @Test
+    fun shownGoalRuleKeepsTheGoalInScale() {
+        // The existing 5% inset: a goal below the data stretches the bottom
+        // edge 5% of the data range past the goal.
+        val scale = OverlayScale.of(listOf(97.2, 97.6), chartGoal(85.0, true))
+        assertEquals(84.98, scale.min, 1e-12)
+        assertEquals(97.6, scale.max, 1e-12)
     }
 
     @Test

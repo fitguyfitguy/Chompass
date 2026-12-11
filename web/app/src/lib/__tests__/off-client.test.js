@@ -105,6 +105,30 @@ function foundProductResponse(name) {
   );
 }
 
+/** No serving and no package on OFF: the mapped product stands on the 100 g fallback. */
+/** @param {string} name */
+function thinProductResponse(name) {
+  return new Response(
+    JSON.stringify({
+      code: "9339687206605",
+      status: 1,
+      product: {
+        product_name: name,
+        nutriments: { "energy-kcal_100g": 200, proteins_100g: 10, carbohydrates_100g: 20, fat_100g: 5 },
+      },
+    }),
+    { status: 200 }
+  );
+}
+
+/** Backdates a cached product past the 30 day TTL. */
+/** @param {ReturnType<typeof stubLocalStorage>} ls */
+function ageProductEntry(ls, code) {
+  const stored = JSON.parse(ls.store.get("chompass.offLookupCache.v1") ?? "{}");
+  stored[code].fetchedAt -= 30 * 24 * 60 * 60 * 1000 + 1000;
+  ls.store.set("chompass.offLookupCache.v1", JSON.stringify(stored));
+}
+
 const NOT_FOUND_RESPONSE = () => new Response(JSON.stringify({ status: 0 }), { status: 200 });
 
 test("lookupBarcode_cachesProductsForInstantRepeatScans", async () => {
@@ -184,6 +208,114 @@ test("lookupBarcode_negativeCacheExpiresAfter24h", async () => {
     const product = await lookupBarcode("9339687206605");
     assert.ok(product);
     assert.equal(product.name, "Late Bar");
+    assert.equal(calls, 2);
+  } finally {
+    globalThis.fetch = originalFetch;
+    ls.restore();
+  }
+});
+
+test("lookupBarcode_agedEntryRefreshes_andServesTheNewRecord", async () => {
+  const originalFetch = globalThis.fetch;
+  const ls = stubLocalStorage();
+  let calls = 0;
+  globalThis.fetch = /** @type {typeof fetch} */ (
+    async () => {
+      calls++;
+      return foundProductResponse(calls === 1 ? "Old Bar" : "New Bar");
+    }
+  );
+  try {
+    assert.equal((await lookupBarcode("9339687206605"))?.name, "Old Bar");
+    ageProductEntry(ls, "9339687206605");
+
+    const refreshed = await lookupBarcode("9339687206605");
+
+    assert.equal(refreshed?.name, "New Bar");
+    assert.equal(calls, 2);
+    // The refresh restarts the clock: the next scan is instant again.
+    assert.equal((await lookupBarcode("9339687206605"))?.name, "New Bar");
+    assert.equal(calls, 2);
+  } finally {
+    globalThis.fetch = originalFetch;
+    ls.restore();
+  }
+});
+
+test("lookupBarcode_agedEntryServesTheCache_whenTheRefreshFails", async () => {
+  const originalFetch = globalThis.fetch;
+  const ls = stubLocalStorage();
+  let calls = 0;
+  globalThis.fetch = /** @type {typeof fetch} */ (
+    async () => {
+      calls++;
+      return calls === 1 ? foundProductResponse("Cached Bar") : new Response(null, { status: 503 });
+    }
+  );
+  try {
+    await lookupBarcode("9339687206605");
+    ageProductEntry(ls, "9339687206605");
+
+    const served = await lookupBarcode("9339687206605");
+
+    assert.equal(served?.name, "Cached Bar");
+    // One attempt only: a scan that already holds a product does not sit
+    // out the retry ladder.
+    assert.equal(calls, 2);
+  } finally {
+    globalThis.fetch = originalFetch;
+    ls.restore();
+  }
+});
+
+test("lookupBarcode_thinEntryRefreshesWhileFresh_untilTheRecordHasAWeight", async () => {
+  const originalFetch = globalThis.fetch;
+  const ls = stubLocalStorage();
+  let calls = 0;
+  globalThis.fetch = /** @type {typeof fetch} */ (
+    async () => {
+      calls++;
+      return calls === 1 ? thinProductResponse("Thin Bar") : foundProductResponse("Full Bar");
+    }
+  );
+  try {
+    assert.equal((await lookupBarcode("9339687206605"))?.name, "Thin Bar");
+
+    // Fresh, but OFF had no weight for it: the record may have been
+    // completed since.
+    assert.equal((await lookupBarcode("9339687206605"))?.name, "Full Bar");
+    assert.equal(calls, 2);
+    // Complete now: the next scan is instant.
+    assert.equal((await lookupBarcode("9339687206605"))?.name, "Full Bar");
+    assert.equal(calls, 2);
+  } finally {
+    globalThis.fetch = originalFetch;
+    ls.restore();
+  }
+});
+
+test("lookupBarcode_legacyEntryWithoutFetchTimeRefreshesOnce", async () => {
+  const originalFetch = globalThis.fetch;
+  const ls = stubLocalStorage();
+  let calls = 0;
+  globalThis.fetch = /** @type {typeof fetch} */ (
+    async () => {
+      calls++;
+      return foundProductResponse("Legacy Bar");
+    }
+  );
+  try {
+    await lookupBarcode("9339687206605");
+    // The shape lookupBarcode wrote before the fetch timestamp existed.
+    const stored = JSON.parse(ls.store.get("chompass.offLookupCache.v1") ?? "{}");
+    stored["9339687206605"] = { product: stored["9339687206605"].product, ts: stored["9339687206605"].ts };
+    ls.store.set("chompass.offLookupCache.v1", JSON.stringify(stored));
+
+    assert.equal((await lookupBarcode("9339687206605"))?.name, "Legacy Bar");
+    assert.equal(calls, 2);
+    const rewritten = JSON.parse(ls.store.get("chompass.offLookupCache.v1") ?? "{}");
+    assert.equal(typeof rewritten["9339687206605"].fetchedAt, "number");
+    assert.equal((await lookupBarcode("9339687206605"))?.name, "Legacy Bar");
     assert.equal(calls, 2);
   } finally {
     globalThis.fetch = originalFetch;
@@ -433,4 +565,106 @@ test("lookupBarcode_nonProductTextReturnsNullWithoutFetch", async () => {
   } finally {
     globalThis.fetch = originalFetch;
   }
+});
+
+/** Stub the OFF product endpoint for one lookup; restores fetch afterwards. */
+async function lookupWithProduct(code, product) {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = /** @type {typeof fetch} */ (
+    async () => new Response(JSON.stringify({ status: 1, product }), { status: 200 })
+  );
+  try {
+    return await lookupBarcode(code);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+}
+
+test("lookupBarcode_preparedOnlyNutrients_useThePreparedBasis", async () => {
+  // Codeberg #176: the label gives prepared values only, so OFF stores the
+  // product's nutrition under `<nutrient>_prepared*` keys alone.
+  const prefill = await lookupWithProduct(ean13(901), {
+    product_name: "Instant Noedels Kipsmaak",
+    brands: "YumYum",
+    quantity: "60g",
+    product_quantity: 60,
+    serving_quantity: 380,
+    nutriments: {
+      "energy-kcal_prepared_serving": 289,
+      "energy-kcal_prepared_100g": 76,
+      "proteins_prepared_serving": 4.94,
+      "proteins_prepared_100g": 1.3,
+      "carbohydrates_prepared_serving": 38,
+      "carbohydrates_prepared_100g": 10,
+      "fat_prepared_serving": 12.5,
+      "fat_prepared_100g": 3.3,
+      "sodium_prepared_serving": 1.22,
+      "sodium_prepared_100g": 0.32,
+    },
+  });
+  assert.ok(prefill);
+  assert.equal(prefill.calories, 289);
+  assert.equal(prefill.quantityG, 380);
+  assert.deepEqual(prefill.servingUnitOptions.map((u) => u.unit), ["serving"]);
+  assert.match(prefill.note, /as prepared for 380g serving/);
+});
+
+test("lookupBarcode_preparedPer100gOnly_portionIs100gNotThePackage", async () => {
+  // No labeled serving: the package weight is the as-sold weight, so the
+  // portion falls back to 100 g of the prepared food, never to the package.
+  const prefill = await lookupWithProduct(ean13(902), {
+    product_name: "Pudding mix",
+    product_quantity: 60,
+    nutriments: {
+      "energy-kcal_prepared_100g": 76,
+      "proteins_prepared_100g": 1.3,
+      "carbohydrates_prepared_100g": 10,
+      "fat_prepared_100g": 3.3,
+    },
+  });
+  assert.ok(prefill);
+  assert.equal(prefill.calories, 76);
+  assert.equal(prefill.quantityG, 100);
+  assert.deepEqual(prefill.servingUnitOptions.map((u) => u.unit), []);
+  assert.match(prefill.note, /as prepared for 100g serving/);
+});
+
+test("lookupBarcode_bothBases_prefersAsSold", async () => {
+  const prefill = await lookupWithProduct(ean13(903), {
+    product_name: "Noodles",
+    serving_quantity: 60,
+    product_quantity: 60,
+    nutriments: {
+      "energy-kcal_100g": 450,
+      "proteins_100g": 9,
+      "carbohydrates_100g": 60,
+      "fat_100g": 15,
+      "energy-kcal_prepared_100g": 76,
+    },
+  });
+  assert.ok(prefill);
+  assert.equal(prefill.calories, 270);
+  assert.doesNotMatch(prefill.note, /as prepared/);
+});
+
+test("lookupBarcode_thinRecord_notesThePlaceholderWeight", async () => {
+  // Codeberg #168: OFF has values per 100 g only, so the entry opens at
+  // 100 g. The note says that is a placeholder, as Android's notes line does.
+  const thin = await lookupWithProduct(ean13(904), {
+    product_name: "Apple Sauce",
+    nutriments: { "energy-kcal_100g": 64, "carbohydrates_100g": 15.7 },
+  });
+  assert.ok(thin);
+  assert.equal(thin.quantityG, 100);
+  assert.match(thin.note, /no package weight or serving size/);
+  assert.doesNotMatch(thin.note, /100g serving/);
+
+  const packaged = await lookupWithProduct(ean13(905), {
+    product_name: "Apple Sauce",
+    quantity: "397 g",
+    nutriments: { "energy-kcal_100g": 64, "carbohydrates_100g": 15.7 },
+  });
+  assert.ok(packaged);
+  assert.match(packaged.note, /397g serving/);
+  assert.doesNotMatch(packaged.note, /no package weight/);
 });

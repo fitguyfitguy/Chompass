@@ -71,16 +71,18 @@ internal object MagnitudeDrafts {
     }
 }
 
-// 48dp rows: matches WheelPicker ITEM_HEIGHT; the goal wheel is the last 44dp wheel surface.
-private val MAGNITUDE_ROW_HEIGHT = 48.dp * 5
-
 @Composable
-internal fun rememberMagnitudePickerMode(): Pair<Boolean, (Boolean) -> Unit> {
+internal fun rememberMagnitudePickerMode(
+    initialTyped: Boolean = false,
+): Pair<Boolean, (Boolean) -> Unit> {
     val app = LocalContext.current.applicationContext as? ChompassApp
     val prefs = app?.container?.prefs
     val stored by (prefs?.numericPickerEntry ?: kotlinx.coroutines.flow.flowOf(PICKER_MODE_WHEEL))
         .collectAsState(initial = PICKER_MODE_WHEEL)
-    var override by remember { mutableStateOf<String?>(null) }
+    // One-shot focus does not write the user's numeric-picker preference.
+    var override by remember {
+        mutableStateOf<String?>(if (initialTyped) PICKER_MODE_TYPED else null)
+    }
     val typed = (override ?: stored) == PICKER_MODE_TYPED
     val scope = rememberCoroutineScope()
     val setTyped: (Boolean) -> Unit = { wantTyped ->
@@ -159,14 +161,14 @@ internal fun MagnitudeTypeField(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .height(MAGNITUDE_ROW_HEIGHT),
+            .height(ITEM_HEIGHT),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
     ) {
         Box(
             modifier = Modifier
                 .weight(1f)
-                .height(48.dp)
+                .height(ITEM_HEIGHT)
                 .semantics { this.contentDescription = contentDescription },
             contentAlignment = Alignment.Center,
         ) {

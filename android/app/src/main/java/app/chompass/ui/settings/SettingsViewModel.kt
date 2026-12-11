@@ -57,6 +57,7 @@ import app.chompass.services.ai.RecalcSheetSource
 import app.chompass.services.FastingAutoPlanner
 import app.chompass.services.FastingGoalPlanner
 import app.chompass.services.FastingReminderPlanner
+import app.chompass.services.SupplementReminderPlanner
 import app.chompass.services.LauncherShortcuts
 import app.chompass.services.PerfLog
 import app.chompass.data.SettingsPrefsHydration
@@ -165,6 +166,7 @@ data class SettingsUiState(
     /** Logged-entry count per kind id (preset delete confirms with N). */
     val caffeineKindUsage: Map<String, Int> = emptyMap(),
     val fastingEnabled: Boolean = false,
+    val supplementReminders: List<app.chompass.models.SupplementReminder> = emptyList(),
     val fastingGoalHours: Int = 16,
     val fastingEatHours: Int = 8,
     val fastingGoalNotificationEnabled: Boolean = true,
@@ -281,6 +283,10 @@ data class SettingsUiState(
     /** #75: which nutrients the Progress averages card shows (non-macro storage keys). */
     val progressNutrientAveragesSelection: Set<String> =
         app.chompass.models.HomeTopNutrient.DefaultAveragesStorage,
+    /** Codeberg #190: show the goal line in the Progress weight chart; default on. */
+    val progressShowGoalRule: Boolean = true,
+    /** #154: tracker rows hidden from the Progress averages card. */
+    val progressHiddenTrackedItems: Set<String> = emptySet(),
 
     val userContext: String = "",
     val fallbackEnabled: Boolean = true,
@@ -412,6 +418,7 @@ internal fun commitSettingsHydrate(
         activeProfile = current.activeProfile ?: incoming.activeProfile,
         fallbackProfileId = current.fallbackProfileId ?: incoming.fallbackProfileId,
         featureProfileIds = current.featureProfileIds.ifEmpty { incoming.featureProfileIds },
+        profile = current.profile ?: incoming.profile,
         apiKeyMasked = current.apiKeyMasked.ifEmpty { incoming.apiKeyMasked },
         homeDisplay = storePaintedHomeDisplay ?: incoming.homeDisplay,
     )
@@ -464,6 +471,14 @@ class SettingsViewModel(val container: AppContainer) : ViewModel() {
         }
 
         viewModelScope.launch {
+            // The diary import merges the meal catalog from the store; follow it
+            // so the meal-times sheet shows the imported labels without a restart.
+            container.prefs.mealCatalog.collect { catalog ->
+                _ui.value = _ui.value.copy(mealCatalog = catalog)
+            }
+        }
+
+        viewModelScope.launch {
             // The AI profile slice follows the store rather than the one-shot
             // hydration snapshot: profile operations run from this screen, and the
             // slow hydrate (Health Connect, KeyStore, weather) can otherwise land
@@ -492,6 +507,19 @@ class SettingsViewModel(val container: AppContainer) : ViewModel() {
                         )
                     }
                 }
+        }
+
+        viewModelScope.launch {
+            // The body profile slice follows the store for the same reason as the
+            // AI profile slice: the slow hydrate can fail or land late, and a null
+            // read used to leave Settings → Calories & macros empty for the life of
+            // the VM (Codeberg #203). A profile write from another surface lands
+            // here within a frame.
+            container.profileRepository.profile.collect { profile ->
+                _ui.update {
+                    it.copy(profile = profile, goalsNeedRecalc = needsRecalc(profile))
+                }
+            }
         }
 
         viewModelScope.launch {
@@ -570,7 +598,7 @@ class SettingsViewModel(val container: AppContainer) : ViewModel() {
                 lastRecalcSignature = snap.lastRecalcGoalSignature ?: profile?.goalInputSignature
                 _ui.update {
                     it.copy(
-                        profile = profile,
+                        profile = profile ?: it.profile,
                         weightUnit = snap.weightUnit,
                         optionalNutrientGoals = snap.optionalNutrientGoals,
                         goalsNeedRecalc = needsRecalc(profile),
@@ -587,7 +615,9 @@ class SettingsViewModel(val container: AppContainer) : ViewModel() {
                 val hc = PerfLog.measure("settingsInit", "healthConnect", block = {
                     runCatching { reconcileHealthConnectState() }.getOrDefault(false)
                 })
-                val profile = PerfLog.measure("settingsInit", "profile", block = { container.profileRepository.current() })
+                val profile = PerfLog.measure("settingsInit", "profile", block = {
+                    runCatching { container.profileRepository.current() }.getOrNull()
+                })
                 val energyGoals = snap.healthEnergyGoalsEnabled && hc
                 var backgroundSync = snap.healthBackgroundSyncEnabled && hc
                 if (backgroundSync &&
@@ -659,6 +689,7 @@ class SettingsViewModel(val container: AppContainer) : ViewModel() {
                     caffeineQuickKinds = snap.caffeineQuickKinds,
                     caffeinePresets = snap.caffeinePresets,
                     fastingEnabled = snap.fastingEnabled,
+                    supplementReminders = snap.supplementReminders,
                     fastingGoalHours = snap.fastingGoalHours,
                     fastingEatHours = snap.fastingEatHours,
                     fastingGoalNotificationEnabled = snap.fastingGoalNotificationEnabled,
@@ -725,6 +756,8 @@ class SettingsViewModel(val container: AppContainer) : ViewModel() {
                     progressMeasurementSites = snap.progressMeasurementSites,
                     progressNutrientAverages = snap.progressNutrientAverages,
                     progressNutrientAveragesSelection = snap.progressNutrientAveragesSelection,
+                    progressShowGoalRule = snap.progressShowGoalRule,
+                    progressHiddenTrackedItems = snap.progressHiddenTrackedItems,
 
                     userContext = snap.userContext,
                     fallbackEnabled = snap.fallbackEnabled,
@@ -1249,6 +1282,15 @@ class SettingsViewModel(val container: AppContainer) : ViewModel() {
     fun setProgressNutrientAveragesSelection(keys: Set<String>) = updateUiPref(
         { container.prefs.setProgressNutrientAveragesSelection(keys) },
         { copy(progressNutrientAveragesSelection = keys) },
+    )
+    fun setProgressHiddenTrackedItems(keys: Set<String>) = updateUiPref(
+        { container.prefs.setProgressHiddenTrackedItems(keys) },
+        { copy(progressHiddenTrackedItems = keys) },
+    )
+
+    fun setProgressShowGoalRule(v: Boolean) = updateUiPref(
+        { container.prefs.setProgressShowGoalRule(v) },
+        { copy(progressShowGoalRule = v) },
     )
 
     fun setMealSchedule(schedule: app.chompass.models.MealSchedule) {
@@ -1869,6 +1911,7 @@ class SettingsViewModel(val container: AppContainer) : ViewModel() {
                     container.notifications.cancelWeightReminder()
                     container.notifications.cancelBodyFatReminder()
                     container.notifications.cancelWaterReminder()
+                    container.notifications.cancelSupplementReminder()
                     return@withContext
                 }
 
@@ -1926,6 +1969,7 @@ class SettingsViewModel(val container: AppContainer) : ViewModel() {
                 // Water uses the adaptive chain (interval from goal ÷ cup ÷ awake window,
                 // recomputed after every entry, issue #3). rearm cancels when off.
                 WaterReminderPlanner.rearm(container)
+                SupplementReminderPlanner.rearm(container)
             } catch (t: Throwable) {
                 android.util.Log.w("Chompass", "notification rearm failed", t)
             }
@@ -2020,6 +2064,14 @@ class SettingsViewModel(val container: AppContainer) : ViewModel() {
         }
     }
 
+    /** Whole-list supplement edits; [SupplementReminderPlanner.rearm] arms or cancels the chain. */
+    fun setSupplementReminders(reminders: List<app.chompass.models.SupplementReminder>) = updateUiPref(
+        {
+            container.prefs.setSupplementReminders(reminders)
+            SupplementReminderPlanner.rearm(container)
+        },
+        { copy(supplementReminders = reminders) },
+    )
     fun setFastingEnabled(v: Boolean) = updateUiPref(
         {
             container.prefs.setFastingEnabled(v)
@@ -2591,7 +2643,10 @@ class SettingsViewModel(val container: AppContainer) : ViewModel() {
             container.prefs.clearAll()
             container.keyStore.clearAll()
             container.imageStore.clearAll()
-            if (tombs.isNotEmpty()) container.prefs.setSyncRevisions(tombs)
+            // The repository owns the revision map: routing the tombstones
+            // through it resets the cache and cancels any pending flush, so
+            // a debounced write cannot restore the wiped rows afterwards.
+            container.syncRepository.applyWipeTombstones(tombs)
             onComplete()
         }
     }
@@ -2781,7 +2836,12 @@ class SettingsViewModel(val container: AppContainer) : ViewModel() {
 
     fun updateProfile(update: (app.chompass.models.UserProfile) -> app.chompass.models.UserProfile) {
         viewModelScope.launch {
-            val current = container.profileRepository.current() ?: return@launch
+            val current = container.profileRepository.current()
+            if (current == null) {
+                // Release-visible trace (Codeberg #203): the edit is dropped here.
+                android.util.Log.w("Chompass", "op=settings phase=profileEditDropped source=updateProfile")
+                return@launch
+            }
             val next = update(current)
             container.profileRepository.save(next)
             applyProfile(next)
@@ -2829,7 +2889,11 @@ class SettingsViewModel(val container: AppContainer) : ViewModel() {
      *  absorb the change (both locked). */
     fun editMacroGoal(macro: AutoBalanceMacro, newGrams: Int, onBlocked: () -> Unit) {
         viewModelScope.launch {
-            val current = container.profileRepository.current() ?: return@launch
+            val current = container.profileRepository.current()
+            if (current == null) {
+                android.util.Log.w("Chompass", "op=settings phase=profileEditDropped source=editMacroGoal")
+                return@launch
+            }
             val rebalanced = current.applyMacroEdit(macro, newGrams)
             if (rebalanced == null) {
                 onBlocked()

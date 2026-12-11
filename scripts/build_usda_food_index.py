@@ -22,6 +22,8 @@ import argparse
 import csv
 import sqlite3
 import sys
+import io
+from contextlib import contextmanager
 import zipfile
 from pathlib import Path
 from urllib.request import urlretrieve
@@ -402,48 +404,61 @@ def write_fixture(db_path: Path) -> int:
         conn.close()
 
 
-def read_csv_dict(path: Path) -> list[dict[str, str]]:
-    with path.open(newline="", encoding="utf-8") as fh:
-        return list(csv.DictReader(fh))
+
+
+def _zip_member_by_basename(zf: zipfile.ZipFile, basename: str) -> str | None:
+    for name in zf.namelist():
+        if name.rsplit("/", 1)[-1] == basename:
+            return name
+    return None
+
+
+def read_zip_csv_dicts(zip_path: Path, basename: str) -> list[dict[str, str]]:
+    """Read one CSV member (found by basename) straight from the zip.
+
+    Replaces extractall-plus-disk-reads: the real FDC zip carries ~200 MB of
+    CSVs that the old code wrote to CACHE_DIR/extracted on every build.
+    """
+    with zipfile.ZipFile(zip_path) as zf:
+        member = _zip_member_by_basename(zf, basename)
+        if member is None:
+            return []
+        with io.TextIOWrapper(zf.open(member), encoding="utf-8", newline="") as fh:
+            return list(csv.DictReader(fh))
+
+
+@contextmanager
+def zip_member_text(zip_path: Path, basename: str):
+    """Yield a text stream over one zip member (found by basename)."""
+    with zipfile.ZipFile(zip_path) as zf:
+        member = _zip_member_by_basename(zf, basename)
+        if member is None:
+            raise SystemExit(f"Missing {basename} in {zip_path}")
+        with io.TextIOWrapper(zf.open(member), encoding="utf-8", newline="") as fh:
+            yield fh
 
 
 def build_from_zip(zip_path: Path, db_path: Path) -> int:
-    extract = CACHE_DIR / "extracted"
-    extract.mkdir(parents=True, exist_ok=True)
+    # Stream CSV members straight from the zip (no extractall to disk).
+    # FoodData Central nests files one level deep; members match by basename.
     with zipfile.ZipFile(zip_path) as zf:
-        zf.extractall(extract)
-
-    # FoodData Central CSV layout nests files one level deep.
-    csv_root = (
-        next(p for p in extract.iterdir() if p.is_dir())
-        if any(p.is_dir() for p in extract.iterdir())
-        else extract
-    )
-
-    food_path = csv_root / "food.csv"
-    nutrient_path = csv_root / "food_nutrient.csv"
-    nutrient_def = csv_root / "nutrient.csv"
-    category_path = csv_root / "food_category.csv"
-    portion_path = csv_root / "food_portion.csv"
-    wweia_path = csv_root / "wweia_food_category.csv"
-
-    if not food_path.exists() or not nutrient_path.exists():
-        raise SystemExit(f"Unexpected FDC CSV layout under {csv_root}")
-
+        member_names = {n.rsplit("/", 1)[-1] for n in zf.namelist()}
+    if "food.csv" not in member_names or "food_nutrient.csv" not in member_names:
+        raise SystemExit(f"Unexpected FDC CSV layout in {zip_path}")
     allowed_types = {"foundation_food", "survey_fndds_food"}
     foods = {
         int(r["fdc_id"]): r
-        for r in read_csv_dict(food_path)
+        for r in read_zip_csv_dicts(zip_path, "food.csv")
         if r.get("data_type") in allowed_types
     }
     categories = {
         r["id"]: r.get("description") or r.get("code") or ""
-        for r in (read_csv_dict(category_path) if category_path.exists() else [])
+        for r in (read_zip_csv_dicts(zip_path, "food_category.csv") if "food_category.csv" in member_names else [])
     }
     # WWEIA category code → description for survey foods when present.
     wweia_cats: dict[str, str] = {}
-    if wweia_path.exists():
-        for r in read_csv_dict(wweia_path):
+    if "wweia_food_category.csv" in member_names:
+        for r in read_zip_csv_dicts(zip_path, "wweia_food_category.csv"):
             code = (
                 r.get("wweia_food_category")
                 or r.get("wweia_food_category_code")
@@ -457,22 +472,29 @@ def build_from_zip(zip_path: Path, db_path: Path) -> int:
 
     # nutrient_id in food_nutrient may be the row id in nutrient.csv — map to nutrient_nbr.
     nutrient_id_to_nbr: dict[str, str] = {}
-    if nutrient_def.exists():
-        for r in read_csv_dict(nutrient_def):
+    if "nutrient.csv" in member_names:
+        for r in read_zip_csv_dicts(zip_path, "nutrient.csv"):
             nutrient_id_to_nbr[r["id"]] = r.get("nutrient_nbr") or r["id"]
 
     nutrients: dict[int, dict[str, float]] = {fid: {} for fid in foods}
     wanted_nbrs = set(NUTRIENT_MAP)
-    with nutrient_path.open(newline="", encoding="utf-8") as fh:
-        reader = csv.DictReader(fh)
+    with zip_member_text(zip_path, "food_nutrient.csv") as fh:
+        # csv.reader with fixed column indexes: DictReader rebuilds a dict
+        # per row, which dominated this 600k-row parse.
+        reader = csv.reader(fh)
+        header = next(reader, None) or []
+        col_at = {name: i for i, name in enumerate(header)}
+        i_fdc, i_nid, i_amt = col_at.get("fdc_id"), col_at.get("nutrient_id"), col_at.get("amount")
+        if i_fdc is None or i_amt is None:
+            raise SystemExit(f"Unexpected food_nutrient.csv header: {header}")
         for r in reader:
             try:
-                fid = int(r["fdc_id"])
-            except (KeyError, ValueError):
+                fid = int(r[i_fdc])
+            except (IndexError, ValueError):
                 continue
             if fid not in nutrients:
                 continue
-            raw_id = r.get("nutrient_id") or ""
+            raw_id = r[i_nid] if i_nid is not None and i_nid < len(r) else ""
             nbr = nutrient_id_to_nbr.get(raw_id, raw_id)
             # Some dumps store nutrient_nbr directly.
             if nbr not in wanted_nbrs and raw_id in wanted_nbrs:
@@ -481,8 +503,8 @@ def build_from_zip(zip_path: Path, db_path: Path) -> int:
             if not col:
                 continue
             try:
-                amount = float(r["amount"])
-            except (KeyError, ValueError, TypeError):
+                amount = float(r[i_amt])
+            except (IndexError, ValueError, TypeError):
                 continue
             # Accumulate EPA/DHA/ALA into temporary keys; merge later.
             if col in nutrients[fid] and col.startswith("omega_3"):
@@ -491,8 +513,8 @@ def build_from_zip(zip_path: Path, db_path: Path) -> int:
                 nutrients[fid][col] = amount
 
     portions: dict[int, list[tuple[str, float]]] = {}
-    if portion_path.exists():
-        for r in read_csv_dict(portion_path):
+    if "food_portion.csv" in member_names:
+        for r in read_zip_csv_dicts(zip_path, "food_portion.csv"):
             try:
                 fid = int(r["fdc_id"])
                 grams = float(r["gram_weight"])
@@ -526,6 +548,10 @@ def build_from_zip(zip_path: Path, db_path: Path) -> int:
         db_path.unlink()
     db_path.parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(db_path)
+    # The output file is rebuilt from scratch each run, so crash
+    # recovery pragmas are unnecessary during the bulk write.
+    conn.execute("PRAGMA journal_mode=OFF")
+    conn.execute("PRAGMA synchronous=OFF")
     try:
         create_schema(
             conn,
@@ -552,10 +578,25 @@ def build_from_zip(zip_path: Path, db_path: Path) -> int:
                   FOREIGN KEY (fdc_id) REFERENCES foods(fdc_id)
                 );
                 """,
-                "CREATE INDEX foods_desc_idx ON foods(description);",
-                "CREATE INDEX foods_category_idx ON foods(food_category);",
+                # Secondary indexes are created after the bulk insert below
+                # (see CREATE INDEX after the loop), not up front.
             ],
         )
+        # Collect rows and write them with executemany: per-row execute plus
+        # up-front index maintenance dominated the old build (~4 s / 60k).
+        cols = [
+            "fdc_id",
+            "description",
+            "data_type",
+            "food_category",
+            "tokens",
+            "serving_unit",
+            "serving_grams",
+            *NUTRIENT_COLUMNS,
+        ]
+        placeholders = ",".join("?" for _ in cols)
+        food_rows: list[tuple] = []
+        portion_rows: list[tuple] = []
         count = 0
         for fid, meta in foods.items():
             nuts = dict(nutrients.get(fid) or {})
@@ -572,20 +613,33 @@ def build_from_zip(zip_path: Path, db_path: Path) -> int:
             food_category = survey_wweia.get(fid) or categories.get(cat_id) or None
             food_portions = portions.get(fid) or []
             unit, grams = food_portions[0] if food_portions else (None, None)
-            row = {
-                "fdc_id": fid,
-                "description": meta.get("description") or f"FDC {fid}",
-                "data_type": meta.get("data_type") or "",
-                "food_category": food_category,
-                "tokens": tokenize(meta.get("description") or ""),
-                "serving_unit": unit,
-                "serving_grams": grams,
-            }
-            for col in NUTRIENT_COLUMNS:
-                row[col] = nuts.get(col)
-            insert_food(conn, row)
-            insert_portions(conn, fid, food_portions)
+            description = meta.get("description") or f"FDC {fid}"
+            food_rows.append(
+                (
+                    fid,
+                    description,
+                    meta.get("data_type") or "",
+                    food_category,
+                    tokenize(description),
+                    unit,
+                    grams,
+                    *(nuts.get(c) for c in NUTRIENT_COLUMNS),
+                )
+            )
+            portion_rows.extend(
+                (fid, u[:48], g) for u, g in food_portions if u and g > 0
+            )
             count += 1
+        conn.executemany(
+            f"INSERT OR REPLACE INTO foods ({','.join(cols)}) VALUES ({placeholders})",
+            food_rows,
+        )
+        conn.executemany(
+            "INSERT OR REPLACE INTO food_portions(fdc_id, unit, grams) VALUES (?,?,?)",
+            portion_rows,
+        )
+        conn.execute("CREATE INDEX foods_desc_idx ON foods(description)")
+        conn.execute("CREATE INDEX foods_category_idx ON foods(food_category)")
         rebuild_fts(conn)
         set_meta(conn, "dataset_version", DATASET_VERSION)
         set_meta(conn, "source", "USDA FoodData Central Foundation + FNDDS")

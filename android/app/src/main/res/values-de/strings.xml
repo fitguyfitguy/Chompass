@@ -714,6 +714,28 @@ für dich ein</string>
 
     <string name="home_menu_manual_entry">Manuelle Eingabe</string>
 
+    <string name="home_menu_quick_paste">Schnelleingabe</string>
+
+    <string name="quick_paste_title">Schnelleingabe</string>
+    <string name="quick_paste_input_placeholder">Nährwerttext einfügen, ein Lebensmittel pro Zeile, z. B. Hähnchen 350 kcal 30 protein 20 carbs 10 fat</string>
+    <string name="quick_paste_name_label">Lebensmittel</string>
+    <string name="quick_paste_name_placeholder">z. B. Hähnchenbrust</string>
+    <string name="quick_paste_field_label">%1$s (%2$s)</string>
+    <string name="quick_paste_no_nutrition">Keine Nährwerte gefunden. Versuch es mit „Chicken 350 kcal 30 protein“.</string>
+    <string name="quick_paste_no_name">Gib ein Lebensmittel an.</string>
+    <string name="quick_paste_missing">Nicht gefunden: %1$s. Das Tagebuch braucht diese Werte; gib einen Wert ein (0 ist okay).</string>
+    <string name="quick_paste_conflict">%1$s kommt zweimal vor (%2$s). Gib nur einen Wert ein.</string>
+    <string name="quick_paste_unit_error">%1$s lässt sich nicht in %2$s angeben.</string>
+    <string name="quick_paste_converted_kj">%1$s kJ umgerechnet ≈ %2$s kcal.</string>
+    <string name="quick_paste_abbrev">„%1$s“ allein ist mehrdeutig. Gib den Wert selbst ein.</string>
+    <string name="quick_paste_invalid_number">Gib für %1$s eine Zahl ein.</string>
+    <string name="quick_paste_out_of_range">%1$s liegt außerhalb des Bereichs für einen Tagebucheintrag.</string>
+    <string name="quick_paste_negative">%1$s ist negativ; gib einen positiven Wert ein.</string>
+    <string name="quick_paste_implausible">%1$s %2$s ist zu groß für einen Tagebucheintrag.</string>
+    <string name="quick_paste_zero_calories">Kalorien müssen über 0 liegen, wie bei der manuellen Eingabe.</string>
+    <string name="quick_paste_language_note">Ein Lebensmittel pro Zeile. Nährwerttexte auf Englisch und in vereinfachtem Chinesisch werden erkannt. Andere Sprachen musst du vielleicht unten in der Vorschau korrigieren.</string>
+    <string name="quick_paste_line_label">Zeile %1$d</string>
+
     <string name="home_menu_saved_meals">Gespeicherte Mahlzeiten</string>
 
     <string name="home_menu_barcode">Barcode</string>
@@ -726,6 +748,7 @@ für dich ein</string>
 
     <string name="food_search_source_off">Open Food Facts</string>
     <string name="add_food_off_unreachable">Open Food Facts ist gerade nicht erreichbar. Gespeicherte und Offline-Ergebnisse werden weiterhin angezeigt.</string>
+    <string name="add_food_off_no_match">Open Food Facts liefert keine Treffer für diese Suche.</string>
 
     <string name="food_search_source_usda">USDA</string>
 
@@ -1339,6 +1362,10 @@ für dich ein</string>
     <string name="mealie_import_n_format">%1$d importieren</string>
     <string name="mealie_importing">Importiere…</string>
     <string name="mealie_imported_format">%1$d Rezepte importiert</string>
+    <string name="cd_import_tandoor">Aus Tandoor importieren</string>
+    <string name="cd_import_recipes">Rezepte importieren</string>
+    <string name="tandoor_import_title">Aus Tandoor importieren</string>
+    <string name="tandoor_host_label">Tandoor-URL</string>
 
     <string name="nutrition_details_title">Nährwertangaben</string>
 
@@ -1514,6 +1541,8 @@ für dich ein</string>
     <string name="progress_macro_averages">Makro-Durchschnittswerte</string>
 
     <string name="progress_nutrient_averages">Nährstoff-Durchschnitt</string>
+    <string name="progress_trackers_title">Verfolgte Werte</string>
+    <string name="progress_trackers_subtitle">Durchschnitt pro erfasstem Tag</string>
 
 
     <string name="progress_macro_progress_format">%1$dg / %2$dg</string>
@@ -1966,6 +1995,8 @@ für dich ein</string>
     <string name="settings_progress_nutrient_averages_warning_body">Open Food Facts und die Fotoanalyse lassen diese Werte oft weg oder schätzen sie, wenn das Etikett sie nicht nennt. Der Durchschnitt zählt nur das Geloggte und kann daher danebenliegen.</string>
 
     <string name="settings_progress_nutrient_averages_confirm">Anzeigen</string>
+    <string name="settings_progress_show_goal_rule">Ziellinie anzeigen</string>
+    <string name="settings_progress_show_goal_rule_subtitle">Ein streckt das Gewichtsdiagramm bis zu deinem Zielgewicht. Aus zoomt es auf deine erfassten Gewichte, damit kleine Änderungen besser zu sehen sind.</string>
 
 
     <string name="settings_meal_times_enabled">Mahlzeiten nach Tageszeit vorschlagen</string>
@@ -3717,6 +3748,11 @@ für dich ein</string>
     <string name="shortcut_fasting_short">Fasten</string>
     <string name="shortcut_fasting_long">Fasten starten oder stoppen</string>
     <string name="fasting_goal_unit_h">h</string>
+    <string name="notif_channel_supplement">Erinnerung an Nahrungsergänzung</string>
+    <string name="notif_channel_supplement_desc">Erinnerung zur Einnahme eines Nahrungsergänzungsmittels zur festgelegten Zeit.</string>
+    <string name="notif_supplement_title">Zeit für dein Nahrungsergänzungsmittel</string>
+    <string name="notif_supplement_text">Nimm dein %1$s ein.</string>
+    <string name="notif_supplement_text_generic">Nimm dein Nahrungsergänzungsmittel ein.</string>
     <string name="notif_channel_fasting">Fasten</string>
     <string name="notif_channel_fasting_desc">Einmalige Mitteilung, wenn ein Fastenziel erreicht ist.</string>
     <string name="notif_fasting_goal_title">Fastenziel erreicht</string>
@@ -3797,6 +3833,24 @@ für dich ein</string>
     <string name="settings_caffeine_section_tracking">Erfassung</string>
     <string name="settings_caffeine_quick_kinds_help">Voreinstellungen, die als +1-Chips auf dem „Mahlzeit hinzufügen“-Sheet erscheinen.</string>
     <string name="settings_caffeine_limit_wheel_help">Scrolle, um ein tägliches Koffeinlimit von 0 (kein Limit) bis 1000 mg zu setzen.</string>
+    <!-- Supplement reminders (Codeberg #201): reminder-only, no intake logging. -->
+    <string name="settings_supplements_title">Nahrungsergänzung</string>
+    <string name="settings_supplements_intro">Erhalte zu den Zeiten, die du festlegst, eine Erinnerung, ein Nahrungsergänzungsmittel einzunehmen, zum Beispiel Kreatin oder Vitamine. Du benennst jedes selbst.</string>
+    <string name="settings_supplements_section">Nahrungsergänzung</string>
+    <string name="settings_supplements_summary">%1$d aktiv</string>
+    <string name="settings_supplements_empty">Noch keine Nahrungsergänzungsmittel. Füge eines hinzu und wähle die Zeiten für deine Erinnerung.</string>
+    <string name="settings_supplements_add">Nahrungsergänzungsmittel hinzufügen</string>
+    <string name="settings_supplements_times">Zeiten</string>
+    <string name="settings_supplements_time">Erinnerungszeit</string>
+    <string name="settings_supplements_add_time">Zeit hinzufügen</string>
+    <string name="settings_supplements_name_hint">Kreatin, Vitamin D, Omega-3 …</string>
+    <string name="settings_supplements_editor_title_add">Neues Nahrungsergänzungsmittel</string>
+    <string name="settings_supplements_editor_title_edit">Nahrungsergänzungsmittel bearbeiten</string>
+    <string name="settings_supplements_delete">Nahrungsergänzungsmittel löschen</string>
+    <string name="settings_supplements_delete_title">Nahrungsergänzungsmittel löschen?</string>
+    <string name="settings_supplements_delete_named">„%1$s“ wird gelöscht. Die Erinnerungen dazu werden gestoppt.</string>
+    <string name="settings_supplements_needs_notifications">Benachrichtigungen sind ausgeschaltet. Schalte sie ein, um Erinnerungen an Nahrungsergänzungsmittel zu erhalten.</string>
+    <string name="settings_supplements_privacy_note">Nur Erinnerungen. Die Einnahme wird nie erfasst, und es gibt keine Serien oder Dosen zu zählen. Deine Nahrungsergänzungsmittel bleiben auf diesem Gerät und werden nie synchronisiert, exportiert oder an einen KI-Anbieter gesendet.</string>
     <string name="settings_caffeine_privacy_note">Koffein-Einträge bleiben auf diesem Gerät und in deiner WebDAV-Synchronisation. Sie sind nie in geteilten Mahlzeiten enthalten und werden nie an einen KI-Anbieter gesendet.</string>
     <!-- Tracker preset managers (custom/renamed caffeine + nicotine presets, #55 follow-up). -->
     <string name="settings_tracker_presets_section">Voreinstellungen</string>
@@ -3966,6 +4020,11 @@ für dich ein</string>
     <string name="progress_adherence_by_phase">Nach Phase</string>
     <string name="progress_adherence_row_format">%1$s Ø · %2$s · %3$d Tage</string>
     <string name="progress_adherence_overlap_days">%1$d Tage</string>
+    <string name="progress_tolerance_within">innerhalb von 10 % des Ziels</string>
+    <string name="progress_tolerance_under">unter der 10-%-Toleranzgrenze</string>
+    <string name="progress_tolerance_over">über der 10-%-Toleranzgrenze</string>
+    <string name="progress_calorie_tolerance_legend">±10 % des Tagesziels</string>
+    <string name="progress_tolerance_description_format">%1$s, %2$s / %3$s, %4$s</string>
     <!-- Settings hub search vocabulary (SettingsIndex.kt); translated from
          the English defaults in values/strings.xml. Not UI copy, so
          check_android_strings.py does not count them. -->
@@ -4244,6 +4303,13 @@ für dich ein</string>
         <item>Nährstoff</item>
         <item>Durchschnitte</item>
     </string-array>
+    <string-array name="settings_search_kw_progress_show_goal_rule">
+        <item>Ziel</item>
+        <item>Ziellinie</item>
+        <item>Diagramm</item>
+        <item>Gewicht</item>
+        <item>Gewichtskurve</item>
+    </string-array>
     <string-array name="settings_search_kw_week_starts">
         <item>Kalender</item>
         <item>Montag</item>
@@ -4283,6 +4349,13 @@ für dich ein</string>
         <item>Timer</item>
         <item>Ziel</item>
         <item>Fasten</item>
+    </string-array>
+    <string-array name="settings_search_kw_supplements">
+        <item>Nahrungsergänzung</item>
+        <item>Nahrungsergänzungsmittel</item>
+        <item>Kreatin</item>
+        <item>Vitamine</item>
+        <item>Erinnerung</item>
     </string-array>
     <string-array name="settings_search_kw_notifications">
         <item>Erinnerungen</item>

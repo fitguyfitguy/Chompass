@@ -13,6 +13,7 @@ import app.chompass.models.WeightEntry
 import app.chompass.ui.theme.AppThemeColor
 import app.chompass.ui.theme.ChompassTheme
 import java.time.Instant
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -78,12 +79,8 @@ class ProgressBodySectionLayoutTest {
         composeRule.onNodeWithText("Gewicht").assertIsDisplayed()
         composeRule.onNodeWithText("Körperfett").assertIsDisplayed()
 
-        assert(weightAction.boundsInRoot.left > title.boundsInRoot.right) {
-            "weight action starts at ${weightAction.boundsInRoot.left}, title ends at ${title.boundsInRoot.right}"
-        }
-        assert(bodyFatAction.boundsInRoot.left > weightAction.boundsInRoot.right) {
-            "body-fat action is not to the right of the weight action"
-        }
+        assertTrue("weight action starts at ${weightAction.boundsInRoot.left}, title ends at ${title.boundsInRoot.right}", weightAction.boundsInRoot.left > title.boundsInRoot.right)
+        assertTrue("body-fat action is not to the right of the weight action", bodyFatAction.boundsInRoot.left > weightAction.boundsInRoot.right)
     }
 
     @Test

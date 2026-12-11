@@ -11,6 +11,7 @@ import org.junit.Test
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import java.time.ZoneOffset
 
 class DiaryImporterTest {
     private val zone: ZoneId = ZoneId.of("UTC")
@@ -394,6 +395,15 @@ class DiaryImporterTest {
             imported,
         )
         assertTrue(imported.none { it.id == "nope" })
+    }
+
+    @Test
+    fun `malformed json and foreign app are rejected`() {
+        assertTrue(DiaryImporter.parse("{not json", ZoneOffset.UTC) is DiaryImportResult.Malformed)
+        assertTrue(
+            DiaryImporter.parse("""{"export":{"app":"nobody","format_version":"1.7"}}""", ZoneOffset.UTC)
+                is DiaryImportResult.UnsupportedFormat,
+        )
     }
 
     private fun oneMeal(): String = """

@@ -28,11 +28,10 @@ name: Diary photo zip import restores photos
 - extendedWaitUntil:                         # picker root: recents list (row is
     visible: ".*diary-photo-export-test.*"   # the newest MediaStore row)
     timeout: 20000
-# Element tap triggers some ROMs' "open file" path; a plain center tap on the
-# first recents row returns the document (same as diary-import.yaml; row y
-# measured on the 1080x2400 OnePlus — re-measure if other files sit above).
-- tapOn:
-    point: "46%, 39%"
+# The picker opens a file on a plain tap (ACTION_VIEW); long-press selects it
+# and "Auswählen" returns the document to the app.
+- longPressOn: ".*diary-photo-export-test.*"
+- tapOn: "Auswählen"
 - extendedWaitUntil:
     visible: ".*wurden importiert.*"
     timeout: 30000

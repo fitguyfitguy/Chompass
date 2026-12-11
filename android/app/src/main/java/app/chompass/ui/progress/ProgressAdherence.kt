@@ -34,6 +34,37 @@ data class DayTypeAdherence(
 internal fun adherenceDayTypeName(planName: String?, journalName: String?): String? =
     planName?.takeIf { it.isNotBlank() } ?: journalName?.takeIf { it.isNotBlank() }
 
+/** Fixed ±10% display band around a target (#206). Display only, no goal math. */
+const val TARGET_TOLERANCE_PCT = 10
+
+internal enum class ToleranceStatus { UNDER, WITHIN, OVER }
+
+/**
+ * The ±[TARGET_TOLERANCE_PCT]% band around [goal] as (low, high), or null when
+ * there is no positive finite goal to band.
+ */
+internal fun toleranceBand(goal: Double): Pair<Double, Double>? {
+    if (goal <= 0.0 || !goal.isFinite()) return null
+    val delta = goal * TARGET_TOLERANCE_PCT / 100.0
+    return (goal - delta) to (goal + delta)
+}
+
+/**
+ * Where [current] sits against the ±10% band around [goal]. Boundaries count
+ * as within. Null when [goal] is not positive and finite, or [current] is not
+ * finite: no band to judge against.
+ */
+internal fun toleranceStatus(current: Double, goal: Double): ToleranceStatus? {
+    val band = toleranceBand(goal) ?: return null
+    if (!current.isFinite()) return null
+    val eps = goal * 1e-9
+    return when {
+        current < band.first - eps -> ToleranceStatus.UNDER
+        current > band.second + eps -> ToleranceStatus.OVER
+        else -> ToleranceStatus.WITHIN
+    }
+}
+
 /** One phase's overlap with the analyzed range. */
 data class PhaseAdherence(
     val phase: GoalPhase,

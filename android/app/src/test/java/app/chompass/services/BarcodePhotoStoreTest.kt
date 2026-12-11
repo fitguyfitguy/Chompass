@@ -12,7 +12,7 @@ import org.robolectric.annotation.Config
 
 /** [BarcodePhotoStore] put/get/retain round-trip over Robolectric's filesDir. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [33], application = Application::class)
+@Config(sdk = [34], application = Application::class)
 class BarcodePhotoStoreTest {
     private fun store() = BarcodePhotoStore(RuntimeEnvironment.getApplication())
 

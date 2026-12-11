@@ -24,7 +24,7 @@ import java.util.UUID
  * cleared the buffer and dropped fat. These bytes are from that session.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [33], application = android.app.Application::class)
+@Config(sdk = [34], application = android.app.Application::class)
 class StandardWeightProfileHoldTest {
     private val weightChr = UUID.fromString("00002a9d-0000-1000-8000-00805f9b34fb")
     private val bodyCompChr = UUID.fromString("00002a9c-0000-1000-8000-00805f9b34fb")

@@ -49,6 +49,7 @@ import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Bookmarks
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.ContentPaste
 import androidx.compose.material.icons.filled.DriveFileRenameOutline
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Mic
@@ -143,6 +144,8 @@ internal fun AddFoodQueryRow(
     onNote: () -> Unit,
     onSavedMeals: () -> Unit,
     onManual: () -> Unit,
+    /** Quick Paste Nutrition Entry: local text -> macros, no AI. */
+    onQuickPaste: () -> Unit = {},
     onCopyFromDay: () -> Unit,
     onManualActive: () -> Unit,
     onQueue: () -> Unit,
@@ -159,7 +162,9 @@ internal fun AddFoodQueryRow(
     /** Quick-log rows revealed by the pill; null when no tracker renders. */
     trackersContent: (@Composable () -> Unit)? = null,
 ) {
-    val submit = { if (query.isNotBlank() && aiFeaturesEnabled) onAnalyze(query.trim()) }
+    val submit: (String) -> Unit = { text ->
+        if (text.isNotBlank() && aiFeaturesEnabled) onAnalyze(text.trim())
+    }
     Column(Modifier.fillMaxWidth()) {
         // Full width: the field is the primary control, and sharing its row with
         // three buttons squeezed the placeholder into an ellipsis.
@@ -195,7 +200,7 @@ internal fun AddFoodQueryRow(
                 query.isEmpty() -> null
                 aiFeaturesEnabled -> {
                     {
-                        IconButton(onClick = submit) {
+                        IconButton(onClick = { submit(query) }) {
                             Icon(
                                 Icons.Filled.AutoAwesome,
                                 contentDescription = stringResource(R.string.action_analyze),
@@ -240,6 +245,7 @@ internal fun AddFoodQueryRow(
                 onNote = onNote,
                 onSavedMeals = onSavedMeals,
                 onManual = onManual,
+                onQuickPaste = onQuickPaste,
                 onCopyFromDay = onCopyFromDay,
                 onManualActive = onManualActive,
                 onQueue = onQueue,
@@ -310,7 +316,7 @@ private fun AddFoodSearchField(
     value: String,
     onValueChange: (String) -> Unit,
     placeholder: String,
-    submit: () -> Unit,
+    submit: (String) -> Unit,
     leadingIcon: @Composable () -> Unit,
     trailingIcon: (@Composable () -> Unit)?,
     modifier: Modifier = Modifier,
@@ -323,8 +329,18 @@ private fun AddFoodSearchField(
     val borderWidth = if (focused) 1.dp else 0.5.dp
     BasicTextField(
         value = value,
-        onValueChange = onValueChange,
-        singleLine = true,
+        onValueChange = { next ->
+            if (next.any { it == '\n' || it == '\r' }) {
+                // Enter stays a submit key: a newline never enters the query.
+                val cleaned = next.replace('\n', ' ').replace('\r', ' ')
+                onValueChange(cleaned)
+                submit(cleaned)
+            } else {
+                onValueChange(next)
+            }
+        },
+        singleLine = false,
+        maxLines = 4,
         textStyle = MaterialTheme.typography.bodyLarge.copy(
             color = MaterialTheme.colorScheme.onSurface,
         ),
@@ -334,10 +350,10 @@ private fun AddFoodSearchField(
         // keyboard.
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
         keyboardActions = KeyboardActions(
-            onSend = { submit() },
-            onDone = { submit() },
-            onGo = { submit() },
-            onSearch = { submit() },
+            onSend = { submit(value) },
+            onDone = { submit(value) },
+            onGo = { submit(value) },
+            onSearch = { submit(value) },
         ),
         interactionSource = interaction,
         // Enter only. Escape conventionally cancels, so leave it to the
@@ -349,14 +365,14 @@ private fun AddFoodSearchField(
                 } else {
                     when (event.key) {
                         Key.Enter, Key.NumPadEnter -> {
-                            submit()
+                            submit(value)
                             true
                         }
                         else -> false
                     }
                 }
             }
-            .height(48.dp)
+            .heightIn(min = 48.dp)
             .clip(shape)
             .background(MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.92f))
             .border(borderWidth, borderColor, shape),
@@ -364,7 +380,7 @@ private fun AddFoodSearchField(
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 12.dp),
+                    .padding(horizontal = 12.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
@@ -499,6 +515,8 @@ internal fun AddFoodSuggestionList(
     networkPending: Boolean,
     /** True when the last packaged leg ended without reaching Open Food Facts. */
     networkUnreachable: Boolean = false,
+    /** True when the last packaged leg reached Open Food Facts and found nothing. */
+    networkEmpty: Boolean = false,
     /** False renders the zero-query saved-meals rows. */
     searching: Boolean,
     /**
@@ -682,6 +700,15 @@ internal fun AddFoodSuggestionList(
                 if (networkUnreachable && !networkPending) {
                     item(key = "off_unreachable") {
                         AddFoodEmptyLine(R.string.add_food_off_unreachable)
+                    }
+                }
+                // The quiet sibling of the unreachable note: Open Food Facts
+                // answered and found nothing, so the rows above are everything
+                // there is. Without it the sheet reads as "the app only has
+                // USDA / Swiss data" whenever OFF's own index comes up empty.
+                if (packagedSearchEnabled && !networkPending && !networkUnreachable && networkEmpty) {
+                    item(key = "off_no_match") {
+                        AddFoodEmptyLine(R.string.add_food_off_no_match)
                     }
                 }
                 items(databaseRows, key = { it.key }, contentType = { it.kind }) { suggestion ->
@@ -1089,6 +1116,7 @@ private fun AddFoodMoreButton(
     onNote: () -> Unit,
     onSavedMeals: () -> Unit,
     onManual: () -> Unit,
+    onQuickPaste: () -> Unit,
     onCopyFromDay: () -> Unit,
     onManualActive: () -> Unit,
     onQueue: () -> Unit,
@@ -1148,6 +1176,13 @@ private fun AddFoodMoreButton(
                 label = stringResource(R.string.home_menu_manual_entry),
                 leadingIcon = Icons.Filled.DriveFileRenameOutline,
             ) { open = false; onManual() }
+            // Quick Paste sits next to Manual entry: same destination (a
+            // hand-typed food row), but the numbers are parsed from pasted
+            // text on-device instead of typed into five fields.
+            SheetGlassDropdownMenuItem(
+                label = stringResource(R.string.home_menu_quick_paste),
+                leadingIcon = Icons.Filled.ContentPaste,
+            ) { open = false; onQuickPaste() }
             SheetGlassDropdownMenuItem(
                 label = stringResource(R.string.home_menu_copy_from_day),
                 leadingIcon = Icons.Filled.CalendarMonth,

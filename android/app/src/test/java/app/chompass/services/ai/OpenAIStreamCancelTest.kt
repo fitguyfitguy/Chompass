@@ -11,9 +11,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * A caller that aborts consumption mid-stream throws [CancellationException]
@@ -24,8 +21,6 @@ import org.robolectric.annotation.Config
  * bogus success from the aborted consumption. The server must see exactly
  * one request.
  */
-@RunWith(RobolectricTestRunner::class)
-@Config(sdk = [33], application = android.app.Application::class)
 class OpenAIStreamCancelTest {
     private lateinit var server: MockWebServer
 

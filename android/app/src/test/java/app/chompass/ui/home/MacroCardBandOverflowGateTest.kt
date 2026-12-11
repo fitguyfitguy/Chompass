@@ -17,6 +17,7 @@ import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.chompass.models.HomeMacroCardLayout
 import app.chompass.ui.components.MacroCard
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -44,17 +45,13 @@ class MacroCardBandOverflowGateTest {
     private fun SemanticsNodeInteraction.assertVisibleSingleLine(label: String) {
         val node = fetchSemanticsNode()
         val bounds = node.boundsInRoot
-        assert(bounds.width > 0f && bounds.height > 0f) {
-            "$label collapsed to ${bounds.width.toInt()}x${bounds.height.toInt()} (invisible)"
-        }
+        assertTrue("$label collapsed to ${bounds.width.toInt()}x${bounds.height.toInt()} (invisible)", bounds.width > 0f && bounds.height > 0f)
         val layouts = mutableListOf<TextLayoutResult>()
         node.config.getOrNull(SemanticsActions.GetTextLayoutResult)
             ?.action
             ?.invoke(layouts)
         val lineCount = layouts.firstOrNull()?.lineCount
-        assert(lineCount == 1) {
-            "$label rendered on $lineCount lines (bounds=$bounds); band text must stay on one line"
-        }
+        assertTrue("$label rendered on $lineCount lines (bounds=$bounds); band text must stay on one line", lineCount == 1)
     }
 
     private fun setBandCard(

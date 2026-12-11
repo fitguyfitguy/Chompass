@@ -11,7 +11,6 @@ import org.junit.Test
  * model-missing errors — stay eligible so the fallback can rescue them.
  */
 class AiFallbackEligibilityTest {
-
     private fun api(status: Int?) = AiError.Api("HTTP $status", httpStatus = status)
 
     @Test

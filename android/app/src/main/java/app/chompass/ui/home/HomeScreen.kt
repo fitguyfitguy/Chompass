@@ -201,6 +201,8 @@ fun HomeScreen(
     var showText by rememberSaveable { mutableStateOf(false) }
     var showVoiceLocal by rememberSaveable { mutableStateOf(false) }
     var showManual by rememberSaveable { mutableStateOf(false) }
+    // Quick Paste Nutrition Entry: pasted text parsed on-device into a food row.
+    var showQuickPaste by rememberSaveable { mutableStateOf(false) }
     var savedMealsTab by rememberSaveable { mutableStateOf<SavedTab?>(null) }
     var showBarcodeScannerLocal by rememberSaveable { mutableStateOf(false) }
     var showCopyFromDay by rememberSaveable { mutableStateOf(false) }
@@ -224,6 +226,8 @@ fun HomeScreen(
     var editingManualActive by remember { mutableStateOf<app.chompass.models.ManualActiveEntry?>(null) }
     var showGroundedEntry by rememberSaveable { mutableStateOf(false) }
     var editingEntry by remember { mutableStateOf<FoodEntry?>(null) }
+    /** #159: only a saved-food tap focuses the amount when its edit sheet opens. */
+    var focusServingOnEdit by remember { mutableStateOf(false) }
     var editingRecipe by remember { mutableStateOf<app.chompass.models.Recipe?>(null) }
     // Codeberg #66: favorite currently open in the saved-food editor.
     var editingFavorite by remember { mutableStateOf<FoodEntry?>(null) }
@@ -1596,6 +1600,10 @@ fun HomeScreen(
                 addFoodFlowActive = true
                 showManual = true
             },
+            onQuickPaste = {
+                addFoodFlowActive = true
+                showQuickPaste = true
+            },
             onCopyFromDay = {
                 addFoodFlowActive = true
                 showCopyFromDay = true
@@ -1659,12 +1667,16 @@ fun HomeScreen(
             suggestions = ui.addFoodSuggestions,
             suggestionsNetworkPending = ui.addFoodSuggestNetworkPending,
             suggestionsNetworkUnreachable = ui.addFoodSuggestNetworkUnreachable,
+            suggestionsNetworkEmpty = ui.addFoodSuggestNetworkEmpty,
             packagedSearchEnabled = ui.addFoodPackagedSearchEnabled,
             onPackagedSearchChange = vm::setAddFoodPackagedSearch,
             onOpenFoodSettings = { onOpenFoodSettings?.invoke() },
             onPickSuggestion = {
                 addFoodFlowActive = false
-                vm.pickSuggestion(it)
+                vm.pickSuggestion(it) { entry ->
+                    focusServingOnEdit = true
+                    editingEntry = entry
+                }
                 vm.clearAddFoodQuery()
             },
             onReviewSuggestion = {
@@ -1922,6 +1934,35 @@ fun HomeScreen(
                     )
                 }
             }
+        )
+    }
+
+    if (showQuickPaste) {
+        QuickPasteSheet(
+            isSaving = ui.saving,
+            onDismiss = {
+                showQuickPaste = false
+                returnToAddFoodGrid()
+            },
+            onSave = { drafts ->
+                // Saving is explicit: diary rows are created only from this
+                // callback, never from the parse itself, and only once per
+                // opened sheet (QuickPasteState.requestSave gates the repeat).
+                // Each draft goes through the manual save flow as one batched save.
+                if (!ui.saving) {
+                    showQuickPaste = false
+                    addFoodFlowActive = false
+                    vm.saveQuickPasteEntries(
+                        drafts = drafts,
+                        mealType = suggestedSlotFor(
+                            ui.mealTimesEnabled,
+                            CurrentMealCatalog.value,
+                            ui.logTimeOverride ?: LocalTime.now(),
+                        ),
+                        logTime = ui.logTimeOverride ?: LocalTime.now(),
+                    )
+                }
+            },
         )
     }
 
@@ -2240,7 +2281,13 @@ fun HomeScreen(
         val result = snackbarHostState.showSnackbar(
             message = ctx.resources.getQuantityString(R.plurals.fill_gaps_snackbar, snapshot.count, snapshot.count),
             actionLabel = undoLabel,
-            duration = SnackbarDuration.Short,
+            // Debug-only: `debug_snackbar_persistent` keeps the Undo action
+            // dumpable for a device pass instead of auto-dismissing.
+            duration = if (container.debugPersistentSnackbars) {
+                SnackbarDuration.Indefinite
+            } else {
+                SnackbarDuration.Short
+            },
         )
         if (result == SnackbarResult.ActionPerformed) {
             haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
@@ -2258,6 +2305,7 @@ fun HomeScreen(
             useSystemDateTimePickers = useSystemDateTimePickers,
             dayEntries = ui.todayEntries,
             mealTimesEnabled = ui.mealTimesEnabled,
+            focusServingAmountOnOpen = focusServingOnEdit,
             onReprocess = { updatedNote, editedMix, onProgress ->
                 if (editedMix != null) vm.reestimateFoodEntry(editedMix, onProgress)
                 else vm.reprocessFoodEntry(entry, updatedNote, onProgress)
@@ -2268,12 +2316,14 @@ fun HomeScreen(
             onSave = { updated, applyTimeToMeal ->
                 vm.updateEntry(entry, updated, applyTimeToMeal)
                 editingEntry = null
+                focusServingOnEdit = false
             },
             onLogNow = { updated ->
                 vm.logPlannedEntryNow(updated)
                 editingEntry = null
+                focusServingOnEdit = false
             },
-            onDismiss = { editingEntry = null }
+            onDismiss = { editingEntry = null; focusServingOnEdit = false }
         )
     }
 

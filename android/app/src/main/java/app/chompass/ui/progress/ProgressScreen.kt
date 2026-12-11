@@ -198,11 +198,13 @@ fun ProgressScreen(container: AppContainer, onOpenCustomize: (() -> Unit)? = nul
                         sites = BodyMeasurement.Site.values().filter { it in ui.measurementSites },
                         selectedKeys = ui.selectedBodySeries,
                         onToggleSeries = vm::toggleBodySeries,
+                        dataLoaded = ui.dataLoaded,
                         weightStats = ui.weightStats,
                         bodyFatStats = ui.bodyFatStats,
                         profileBodyFatFraction = ui.profile?.bodyFatPercentage,
                         goalWeightKg = ui.profile?.goalWeightKg,
                         goalBodyFatFraction = ui.profile?.goalBodyFatPercentage,
+                        showGoalRule = ui.showGoalRule,
                         useMetricWeight = weightMetric,
                         useMetricLength = heightMetric,
                         bodyFatAvailable = bodyFatAvailable,
@@ -281,6 +283,7 @@ fun ProgressScreen(container: AppContainer, onOpenCustomize: (() -> Unit)? = nul
                             dailyCalorieGoals = ui.dailyCalorieGoals,
                             overlayKey = ui.calorieOverlay,
                             onOverlayKeyChange = vm::setCalorieOverlay,
+                            dataLoaded = ui.dataLoaded,
                             overlayWeights = ui.filteredWeights,
                             overlayBodyFats = ui.filteredBodyFats,
                             useMetricWeight = weightMetric,
@@ -331,6 +334,16 @@ fun ProgressScreen(container: AppContainer, onOpenCustomize: (() -> Unit)? = nul
                 item { CardSection { ChartPlaceholder(height = 120.dp) } }
             }
 
+            if (ui.trackerAverages.isNotEmpty()) {
+                item {
+                    CardSection {
+                        TrackedItemsSection(
+                            averages = ui.trackerAverages,
+                            useMetricWater = weightMetric,
+                        )
+                    }
+                }
+            }
             if (activity.isNotEmpty()) {
                 item {
                     CardSection { ActivitySection(days = activity) }
@@ -485,11 +498,13 @@ internal fun ProgressScreenPreviewContent(
                         sites = BodyMeasurement.Site.values().filter { it in ui.measurementSites },
                         selectedKeys = ui.selectedBodySeries,
                         onToggleSeries = {},
+                        dataLoaded = true,
                         weightStats = ui.weightStats,
                         bodyFatStats = ui.bodyFatStats,
                         profileBodyFatFraction = ui.profile?.bodyFatPercentage,
                         goalWeightKg = ui.profile?.goalWeightKg,
                         goalBodyFatFraction = ui.profile?.goalBodyFatPercentage,
+                        showGoalRule = ui.showGoalRule,
                         useMetricWeight = weightMetric,
                         useMetricLength = heightMetric,
                         bodyFatAvailable = bodyFatAvailable,
@@ -547,6 +562,7 @@ internal fun ProgressScreenPreviewContent(
                         dailyCalorieGoals = ui.dailyCalorieGoals,
                         overlayKey = if (ui.filteredWeights.isNotEmpty()) OVERLAY_KEY_WEIGHT else "off",
                         onOverlayKeyChange = {},
+                        dataLoaded = true,
                         overlayWeights = ui.filteredWeights,
                         overlayBodyFats = ui.filteredBodyFats,
                         useMetricWeight = weightMetric,
@@ -588,6 +604,16 @@ internal fun ProgressScreenPreviewContent(
                     }
                 }
 
+            }
+            if (ui.trackerAverages.isNotEmpty()) {
+                item {
+                    CardSection {
+                        TrackedItemsSection(
+                            averages = ui.trackerAverages,
+                            useMetricWater = weightMetric,
+                        )
+                    }
+                }
             }
             if (activity.isNotEmpty()) {
                 item {

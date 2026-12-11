@@ -3,6 +3,7 @@ package app.chompass.services.ondevice
 import android.app.ActivityManager
 import android.app.Application
 import android.content.Context
+import app.chompass.data.FreshDataStoreRule
 import app.chompass.data.PreferencesStore
 import app.chompass.models.AIProvider
 import app.chompass.services.ai.AiError
@@ -14,6 +15,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -30,8 +32,9 @@ import org.robolectric.shadows.ShadowBuild
  * fake [OnDeviceLlmEngine] via its engineFactory seam.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [33], application = Application::class)
+@Config(sdk = [34], application = Application::class)
 class OnDeviceLlmGatewayTest {
+    @get:Rule val freshDataStore = FreshDataStoreRule()
     private lateinit var prefs: PreferencesStore
     private val app: Application get() = RuntimeEnvironment.getApplication()
 

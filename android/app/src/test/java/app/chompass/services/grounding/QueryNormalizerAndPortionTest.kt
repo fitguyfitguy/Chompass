@@ -98,11 +98,9 @@ class QueryNormalizerAndPortionTest {
     fun portion_unresolvedWithoutGuess() {
         val component = RecognizedFoodComponent(name = "Mystery stew")
         val result = PortionResolver.resolve(component)
-        // Heuristic may still match nothing useful for mystery stew
-        if (result.source == PortionResolver.Source.UNRESOLVED) {
-            assertNull(result.grams)
-            assertTrue(result.needsUserConfirmation)
-        }
+        assertEquals(PortionResolver.Source.UNRESOLVED, result.source)
+        assertNull(result.grams)
+        assertTrue(result.needsUserConfirmation)
     }
 
     @Test

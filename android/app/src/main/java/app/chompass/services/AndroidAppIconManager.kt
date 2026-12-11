@@ -14,10 +14,10 @@ object AndroidAppIconManager {
     private const val MANIFEST_NAMESPACE = "app.chompass"
 
     /**
-     * Night twin of the brand tile (Plum / Peach / the fixedIcon pin all share
-     * the brand tile): enabled in night mode, otherwise a disabled manifest
-     * default. Accent-tile aliases keep their light-tuned gradients — no dark
-     * variants exist for them.
+     * Night twin of the brand tile (Plum and Peach share it): enabled in night
+     * mode unless the icon is pinned, otherwise a disabled manifest default.
+     * The pin never moves (Codeberg #221). Accent-tile aliases keep their
+     * light-tuned gradients — no dark variants exist for them.
      */
     private const val BRAND_DARK_ALIAS = "LauncherBrandDark"
 
@@ -34,7 +34,9 @@ object AndroidAppIconManager {
         val resolved = themeColor.resolveLauncherIconTheme(context, fixedIcon)
         val pm = context.packageManager
         val night = isNightLauncher(context)
-        val dark = resolved.isBrandTile && night
+        // The pin wins over the night twin too (Codeberg #221): a pinned tile that
+        // still swapped on dark mode reopened the #13 teardown.
+        val dark = !fixedIcon && resolved.isBrandTile && night
         // The full enabled set, not just "is the target on": a swap killed
         // mid-sweep can leave a second alias enabled (#173), and a target-only
         // check would no-op forever instead of sweeping the extra away.

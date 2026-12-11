@@ -118,6 +118,8 @@ internal object Keys {
         val CAFFEINE_PRESETS = stringPreferencesKey("caffeinePresetsJson")
         val NICOTINE_PRESETS = stringPreferencesKey("nicotinePresetsJson")
         val MANUAL_ACTIVE_ENTRIES = stringPreferencesKey("manualActiveEntries")
+        // Supplement reminders (Codeberg #201): device-local JSON list, Android-only.
+        val SUPPLEMENT_REMINDERS = stringPreferencesKey("supplementRemindersJson")
         // Optional intermittent-fasting timer (docs/local/PLAN_FASTING_TRACKER.md).
         // Session state is three scalars (state is a pure function of them).
         val FASTING_ENABLED = booleanPreferencesKey("fastingEnabled")
@@ -222,6 +224,10 @@ internal object Keys {
         val PROGRESS_NUTRIENT_AVERAGES = booleanPreferencesKey("progressNutrientAverages")
         /** Codeberg #75: which nutrients Progress averages (HomeTopNutrient storage keys, macros excluded). */
         val PROGRESS_NUTRIENT_AVERAGES_SELECTION = stringSetPreferencesKey("progressNutrientAveragesSelection")
+        /** Codeberg #190: show the goal line in the Progress weight chart; default on. */
+        val PROGRESS_SHOW_GOAL_RULE = booleanPreferencesKey("progressShowGoalRule")
+        /** #154: tracker rows hidden from the Progress card; empty = show all available. */
+        val PROGRESS_HIDDEN_TRACKED_ITEMS = stringSetPreferencesKey("progressHiddenTrackedItems")
 
         val MEAL_BREAKFAST_START = intPreferencesKey("mealBreakfastStart")
         val MEAL_LUNCH_START = intPreferencesKey("mealLunchStart")
@@ -361,6 +367,7 @@ internal object Keys {
         val SYNC_REVISIONS = stringPreferencesKey("syncRevisions")
         val WEBDAV_URL = stringPreferencesKey("webDavUrl")
         val MEALIE_BASE_URL = stringPreferencesKey("mealieBaseUrl")
+        val TANDOOR_BASE_URL = stringPreferencesKey("tandoorBaseUrl")
         val WEBDAV_USERNAME = stringPreferencesKey("webDavUsername")
         /** Opt-in: auto WebDAV sync once per day on app open. */
         val WEBDAV_ENABLED = booleanPreferencesKey("webDavEnabled")

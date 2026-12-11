@@ -123,6 +123,12 @@ suspend fun nextFastingStartMillis(
 ): Long {
     val zone = java.time.ZoneId.systemDefault()
     val now = java.time.Instant.ofEpochMilli(nowMillis).atZone(zone)
-    val today = now.toLocalDate().atTime(hour.coerceIn(0, 23), minute.coerceIn(0, 59)).atZone(zone).toInstant().toEpochMilli()
-    return if (nowMillis <= today) today else today + 24 * 60 * 60_000L
+    val h = hour.coerceIn(0, 23)
+    val m = minute.coerceIn(0, 59)
+    val today = now.toLocalDate().atTime(h, m).atZone(zone).toInstant().toEpochMilli()
+    if (nowMillis <= today) return today
+    // Tomorrow's wall-clock time, not today + 24 h: a DST transition makes the
+    // day 23 or 25 hours long, and adding a fixed 24 h would land the fast an
+    // hour early or late.
+    return now.toLocalDate().plusDays(1).atTime(h, m).atZone(zone).toInstant().toEpochMilli()
 }

@@ -17,6 +17,7 @@
 #   ./scripts/export_release_screenshots.sh --validate    # no writes: JVM validate + freshness
 #   ./scripts/export_release_screenshots.sh --check       # freshness gate only
 #   ./scripts/export_release_screenshots.sh --skip-previews  # device capture only
+#   ./scripts/export_release_screenshots.sh --accept-screenshot-changes  # skip the JVM validate gate (intended UI changes)
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -24,8 +25,9 @@ VALIDATE_ONLY=0
 CHECK_ONLY=0
 SKIP_DEVICE=0
 SKIP_PREVIEWS=0
+ACCEPT_SCREENSHOT_CHANGES=0
 
-usage() { sed -n '2,20p' "$0"; exit "${1:-0}"; }
+usage() { sed -n '2,21p' "$0"; exit "${1:-0}"; }
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -33,6 +35,7 @@ while [[ $# -gt 0 ]]; do
     --check) CHECK_ONLY=1 ;;
     --previews-only) SKIP_DEVICE=1 ;;
     --skip-previews) SKIP_PREVIEWS=1 ;;
+    --accept-screenshot-changes) ACCEPT_SCREENSHOT_CHANGES=1 ;;
     -h|--help) usage 0 ;;
     *) echo "Unknown option: $1" >&2; usage 2 ;;
   esac
@@ -69,6 +72,13 @@ if [[ "${SKIP_DEVICE}" -eq 0 ]]; then
   "${ROOT}/scripts/capture_device_screenshots.sh"
 else
   echo "==> Skipping device capture; published PNGs are untouched"
+fi
+
+if [[ "${SKIP_PREVIEWS}" -eq 0 && "${ACCEPT_SCREENSHOT_CHANGES}" -ne 1 ]]; then
+  echo ""
+  echo "==> Validating JVM preview references against the committed baseline"
+  echo "    (fails on rendering drift; re-run with --accept-screenshot-changes after reviewing it)"
+  run_in_devenv 'cd android && ./gradlew :app:validateDebugScreenshotTest'
 fi
 
 # Regression references.

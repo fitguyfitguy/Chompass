@@ -85,7 +85,8 @@ import androidx.compose.ui.semantics.SemanticsProperties
 
 import kotlin.math.roundToInt
 
-private val ITEM_HEIGHT = 48.dp
+// Height of one wheel row; the typed field uses it too.
+internal val ITEM_HEIGHT = 48.dp
 private const val VISIBLE_ITEMS = 5
 private val ROW_HEIGHT = ITEM_HEIGHT * VISIBLE_ITEMS
 /** Unit wheels and other tiny ranges: kill ballistic fling so a flick is one row. */
@@ -428,7 +429,7 @@ private fun DateTypeField(
     Row(
         modifier
             .fillMaxWidth()
-            .height(ROW_HEIGHT),
+            .height(ITEM_HEIGHT),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
@@ -635,12 +636,13 @@ fun SplitDecimalWheelPicker(
     unit: String? = null,
     modifier: Modifier = Modifier,
     showSelectionHighlight: Boolean = true,
+    initialTyped: Boolean = false,
 ) {
     val (intPart, tenthsPart) = splitDecimalParts(value, min, max)
     val ints = remember(min, max) { (min..max).toList() }
     val tenths = remember { (0..9).toList() }
     val decimalSeparator = remember { LocaleFormat.decimalSeparator() }
-    val (typed, setTyped) = rememberMagnitudePickerMode()
+    val (typed, setTyped) = rememberMagnitudePickerMode(initialTyped)
     val typeCd = stringResource(R.string.picker_type_value)
     if (typed) {
         val display = buildString {
@@ -904,7 +906,7 @@ private fun ClockTimeTypeField(
     Row(
         modifier
             .fillMaxWidth()
-            .height(ROW_HEIGHT),
+            .height(ITEM_HEIGHT),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {

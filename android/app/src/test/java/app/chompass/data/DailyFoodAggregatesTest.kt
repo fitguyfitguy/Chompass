@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -27,8 +28,9 @@ import java.util.UUID
  * files on every write; a cache, never a source of truth.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [33], application = Application::class)
+@Config(sdk = [34], application = Application::class)
 class DailyFoodAggregatesTest {
+    @get:Rule val freshDataStore = FreshDataStoreRule()
     private fun food(
         id: String,
         ts: String,

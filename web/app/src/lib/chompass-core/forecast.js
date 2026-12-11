@@ -175,17 +175,20 @@ export function computeWeightForecast({ weights, foods, profile, untrackedDates 
  * @param {import('./models.js').WeightEntry[]} args.weights
  * @param {import('./models.js').FoodEntry[]} args.foods
  * @param {string[]} [args.untrackedDates] ISO dates the user marked not tracked (#106)
+ * @param {ReturnType<typeof computeWeightForecast>} [args.forecast] precomputed forecast for the same inputs (saves a second compute)
  */
-export function suggestAdaptiveCalories({ profile, weights, foods, untrackedDates = [] }) {
+export function suggestAdaptiveCalories({ profile, weights, foods, untrackedDates = [], forecast: precomputedForecast }) {
+  const getForecast = () =>
+    precomputedForecast ?? computeWeightForecast({ weights, foods, profile, untrackedDates });
   if (profile.caloriesLocked) {
     return {
       changed: false,
       updatedCalories: null,
       message: "Calories are locked, so Adaptive Goals did not change them.",
-      forecast: computeWeightForecast({ weights, foods, profile, untrackedDates }),
+      forecast: getForecast(),
     };
   }
-  const forecast = computeWeightForecast({ weights, foods, profile, untrackedDates });
+  const forecast = getForecast();
   const observed = forecast.observedWeeklyChangeKg;
   const magnitude = profile.weeklyChangeKg ?? 0.5;
   const targetWeekly =

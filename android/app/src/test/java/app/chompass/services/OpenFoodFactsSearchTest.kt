@@ -9,6 +9,7 @@ import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -90,6 +91,7 @@ class OpenFoodFactsSearchTest {
             client = client,
             baseUrl = base,
             searchBaseUrl = base,
+            retryDelay = {},
         ).hits
     }
 
@@ -149,6 +151,26 @@ class OpenFoodFactsSearchTest {
         assertEquals(1, server.requestCount)
     }
 
+    @Test
+    fun search_mapsPreparedOnlyPer100gNutriments() {
+        server.enqueue(
+            jsonResponse(
+                """{"hits":[{"code":"8852018101024","product_name":"Instant Noedels Kipsmaak",
+                    "brands":["YumYum"],"serving_quantity":380,
+                    "nutriments":{"energy-kcal_prepared_100g":76,"proteins_prepared_100g":1.3,
+                        "carbohydrates_prepared_100g":10,"fat_prepared_100g":3.3}}],
+                   "count":1,"page":1,"page_size":6,"is_count_exact":true}"""
+            ),
+        )
+
+        val hit = search("yumyum").single()
+        assertEquals("8852018101024", hit.barcode)
+        assertEquals(76.0, hit.caloriesPer100g!!, 0.0)
+        assertEquals(1.3, hit.proteinPer100g!!, 0.0)
+        assertEquals(10.0, hit.carbsPer100g!!, 0.0)
+        assertEquals(3.3, hit.fatPer100g!!, 0.0)
+        assertEquals(380.0, hit.servingGrams!!, 0.0)
+    }
     @Test
     fun search_sendsOffUserAgentOnSalRequests() {
         server.enqueue(jsonResponse(salHitsJson("Laugen Brezen" to "Aldi")))
@@ -291,7 +313,7 @@ class OpenFoodFactsSearchTest {
         server.enqueue(
             MockResponse()
                 .setResponseCode(200)
-                .setBodyDelay(3, java.util.concurrent.TimeUnit.SECONDS)
+                .setBodyDelay(1, java.util.concurrent.TimeUnit.SECONDS)
                 .setBody("""{"count":0,"products":[]}""")
         )
         runBlocking {
@@ -301,6 +323,7 @@ class OpenFoodFactsSearchTest {
                     client = client,
                     baseUrl = server.url("/").toString(),
                     searchBaseUrl = server.url("/").toString(),
+                    retryDelay = {},
                 )
             }
             delay(300)
@@ -439,6 +462,7 @@ class OpenFoodFactsSearchTest {
                 baseUrl = server.url("/").toString(),
                 searchBaseUrl = server.url("/").toString(),
                 requestTimeoutMs = 250,
+                retryDelay = {},
             )
         }
         val elapsedMs = (System.nanoTime() - startNs) / 1_000_000
@@ -458,6 +482,7 @@ class OpenFoodFactsSearchTest {
                 client = client,
                 baseUrl = server.url("/").toString(),
                 searchBaseUrl = server.url("/").toString(),
+                retryDelay = {},
             )
         }
         assertTrue(result.hits.isEmpty())
@@ -467,18 +492,34 @@ class OpenFoodFactsSearchTest {
     @Test
     fun search_emptyAnswerIsReachable_reportsUnreachableFalse() {
         // A 200 with zero hits is OFF authoritatively saying "no results" —
-        // reachable, so the sheet must not show the unreachable note.
-        server.enqueue(jsonResponse("""{"hits":[],"count":0}"""))
+        // reachable, so the sheet must not show the unreachable note. Every
+        // candidate answers empty (3 candidates x 2 attempts); an empty queue
+        // would instead stall each request on the 8 s read timeout.
+        repeat(8) { server.enqueue(jsonResponse("""{"hits":[],"count":0}""")) }
         val result = runBlocking {
             OpenFoodFactsService.search(
                 "Aldi Laugen",
                 client = client,
                 baseUrl = server.url("/").toString(),
                 searchBaseUrl = server.url("/").toString(),
+                retryDelay = {},
             )
         }
         assertTrue(result.hits.isEmpty())
         assertTrue(!result.unreachable)
+    }
+
+    @Test
+    fun search_blankQuery_isEmptyWithoutARequest() = runBlocking {
+        val result = OpenFoodFactsService.search(
+            "   ",
+            client = client,
+            baseUrl = server.url("/").toString(),
+            searchBaseUrl = server.url("/").toString(),
+        )
+        assertTrue(result.hits.isEmpty())
+        assertFalse(result.unreachable)
+        assertEquals(0, server.requestCount)
     }
 
     @Test
@@ -495,6 +536,7 @@ class OpenFoodFactsSearchTest {
                 client = client,
                 baseUrl = server.url("/").toString(),
                 searchBaseUrl = server.url("/").toString(),
+                retryDelay = {},
             )
         }
         assertEquals("25", lastQueryParameter("page_size"))

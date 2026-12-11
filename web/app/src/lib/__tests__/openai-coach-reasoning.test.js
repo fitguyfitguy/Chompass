@@ -66,7 +66,7 @@ test("openAiCompatibleSend_gpt4ToolModel_omitsTheField", async () => {
 });
 
 test("openAiCompatibleSend_runtimeLineupId_omitsTheField", async () => {
-  assert.equal((await captureBody({ model: "gpt-6-astra" })).reasoning_effort, undefined);
+  assert.equal((await captureBody({ model: "gpt-6-nebula" })).reasoning_effort, undefined);
 });
 
 test("openAiCompatibleSend_customHost_keepsOpenRouterReasoningObject", async () => {

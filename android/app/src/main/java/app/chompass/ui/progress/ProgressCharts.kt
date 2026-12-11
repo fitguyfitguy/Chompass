@@ -524,6 +524,13 @@ internal data class OverlayChartModel(
 }
 
 /**
+ * The goal a series' draw scale and rule use: none while the goal rule is
+ * hidden, so the scale follows the data alone (Codeberg #190).
+ */
+internal fun chartGoal(goalDisplayValue: Double?, showGoalRules: Boolean): Double? =
+    if (showGoalRules) goalDisplayValue else null
+
+/**
  * Per-series draw scale: min–max over that series' own data. A goal outside
  * the data range extends the scale so the goal rule sits 5% inset from the
  * edge instead of on it; a constant series maps to the vertical mid-line
@@ -708,6 +715,7 @@ internal fun OverlayChartCanvas(
     /** Section title for the TalkBack inspection description. */
     title: String,
     untrackedDays: Set<String> = emptySet(),
+    showGoalRules: Boolean = true,
 ) {
     val zone = remember { ZoneId.systemDefault() }
     val untrackedSpans = rememberUntrackedSpans(model.xFromMs, model.tRange, untrackedDays)
@@ -723,11 +731,11 @@ internal fun OverlayChartCanvas(
     val trimDst = remember { Path() }
 
     // Per-series draw scales (min–max ∪ goal clamp), keyed for O(1) lookups.
-    val scales = remember(model) {
+    val scales = remember(model, showGoalRules) {
         model.series.associate { s ->
             s.key to OverlayScale.of(
                 values = s.trendPoints.map { it.value } + s.points.map { it.value },
-                goal = s.goalDisplayValue,
+                goal = chartGoal(s.goalDisplayValue, showGoalRules),
             )
         }
     }
@@ -839,7 +847,7 @@ internal fun OverlayChartCanvas(
             drawUntrackedBands(untrackedSpans, model.xFromMs, model.tRange, bandColor)
             // Per-series goal rules, right above the data.
             for (s in model.series) {
-                val goal = s.goalDisplayValue ?: continue
+                val goal = chartGoal(s.goalDisplayValue, showGoalRules) ?: continue
                 val y = yOf(s, goal)
                 drawLine(
                     color = s.color.copy(alpha = 0.7f),
@@ -1190,13 +1198,18 @@ internal fun CalorieBarChart(
     untrackedDays: Set<String> = emptySet(),
     typeColorOf: (String) -> Color = { Color.Transparent },
 ) {
-    val maxValue = slots.mapNotNull { it.kcal }.maxOrNull()?.coerceAtLeast(goal)?.toDouble()
-        ?: goal.toDouble()
+    // The scale must include the tolerance band's high edge or the band
+    // clips at the top of the canvas in an all-at-or-under-goal week (#206).
+    val bandHigh = slots.mapNotNull { toleranceBand((dailyGoals[it.day] ?: goal).toDouble())?.second }
+        .maxOrNull()
+    val baseMax = slots.mapNotNull { it.kcal }.maxOrNull()?.toDouble() ?: goal.toDouble()
+    val maxValue = maxOf(baseMax, goal.toDouble(), bandHigh ?: goal.toDouble())
     val barColor = MaterialTheme.colorScheme.primary
     // Over-goal bars are flat error (no gradient — restyle D1/D10).
     val overColor = MaterialTheme.colorScheme.error.copy(alpha = 0.85f)
     val dashColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
     val goalColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)
+    val bandColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)
     val gridColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f)
     val secondaryColor = MaterialTheme.colorScheme.onSurfaceVariant
     val density = LocalDensity.current
@@ -1325,6 +1338,19 @@ internal fun CalorieBarChart(
                         strokeWidth = 2f,
                         pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 6f))
                     )
+                    // ±10% band around each day's goal, behind the bars (#206).
+                    slots.forEachIndexed { i, slot ->
+                        val dayGoal = dailyGoals[slot.day] ?: goal
+                        val band = toleranceBand(dayGoal.toDouble()) ?: return@forEachIndexed
+                        val x = startX + i * (barWidth + gap)
+                        val yHigh = pxH - ((band.second / yTop).toFloat() * pxH)
+                        val yLow = pxH - ((band.first / yTop).toFloat() * pxH)
+                        drawRect(
+                            color = bandColor,
+                            topLeft = Offset(x, yHigh),
+                            size = Size(barWidth, yLow - yHigh),
+                        )
+                    }
                     slots.forEachIndexed { i, slot ->
                         val x = startX + i * (barWidth + gap)
                         val kcal = slot.kcal

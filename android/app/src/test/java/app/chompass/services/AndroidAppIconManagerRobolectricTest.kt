@@ -20,7 +20,7 @@ import org.robolectric.annotation.Config
  * PackageManager state machine it drives.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [33], application = Application::class)
+@Config(sdk = [34], application = Application::class)
 class AndroidAppIconManagerRobolectricTest {
     private val context = RuntimeEnvironment.getApplication()
 
@@ -232,12 +232,17 @@ class AndroidAppIconManagerRobolectricTest {
     }
 
     @Test
-    fun apply_nightConfig_fixedIconFollowsNight() {
+    fun apply_nightConfig_fixedIconKeepsBrandTile() {
         setNight(true)
         AndroidAppIconManager.apply(context, AppThemeColor.TEAL, fixedIcon = true)
 
-        assertTrue(isBrandDarkEnabled())
-        assertEquals(0, enabledCount())
+        assertTrue(!isBrandDarkEnabled())
+        assertEquals(1, enabledCount())
+        assertTrue(isEnabled(AppThemeColor.PLUM))
+        assertEquals(
+            ComponentName(context.packageName, "app.chompass.LauncherPlum"),
+            AndroidAppIconManager.enabledLauncherComponent(context),
+        )
     }
 
     @Test

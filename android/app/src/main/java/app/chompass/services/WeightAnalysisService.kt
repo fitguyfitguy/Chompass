@@ -288,18 +288,28 @@ object WeightAnalysisService {
         val cutoff = lookbackStart.atStartOfDay(zone).toInstant()
 
         val untracked = untrackedDates.toSet()
-        val foodDates = foods.map { it.timestamp.atZone(zone).toLocalDate() }
+        val yesterday = today.minusDays(1)
+        // Single pass over the diary, one zone conversion per entry. The window
+        // math only consumes dates in [lookbackStart, yesterday] minus untracked
+        // days (see completeDayWindow), and window.loggedDates is exactly that
+        // set, so entries landing there sum calories here in input order. This
+        // reproduces the old two-pass total and logged-date set bit-for-bit
+        // without mapping the full diary twice or building intermediate lists.
+        var totalRecentCal = 0
+        val loggedDates = mutableSetOf<LocalDate>()
+        for (food in foods) {
+            val date = food.timestamp.atZone(zone).toLocalDate()
+            if (date < lookbackStart || date > yesterday || date in untracked) continue
+            loggedDates.add(date)
+            totalRecentCal += food.calories
+        }
         val window = WeightForecastMath.completeDayWindow(
-            foodDates,
+            loggedDates,
             today,
             WeightForecast.MAX_LOOKBACK_DAYS,
             untrackedDates = untracked,
         )
-        val completeFoods = foods.filter {
-            it.timestamp.atZone(zone).toLocalDate() in window.loggedDates
-        }
         val daysLogged = window.loggedDates.size
-        val totalRecentCal = completeFoods.sumOf { it.calories }
         val intake = WeightForecastMath.averageDailyIntake(
             totalRecentCal,
             daysLogged,
