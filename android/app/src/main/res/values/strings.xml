@@ -2441,6 +2441,11 @@
     <string name="progress_adherence_by_phase">By phase</string>
     <string name="progress_adherence_row_format">%1$s avg · %2$s · %3$d days</string>
     <string name="progress_adherence_overlap_days">%1$d days</string>
+    <string name="progress_tolerance_within">within 10% of target</string>
+    <string name="progress_tolerance_under">below the 10% tolerance band</string>
+    <string name="progress_tolerance_over">above the 10% tolerance band</string>
+    <string name="progress_calorie_tolerance_legend">±10% of daily goal</string>
+    <string name="progress_tolerance_description_format">%1$s, %2$s / %3$s, %4$s</string>
     <string name="settings_day_types_delete">Delete day type</string>
     <string name="settings_day_types_delete_used_title">Delete “%1$s”?</string>
     <string name="settings_day_types_delete_used_message">It is used in your schedule. Choose what happens to those days.</string>

@@ -10,6 +10,8 @@ Style: entries follow the release-text style guide (maintainer-local, not publis
 
 - **New ingredients can be given their own macros** (Android): a hand-added ingredient in a meal now opens an editor for calories, protein, carbs and fat, so it no longer stays at 0 kcal and forces you to adjust the meal totals.
 
+- **Progress bars show a 10% tolerance band around the target** (Android and web app): the macro and nutrient average bars now shade the ±10% zone around the goal with a tick at the goal itself, and the daily calorie chart shades the same zone around each day's goal on Android and around the flat target in the web app. A bar that reaches into the shaded zone is close enough, a pale bar is still under it, and a bar past the zone turns the over color. The numbers still show the exact average and goal. Closes Codeberg [#206](https://codeberg.org/fitguy/Chompass/issues/206)
+
 ### Fixed
 
 - **Later today can be planned, not eaten** (Android): with meal planning on, logging or pasting a meal for a time later today now shows it as planned instead of already eaten. The meal becomes eaten when you tap Log now. Follows Codeberg [#204](https://codeberg.org/fitguy/Chompass/issues/204) by @cilgin

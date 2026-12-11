@@ -3958,6 +3958,11 @@ für dich ein</string>
     <string name="progress_adherence_by_phase">Nach Phase</string>
     <string name="progress_adherence_row_format">%1$s Ø · %2$s · %3$d Tage</string>
     <string name="progress_adherence_overlap_days">%1$d Tage</string>
+    <string name="progress_tolerance_within">innerhalb von 10 % des Ziels</string>
+    <string name="progress_tolerance_under">unter der 10-%-Toleranzgrenze</string>
+    <string name="progress_tolerance_over">über der 10-%-Toleranzgrenze</string>
+    <string name="progress_calorie_tolerance_legend">±10 % des Tagesziels</string>
+    <string name="progress_tolerance_description_format">%1$s, %2$s / %3$s, %4$s</string>
     <!-- Settings hub search vocabulary (SettingsIndex.kt); translated from
          the English defaults in values/strings.xml. Not UI copy, so
          check_android_strings.py does not count them. -->

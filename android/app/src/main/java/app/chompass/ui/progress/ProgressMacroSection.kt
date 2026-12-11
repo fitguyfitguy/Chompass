@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -25,6 +26,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -115,7 +118,27 @@ internal fun MacroProgressRow(
     unitRes: Int = R.string.unit_g,
     wholeNumbers: Boolean = false,
 ) {
-    val progress = if (goal > 0) (current.toFloat() / goal).coerceIn(0f, 1f) else 0f
+    val band = toleranceBand(goal.toDouble())
+    val status = toleranceStatus(current, goal.toDouble())
+    // The bar scale tops out at the band's high edge so the shaded ±10% band
+    // segment and the target tick sit inside the track (#206).
+    val scaleMax = band?.second ?: goal.toDouble()
+    val progress = if (scaleMax > 0) {
+        (current.toFloat() / scaleMax.toFloat()).coerceIn(0f, 1f)
+    } else {
+        0f
+    }
+    val fillColor = when (status) {
+        ToleranceStatus.OVER -> MaterialTheme.colorScheme.error
+        ToleranceStatus.UNDER -> accentColor.copy(alpha = 0.55f)
+        else -> accentColor
+    }
+    val statusLabel = when (status) {
+        ToleranceStatus.UNDER -> stringResource(R.string.progress_tolerance_under)
+        ToleranceStatus.WITHIN -> stringResource(R.string.progress_tolerance_within)
+        ToleranceStatus.OVER -> stringResource(R.string.progress_tolerance_over)
+        null -> null
+    }
     val unit = stringResource(unitRes)
     val currentLabel = if (wholeNumbers) {
         "${LocaleFormat.integer(current.roundToInt())}$unit"
@@ -127,7 +150,27 @@ internal fun MacroProgressRow(
     } else {
         macroGramsText(goal.toDouble())
     }
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    val description = if (statusLabel != null) {
+        stringResource(
+            R.string.progress_tolerance_description_format,
+            label,
+            currentLabel,
+            goalLabel,
+            statusLabel,
+        )
+    } else {
+        null
+    }
+    Column(
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+        modifier = if (description != null) {
+            Modifier.semantics(mergeDescendants = true) {
+                contentDescription = description
+            }
+        } else {
+            Modifier
+        },
+    ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(label, fontSize = 14.sp, fontWeight = FontWeight.Medium, color = accentColor)
             Spacer(Modifier.weight(1f))
@@ -143,14 +186,33 @@ internal fun MacroProgressRow(
                 Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp))
                     .background(accentColor.copy(alpha = 0.16f))
             )
+            if (band != null) {
+                Box(
+                    Modifier
+                        .offset(x = w * (band.first / scaleMax).toFloat())
+                        .width(w * ((band.second - band.first) / scaleMax).toFloat())
+                        .height(8.dp)
+                        .clip(RoundedCornerShape(4.dp))
+                        .background(accentColor.copy(alpha = 0.30f))
+                )
+            }
             val barWidth = (w * progress).coerceAtLeast(6.dp)
             Box(
                 Modifier
                     .width(barWidth)
                     .height(8.dp)
                     .clip(RoundedCornerShape(4.dp))
-                    .background(accentColor)
+                    .background(fillColor)
             )
+            if (band != null) {
+                Box(
+                    Modifier
+                        .offset(x = w * (goal / scaleMax).toFloat() - 1.dp, y = (-2).dp)
+                        .width(2.dp)
+                        .height(12.dp)
+                        .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f))
+                )
+            }
         }
     }
 }
