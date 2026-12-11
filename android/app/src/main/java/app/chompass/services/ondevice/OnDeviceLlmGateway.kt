@@ -69,10 +69,30 @@ class OnDeviceLlmGateway(
         val entry = selectedEntry(modelId)
         val headroomOverride = prefs.onDeviceHeadroomPercent.first().takeIf { it > 0 }
         if (!OnDeviceCapability.hasEnoughAvailableMemoryForVision(context, entry, headroomPercentOverride = headroomOverride)) {
+            logVisionBlocked(entry, headroomOverride)
             throw AiError.OnDeviceLowMemory
         }
         val loaded = ensureEngine(vision = true, modelId = modelId)
         return loaded.generateWithImage(userPrompt, imageBytes, systemPrompt)
+    }
+
+    /**
+     * Release-visible trace for a refused photo call (Codeberg #208): the numbers
+     * the load refusal logs, plus the low-memory flag and whether an engine was
+     * already resident, since the preflight charges the model size again then.
+     * Numbers only; never prompt or image content.
+     */
+    private fun logVisionBlocked(entry: OnDeviceModelEntry, headroomOverride: Int?) {
+        val am = context.getSystemService(ActivityManager::class.java)
+        val info = ActivityManager.MemoryInfo()
+        am?.getMemoryInfo(info)
+        Log.w(
+            ON_DEVICE_LLM_TAG,
+            "op=ondevice_llm phase=visionBlocked reason=low_memory model=${entry.modelId} " +
+                "availMem=${info.availMem} totalMem=${info.totalMem} lowMemory=${info.lowMemory} " +
+                "need=${entry.sizeBytes + OnDeviceCapability.visionMemoryHeadroomBytes(info.totalMem, headroomOverride)} " +
+                "engineLoaded=${engine != null} am=${am != null}"
+        )
     }
 
     /** Frees the resident engine on demand — exposed as a Settings action. */
