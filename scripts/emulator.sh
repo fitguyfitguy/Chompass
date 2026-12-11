@@ -17,6 +17,8 @@
 # Env:
 #   EMULATOR_HOME          state dir (default ~/.local/share/chompass/emulator): SDK link, AVD, log
 #   EMULATOR_BOOT_TIMEOUT  seconds to wait for Android on start (default 300)
+#   EMULATOR_RAM_MB        guest RAM in MiB (default 4096; 12288 for the #208 pass)
+#   EMULATOR_DATA_PARTITION  guest data partition (default 6G; 12G for a big model download)
 #   NIX_BIN                nix binary (default: nix on PATH)
 set -euo pipefail
 
@@ -27,6 +29,8 @@ AVD_NAME="chompass"
 PORT="5554"
 SERIAL="emulator-${PORT}"
 BOOT_TIMEOUT="${EMULATOR_BOOT_TIMEOUT:-300}"
+RAM_MB="${EMULATOR_RAM_MB:-4096}"
+DATA_PARTITION="${EMULATOR_DATA_PARTITION:-6G}"
 NIX_BIN="${NIX_BIN:-nix}"
 
 FLAKE_DIR="${EMULATOR_HOME}/flake"
@@ -36,7 +40,7 @@ USER_HOME="${EMULATOR_HOME}/user"
 PID_FILE="${EMULATOR_HOME}/emulator.pid"
 LOG_FILE="${EMULATOR_HOME}/emulator.log"
 
-usage() { sed -n '2,20p' "$0"; exit "${1:-0}"; }
+usage() { sed -n '2,21p' "$0"; exit "${1:-0}"; }
 die() { echo "emulator: $*" >&2; exit 1; }
 is_online() { [ "$(adb -s "${SERIAL}" get-state 2>/dev/null || true)" = "device" ]; }
 
@@ -135,7 +139,7 @@ PlayStore.enabled=false
 abi.type=x86_64
 avd.ini.displayname=${AVD_NAME}
 avd.ini.encoding=UTF-8
-disk.dataPartition.size=6G
+disk.dataPartition.size=${DATA_PARTITION}
 hw.accelerometer=yes
 hw.audioInput=no
 hw.battery=yes
@@ -155,6 +159,7 @@ hw.lcd.density=420
 hw.lcd.height=2424
 hw.lcd.width=1080
 hw.mainKeys=no
+hw.ramSize=${RAM_MB}
 hw.sdCard=no
 hw.sensors.orientation=yes
 hw.sensors.proximity=yes
@@ -167,6 +172,23 @@ skin.path=_no_skin
 tag.display=Google APIs
 tag.id=google_apis
 EOF
+}
+
+configure_avd() {
+  local cfg="${AVD_HOME}/${AVD_NAME}.avd/config.ini"
+  [ -f "${cfg}" ] || return 0
+  # RAM and data partition are read at boot, so rewrite them in place: a changed
+  # env value then takes effect without wiping the AVD.
+  if grep -q '^hw\.ramSize=' "${cfg}"; then
+    sed -i "s/^hw\.ramSize=.*/hw.ramSize=${RAM_MB}/" "${cfg}"
+  else
+    printf 'hw.ramSize=%s\n' "${RAM_MB}" >> "${cfg}"
+  fi
+  if grep -q '^disk\.dataPartition\.size=' "${cfg}"; then
+    sed -i "s/^disk\.dataPartition\.size=.*/disk.dataPartition.size=${DATA_PARTITION}/" "${cfg}"
+  else
+    printf 'disk.dataPartition.size=%s\n' "${DATA_PARTITION}" >> "${cfg}"
+  fi
 }
 
 preflight() {
@@ -192,6 +214,7 @@ launch() {
   LD_LIBRARY_PATH="${SDK_ROOT}/emulator/lib64${LD_LIBRARY_PATH:+:${LD_LIBRARY_PATH}}" \
     nohup "${SDK_ROOT}/emulator/emulator" -avd "${AVD_NAME}" -no-window -no-audio \
       -no-boot-anim -no-metrics -gpu swiftshader -port "${PORT}" \
+      -memory "${RAM_MB}" \
       < /dev/null >> "${LOG_FILE}" 2>&1 &
   echo $! > "${PID_FILE}"
 }
@@ -224,6 +247,7 @@ start() {
   preflight
   SDK_ROOT="$(ensure_sdk)"
   [ -f "${AVD_HOME}/${AVD_NAME}.avd/config.ini" ] || create_avd
+  configure_avd
   if is_online; then
     # Console replies are CRLF ("<name>\r\nOK\r\n").
     local name
