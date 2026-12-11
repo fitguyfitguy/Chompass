@@ -432,7 +432,7 @@ export function exportSyncDocument(input) {
         updated_at: meta.updated_at,
         deleted_at: meta.deleted_at,
         date: b.date,
-        body_fat_percent: round1(b.bodyFatPercent),
+        body_fat_percent: round1(b.bodyFatPercent * 100),
       };
     }),
     measurements: (input.measurements ?? []).map((m) => {
@@ -711,7 +711,7 @@ export function liveBodyFatFromSync(wires) {
     .map((w) => ({
       id: String(w.id),
       date: String(w.date),
-      bodyFatPercent: Number(w.body_fat_percent) || 0,
+      bodyFatPercent: (Number(w.body_fat_percent) || 0) / 100,
     }));
 }
 

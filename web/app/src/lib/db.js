@@ -899,6 +899,8 @@ export async function clearAllUserData() {
     water.clear(),
     nicotine.clear(),
     caffeine.clear(),
+    dailyNotes.clear(),
+    bodyComposition.clear(),
     goalJournal.clear(),
     profile.clear(),
     chat.clear(),

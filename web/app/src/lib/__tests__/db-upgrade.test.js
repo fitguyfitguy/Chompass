@@ -6,7 +6,7 @@
 // the real upgrade chain, and require the store to exist and serve reads/writes.
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { untrackedDays, bodyComposition, withRevisionHooksSuppressed } from "../db.js";
+import { untrackedDays, bodyComposition, dailyNotes, clearAllUserData, withRevisionHooksSuppressed } from "../db.js";
 
 /**
  * Minimal in-memory IndexedDB covering exactly what vendor/idb.js uses: open with
@@ -70,8 +70,15 @@ function installFakeIndexedDb() {
             delete(key) {
               record.stores.get(n).rows.delete(key);
             },
+            /** @param {string} key */
+            get(key) {
+              return makeRequest(record.stores.get(n).rows.get(key));
+            },
             getAll() {
               return makeRequest([...record.stores.get(n).rows.values()]);
+            },
+            clear() {
+              record.stores.get(n).rows.clear();
             },
           });
           queueMicrotask(() => tx.oncomplete?.({ target: tx }));
@@ -102,9 +109,26 @@ function openBaseline(version) {
   return new Promise((resolve, reject) => {
     const req = globalThis.indexedDB.open("chompass-pwa", version);
     req.onupgradeneeded = (/** @type {any} */ event) => {
-      // Stand-in for the pre-hotfix v1-7 history: what matters is the on-disk
-      // version and the missing untrackedDays store.
-      event.target.result.createObjectStore("goalJournal", { keyPath: "date" }).createIndex("date", "date");
+      // Stand-in for the pre-hotfix v1-7 history: the on-disk version and the
+      // missing untrackedDays store are what this test is about, but the stores
+      // a real v7 install carries must exist too — later cases clear and read
+      // them through the same memoized connection.
+      const db = event.target.result;
+      db.createObjectStore("foodEntries", { keyPath: "id" }).createIndex("date", "date");
+      db.createObjectStore("weights", { keyPath: "id" }).createIndex("date", "date");
+      db.createObjectStore("bodyFat", { keyPath: "id" }).createIndex("date", "date");
+      db.createObjectStore("measurements", { keyPath: "id" }).createIndex("date", "date");
+      db.createObjectStore("water", { keyPath: "id" }).createIndex("date", "date");
+      db.createObjectStore("profile", { keyPath: "id" });
+      db.createObjectStore("keys", { keyPath: "id" });
+      db.createObjectStore("prefs", { keyPath: "id" });
+      db.createObjectStore("chat", { keyPath: "id" });
+      db.createObjectStore("favorites", { keyPath: "id" });
+      db.createObjectStore("recipes", { keyPath: "id" });
+      db.createObjectStore("dailyNotes", { keyPath: "id" }).createIndex("date", "date");
+      db.createObjectStore("nicotine", { keyPath: "id" }).createIndex("date", "date");
+      db.createObjectStore("caffeine", { keyPath: "id" }).createIndex("date", "date");
+      db.createObjectStore("goalJournal", { keyPath: "date" }).createIndex("date", "date");
     };
     req.onsuccess = () => resolve();
     req.onerror = () => reject(req.error);
@@ -148,5 +172,20 @@ describe("db upgrade chain (#112)", () => {
       await bodyComposition.delete(comp.id);
       assert.deepEqual(await bodyComposition.all(), []);
     });
+  });
+
+  it("clearAllUserData clears daily notes and body composition", async () => {
+    installFakeIndexedDb();
+    await withRevisionHooksSuppressed(async () => {
+      await dailyNotes.put({ id: "n1", date: "2026-01-01", text: "x" });
+      await bodyComposition.put({ id: "c1", date: "2026-01-01T00:00:00Z", boneMassKg: 3.2 });
+    });
+    assert.equal((await dailyNotes.all()).length, 1);
+    assert.equal((await bodyComposition.all()).length, 1);
+
+    await clearAllUserData();
+
+    assert.equal((await dailyNotes.all()).length, 0);
+    assert.equal((await bodyComposition.all()).length, 0);
   });
 });

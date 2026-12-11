@@ -90,7 +90,13 @@ export async function loadProviderKey(provider) {
   const iv = new Uint8Array(record.iv);
   const ciphertext = new Uint8Array(record.ciphertext).buffer;
   const plaintext = await crypto.subtle.decrypt({ name: "AES-GCM", iv }, cryptoKey, ciphertext);
-  return { apiKey: new TextDecoder().decode(plaintext), provider: record.provider, model: record.model, baseUrl: record.baseUrl };
+  return {
+    apiKey: new TextDecoder().decode(plaintext),
+    provider: record.provider,
+    model: record.model,
+    baseUrl: record.baseUrl,
+    visionModel: record.visionModel,
+  };
 }
 
 /** @param {ProviderId} provider */

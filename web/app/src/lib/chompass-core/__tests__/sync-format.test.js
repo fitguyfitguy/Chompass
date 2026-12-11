@@ -10,6 +10,7 @@ import {
   SYNC_IMPORT_VERSIONS,
   liveFoodEntriesFromSync,
   liveBodyCompositionFromSync,
+  liveBodyFatFromSync,
   liveDailyNotesFromSync,
   liveGoalJournalFromSync,
   liveNicotineFromSync,
@@ -322,6 +323,17 @@ test("exportSyncDocument round-trips caffeine entries", () => {
   assert.equal(live[0].kind, "coffee");
   assert.equal(live[0].mg, 95);
   assert.equal(live[1].mg, 28.5);
+});
+
+test("exportSyncDocument round-trips body-fat as wire percent", () => {
+  const doc = exportSyncDocument({
+    bodyFat: [{ id: "bf-1", date: "2026-01-01T00:00:00Z", bodyFatPercent: 0.22 }],
+    generatedAt: "2026-01-01T10:00:00.000Z",
+  });
+  const parsed = parseSyncDocument(doc);
+  assert.equal(parsed.body_fat[0].body_fat_percent, 22.0);
+  const live = liveBodyFatFromSync(parsed.body_fat);
+  assert.equal(live[0].bodyFatPercent, 0.22);
 });
 
 test("accepts legacy sync format_version 1.0", () => {

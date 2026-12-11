@@ -134,7 +134,7 @@ export function exportBodyMetrics({ weights, bodyFat, measurements, bodyComposit
         : BODY_METRICS_FORMAT_VERSION,
     },
     weights: weights.map((w) => ({ id: w.id, date: w.date, weight_kg: round(w.weightKg, 2) })),
-    body_fat: bodyFat.map((b) => ({ id: b.id, date: b.date, body_fat_percent: round(b.bodyFatPercent, 1) })),
+    body_fat: bodyFat.map((b) => ({ id: b.id, date: b.date, body_fat_percent: round(b.bodyFatPercent * 100, 1) })),
     measurements: measurements.map((m) => {
       const wire = { id: m.id, date: m.date };
       for (const [wireKey, modelKey] of MEASUREMENT_FIELDS) wire[wireKey] = round(m[modelKey] ?? null);
@@ -185,7 +185,7 @@ export async function importBodyMetrics(doc) {
     // Out-of-range readings (3–65%) are dropped instead of stored; mirrors the
     // Android BodyMetricsImporter bounds.
     if (b.body_fat_percent < 3 || b.body_fat_percent > 65) continue;
-    bodyFat.push({ id: await withId(b, "bodyfat"), date: b.date, bodyFatPercent: b.body_fat_percent });
+    bodyFat.push({ id: await withId(b, "bodyfat"), date: b.date, bodyFatPercent: b.body_fat_percent / 100 });
   }
   const measurements = [];
   for (const m of doc.measurements ?? []) {
