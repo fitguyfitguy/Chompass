@@ -101,6 +101,7 @@ import app.chompass.ui.components.ChompassSegmentedTabs
 import app.chompass.ui.components.isDarkTheme
 import app.chompass.ui.components.PhotoRemoveBadgeScrimAlpha
 import app.chompass.ui.theme.AppColors
+import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
@@ -143,6 +144,8 @@ fun EditFoodEntrySheet(
     useSystemDateTimePickers: Boolean = false,
     dayEntries: List<FoodEntry> = emptyList(),
     mealTimesEnabled: Boolean = true,
+    /** Meal planning mode: shows the "Mark as meal prep" toggle (#204). */
+    planningMode: Boolean = false,
     /** #159: one-shot from a saved-food tap: open with the amount ready to type. */
     focusServingAmountOnOpen: Boolean = false,
     onReprocess: suspend (
@@ -312,6 +315,7 @@ fun EditFoodEntrySheet(
     val initialLoggedAt = remember(entry.id, entry.timestamp) { entry.timestamp.atZone(zone) }
     var loggedDate by remember(entry.id, entry.timestamp) { mutableStateOf(initialLoggedAt.toLocalDate()) }
     var loggedTime by remember(entry.id, entry.timestamp) { mutableStateOf(initialLoggedAt.toLocalTime().withSecond(0).withNano(0)) }
+    var mealPrep by remember(entry.id, entry.planned) { mutableStateOf(entry.planned) }
     var showDatePicker by remember { mutableStateOf(false) }
     var showTimePicker by remember { mutableStateOf(false) }
     var applyTimeToMeal by remember(entry.id) { mutableStateOf(false) }
@@ -370,6 +374,14 @@ fun EditFoodEntrySheet(
     )
     fun buildUpdated(): FoodEntry {
         val saveMath = FoodEntryEditMath(saveScale(), emDashText)
+        val newStamp = loggedDate.atTime(loggedTime).atZone(zone).toInstant()
+        // Planning on: the shipped rule decides (toggle or future stamp), so a
+        // future row can never save as eaten. Planning off: keep the row's state.
+        val newPlanned = if (planningMode) {
+            plannedFor(true, mealPrep, newStamp, Instant.now())
+        } else {
+            currentBaseEntry.planned
+        }
         val saveQuantity = ServingUnitOption.parseQuantity(servingQuantityText)?.takeIf { it > 0 }
         return editableMicros
             .scaled(saveScale())
@@ -380,8 +392,9 @@ fun EditFoodEntrySheet(
                     protein = saveMath.scaledMacro(editableProtein),
                     carbs = saveMath.scaledMacro(editableCarbs),
                     fat = saveMath.scaledMacro(editableFat),
-                    timestamp = loggedDate.atTime(loggedTime).atZone(zone).toInstant(),
+                    timestamp = newStamp,
                     mealType = mealType,
+                    planned = newPlanned,
                     customNote = noteText.trim().takeIf { it.isNotEmpty() },
                     servingSizeGrams = ServingUnitOption.persistedServingGrams(recordedServing, servingTouched, servingGrams),
                     servingUnitOptions = servingUnitOptions,
@@ -759,6 +772,10 @@ fun EditFoodEntrySheet(
                             color = MaterialTheme.colorScheme.primary,
                             fontWeight = FontWeight.Medium
                         )
+                    }
+                    if (planningMode) {
+                        SheetHairline()
+                        MealPrepToggleRow(checked = mealPrep, onCheckedChange = { mealPrep = it })
                     }
                     if (siblingCount > 0 && timeChanged) {
                         SheetHairline()
@@ -1287,7 +1304,7 @@ fun EditFoodEntrySheet(
                 },
                 onTextAction = if (entry.planned && onLogNow != null) {
                     {
-                        onLogNow(buildUpdated())
+                        onLogNow(buildUpdated().copy(planned = true))
                     }
                 } else {
                     null

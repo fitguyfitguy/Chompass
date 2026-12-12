@@ -47,7 +47,7 @@ class QuickPasteSheetTest {
                 state = state,
                 isSaving = isSaving,
                 onDismiss = { dismissed++ },
-                onSave = { saved.addAll(it) },
+                onSave = { drafts, _ -> saved.addAll(drafts) },
             )
         }
     }

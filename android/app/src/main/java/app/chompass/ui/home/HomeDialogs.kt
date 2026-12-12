@@ -545,6 +545,7 @@ internal fun ManualEntryDialog(
     initialTime: LocalTime = LocalTime.now(),
     useSystemDateTimePickers: Boolean = false,
     mealTimesEnabled: Boolean = true,
+    planningMode: Boolean = false,
     onDismiss: () -> Unit,
     onSave: (
         name: String,
@@ -559,6 +560,7 @@ internal fun ManualEntryDialog(
         selectedServingUnit: String?,
         selectedServingQuantity: Double?,
         logTime: LocalTime,
+        mealPrep: Boolean,
     ) -> Unit
 ) {
     // Upstream #190: drafts are rememberSaveable so rotation keeps typed input
@@ -582,6 +584,7 @@ internal fun ManualEntryDialog(
     // confirming the picker re-slots the meal when the user has not picked one
     // manually (same rule as FoodResultSheet).
     var logTime by rememberSaveable { mutableStateOf(initialTime) }
+    var mealPrep by rememberSaveable { mutableStateOf(false) }
     var mealTypeTouched by rememberSaveable { mutableStateOf(false) }
     var showTimePicker by remember { mutableStateOf(false) }
     val pickerContext = LocalContext.current
@@ -712,6 +715,10 @@ internal fun ManualEntryDialog(
                         color = MaterialTheme.colorScheme.primary,
                         fontWeight = FontWeight.Medium
                     )
+                }
+
+                if (planningMode) {
+                    MealPrepToggleRow(checked = mealPrep, onCheckedChange = { mealPrep = it })
                 }
 
                 // Expandable macro pickers — tap to open wheel
@@ -861,6 +868,7 @@ internal fun ManualEntryDialog(
                                 if (servingEngaged) selectedServingOption.unit else null,
                                 if (servingEngaged) parsedServingQuantity else null,
                                 logTime,
+                                mealPrep,
                             )
                         }
                     },

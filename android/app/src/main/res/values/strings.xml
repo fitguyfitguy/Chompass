@@ -731,6 +731,7 @@
     <string name="home_planned_for">Planned for %1$s</string>
     <string name="diary_planned">Planned</string>
     <string name="entry_log_now">Log now</string>
+    <string name="entry_meal_prep">Mark as meal prep</string>
     <string name="home_swipe_delete">Delete</string>
     <string name="home_swipe_favorite">Favorite</string>
     <string name="home_swipe_unfavorite">Unfavorite</string>

@@ -397,7 +397,12 @@ class FoodRepository(
         }
         PerfLog.event("op=editEntry phase=updateEntryDone id=${updated.id.toString().take(8)}")
         sync?.touch(updated.id, "food")
-        if (shouldSyncHealth()) {
+        if (updated.planned) {
+            // Planned prep is not eaten: keep it out of Health Connect and
+            // drop any record an earlier eaten state wrote.
+            healthRetry.forget(updated.id)
+            health?.deleteNutrition(updated.id)
+        } else if (shouldSyncHealth()) {
             healthRetry.sync(updated, isUpdate = true)
         } else {
             // Sync off: still clean up the stale HC record for this entry (iOS
