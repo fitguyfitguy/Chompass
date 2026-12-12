@@ -4,6 +4,17 @@ All notable changes to Chompass are documented here.
 
 Style: entries follow the release-text style guide (maintainer-local, not published; user-visible first, no internals). The version section is pasted verbatim onto the Codeberg release.
 
+## [6.5.1] - 2026-12-12
+
+### Added
+
+- **Reset diary keeps your foods** (Android and web app): Settings now has a Reset diary action next to Delete all data. It clears food entries, weights, body measurements, water, nicotine, caffeine, notes, and untracked days, so a new tracking cycle can start without re-entering custom foods. Your profile, goals, favorites, and recipes stay, and foods you never marked as favorites are saved into favorites first. Delete all data still wipes everything. Closes Codeberg [#207](https://codeberg.org/fitguy/Chompass/issues/207)
+- **Serving amounts can step coarser** (Android): Settings → Food & Entry → Serving size gains a Serving wheel step of 1, 5, 10, or 25 g, so a 200 g or 600 g portion takes a few flicks instead of hundreds of 1 g rows. The default stays 1 g. Tap the value to type an exact amount at any step. Closes Codeberg #139.
+
+### Fixed
+
+- **TalkBack announces the meal-prep toggle as one control** (Android): the toggle and its row are no longer two separate stops.
+
 ## [6.5.0] - 2026-12-12
 
 ### Added
@@ -29,11 +40,6 @@ Style: entries follow the release-text style guide (maintainer-local, not publis
 
 - **The app is easier to read and navigate** (Android): spacing, contrast, and copy pass across Home, Progress, Settings, Coach, and onboarding; onboarding gains Skip and Finish; Settings search covers more terms.
 - **New web-app strings are translated into German and the new controls carry screen-reader labels** (web app).
-
-### Added
-
-- **Reset diary keeps your foods** (Android and web app): Settings now has a Reset diary action next to Delete all data. It clears food entries, weights, body measurements, water, nicotine, caffeine, notes, and untracked days, so a new tracking cycle can start without re-entering custom foods. Your profile, goals, favorites, and recipes stay, and foods you never marked as favorites are saved into favorites first. Delete all data still wipes everything. Closes Codeberg [#207](https://codeberg.org/fitguy/Chompass/issues/207)
-- **Serving amounts can step coarser** (Android): Settings → Food & Entry → Serving size gains a Serving wheel step of 1, 5, 10, or 25 g, so a 200 g or 600 g portion takes a few flicks instead of hundreds of 1 g rows. The default stays 1 g. Tap the value to type an exact amount at any step. Closes Codeberg #139.
 
 ## [6.4.1] - 2026-12-11
 

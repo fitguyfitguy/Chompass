@@ -1,0 +1,3 @@
+• Reset diary keeps your foods: clear the diary for a new tracking cycle without re-entering custom foods (Android and web app).
+• Serving amounts can step coarser: pick a 1, 5, 10, or 25 g serving wheel step (Android).
+• TalkBack announces the meal-prep toggle as one control (Android).
