@@ -229,6 +229,50 @@ data class Recipe(
     val totalSodium: Double? get() = nutritionSodium ?: sumOptional { it.sodium }
 
     /**
+     * Copy with [editedIngredients] in place, shifting each recipe-level
+     * nutrition override by what the edit changed. Imported recipes carry
+     * source overrides that shadow the ingredient sums, so without the shift
+     * ingredient edits would not move the totals at all. Fill-missing writes
+     * measured values into the original ingredients without changing their
+     * scales, and that measurement alone must not shift the override or the
+     * source totals would be double counted. Null overrides stay null and
+     * keep falling back to the ingredient sums.
+     */
+    fun withIngredients(editedIngredients: List<RecipeIngredient>): Recipe {
+        val editedById = editedIngredients.associateBy { it.id }
+        val originalIds = ingredients.map { it.id }.toSet()
+        fun deltaFor(base: (RecipeIngredient) -> Double): Double {
+            var delta = 0.0
+            for (original in ingredients) {
+                val now = editedById[original.id]
+                if (now == null) {
+                    delta -= base(original) * original.quantityScale
+                } else {
+                    delta += base(now) * (now.quantityScale - original.quantityScale)
+                }
+            }
+            for (added in editedIngredients) {
+                if (added.id !in originalIds) {
+                    delta += base(added) * added.quantityScale
+                }
+            }
+            return delta
+        }
+        fun shifted(override: Double?, base: (RecipeIngredient) -> Double): Double? =
+            override?.let { it + deltaFor(base) }
+        return copy(
+            ingredients = editedIngredients,
+            nutritionCalories = nutritionCalories?.let { it + deltaFor { ing -> ing.baseCalories.toDouble() }.roundToInt() },
+            nutritionProtein = shifted(nutritionProtein) { it.baseProtein },
+            nutritionCarbs = shifted(nutritionCarbs) { it.baseCarbs },
+            nutritionFat = shifted(nutritionFat) { it.baseFat },
+            nutritionFiber = shifted(nutritionFiber) { it.baseFiber ?: 0.0 },
+            nutritionSugar = shifted(nutritionSugar) { it.baseSugar ?: 0.0 },
+            nutritionSodium = shifted(nutritionSodium) { it.baseSodium ?: 0.0 },
+        )
+    }
+
+    /**
      * Every recipe logs as one named diary row — hand-built included.
      * [MEALIE_SOURCE_PREFIX] stays as import identity only, not a
      * logging-mode flag.

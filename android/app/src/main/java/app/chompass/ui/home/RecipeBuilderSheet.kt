@@ -103,7 +103,11 @@ fun RecipeBuilderSheet(
     var showFavoritesPicker by remember { mutableStateOf(false) }
     var showManualEntry by remember { mutableStateOf(false) }
 
-    fun current(): Recipe = recipe.copy(name = name.trim(), mealType = mealType, ingredients = ingredients, notes = notes.trim().takeIf { it.isNotEmpty() })
+    fun current(): Recipe = recipe.withIngredients(ingredients).copy(
+        name = name.trim(),
+        mealType = mealType,
+        notes = notes.trim().takeIf { it.isNotEmpty() },
+    )
 
     val canSave = name.isNotBlank()
     val canLog = canSave && ingredients.isNotEmpty()
@@ -199,6 +203,7 @@ fun RecipeBuilderSheet(
                     }
                     OutlinedTextField(
                         value = notes,
+                        enabled = !logOnly,
                         onValueChange = { notes = it },
                         placeholder = { Text(stringResource(R.string.recipe_builder_notes_placeholder)) },
                         modifier = Modifier.fillMaxWidth(),
