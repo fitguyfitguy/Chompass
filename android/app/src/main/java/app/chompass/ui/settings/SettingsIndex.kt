@@ -329,6 +329,8 @@ internal val SETTINGS_INDEX: List<SettingsIndexEntry> = listOf(
         R.array.settings_search_kw_local_backup, ChompassRoutes.SETTINGS_SYNC, Icons.Outlined.FolderOpen),
     SettingsIndexEntry(R.string.settings_danger_zone, R.string.settings_clear_food_log,
         R.array.settings_search_kw_clear_food_log, ChompassRoutes.SETTINGS_DATA, Icons.Outlined.DeleteForever),
+    SettingsIndexEntry(R.string.settings_danger_zone, R.string.settings_reset_diary,
+        R.array.settings_search_kw_reset_diary, ChompassRoutes.SETTINGS_DATA, Icons.Outlined.Refresh),
     SettingsIndexEntry(R.string.settings_danger_zone, R.string.settings_delete_all_data,
         R.array.settings_search_kw_delete_all_data, ChompassRoutes.SETTINGS_DATA, Icons.Outlined.DeleteForever),
 )

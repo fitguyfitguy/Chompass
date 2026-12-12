@@ -9,6 +9,7 @@ import {
   ANDROID_PREF_DEFAULTS,
   migrateLegacyCaffeineLimit,
 } from "./home-nutrients.js";
+import { goalJournalIdFor } from "./chompass-core/macro-plan.js";
 
 // Marketing hero (web/app/demo.html) runs the real app shell against a throwaway
 // database (window.CHOMPASS_DEMO is set by demo.html before this module evaluates).
@@ -907,4 +908,59 @@ export async function clearAllUserData() {
     keys.clear(),
   ]);
   await prefs.save({ onboardingComplete: false, syncRevisions: {}, webdav: undefined });
+}
+
+/**
+ * Diary-only reset (#207): clears the tracking history but keeps the profile,
+ * prefs, keys, chat, and recipes. Before clearing, the saved-food index
+ * (newest diary row per food identity) is snapshotted into favorites under
+ * fresh ids, so custom foods the user never favorited survive. Cleared rows get
+ * tombstones under their existing sync kinds, so a later sync deletes them on
+ * peers instead of resurrecting them. Kept rows keep their live revisions.
+ */
+export async function resetDiaryData() {
+  /** @type {Array<[any, string]>} */
+  const diaryStores = [
+    [foodEntries, "food"],
+    [weights, "weight"],
+    [bodyFat, "bodyfat"],
+    [measurements, "measure"],
+    [bodyComposition, "composition"],
+    [water, "water"],
+    [nicotine, "nicotine"],
+    [caffeine, "caffeine"],
+    [dailyNotes, "daily_note"],
+    [goalJournal, "goal_journal"],
+  ];
+  // Snapshot saved foods into favorites first, so their live favorite
+  // revisions are part of the map installed below.
+  const favoriteKeys = new Set(
+    (await favorites.all()).map((e) => String(e.name ?? "").trim().toLowerCase()),
+  );
+  const templates = new Map();
+  const diaryFoods = await foodEntries.all();
+  diaryFoods
+    .slice()
+    .sort((a, b) => `${b.date}T${b.time || ""}`.localeCompare(`${a.date}T${a.time || ""}`))
+    .forEach((entry) => {
+      const key = String(entry.name ?? "").trim().toLowerCase();
+      if (key && !favoriteKeys.has(key) && !templates.has(key)) templates.set(key, entry);
+    });
+  for (const entry of templates.values()) {
+    await favorites.put({ ...entry, id: crypto.randomUUID(), recipeLogId: null });
+  }
+  const revisions = { ...(await getSyncRevisions()) };
+  const now = new Date().toISOString();
+  for (const [collection, kind] of diaryStores) {
+    for (const row of await collection.all()) {
+      const id = row.id ?? (kind === "goal_journal" ? goalJournalIdFor(row.date) : row.date);
+      if (id) revisions[id] = { updatedAt: now, deletedAt: now, kind };
+    }
+  }
+  await Promise.all([
+    ...diaryStores.map(([collection]) => collection.clear()),
+    untrackedDays.clear(),
+  ]);
+  await setSyncRevisions(revisions);
+  await prefs.save({ manualActiveEntries: [] });
 }

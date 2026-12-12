@@ -2744,6 +2744,23 @@ class SettingsViewModel(val container: AppContainer) : ViewModel() {
         }
     }
 
+    /**
+     * Diary-only reset (#207): tombstones the diary rows, clears tracking
+     * history, and keeps profile, goals, favorites, and recipes live. The
+     * saved-food snapshot runs first so its favorite touches survive the
+     * tombstone install below.
+     */
+    fun resetDiary(onComplete: () -> Unit = {}) {
+        viewModelScope.launch {
+            container.foodRepository.snapshotSavedFoodsIntoFavorites()
+            val revisions = container.syncRepository.diaryResetRevisions()
+            container.prefs.resetDiary()
+            container.foodRepository.clear()
+            container.syncRepository.applyWipeTombstones(revisions)
+            onComplete()
+        }
+    }
+
     fun clearFoodLog() {
         viewModelScope.launch {
             container.foodRepository.clear()

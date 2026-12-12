@@ -52,6 +52,7 @@ fun DataSettingsScreen(
 
     var showDeleteDialog by remember { mutableStateOf(false) }
     var showClearFoodDialog by remember { mutableStateOf(false) }
+    var showResetDiaryDialog by remember { mutableStateOf(false) }
     var showExportSheet by remember { mutableStateOf(false) }
     var showBodyMetricsExportSheet by remember { mutableStateOf(false) }
     var importDiaryMessage by remember { mutableStateOf<String?>(null) }
@@ -337,6 +338,7 @@ fun DataSettingsScreen(
                 )
             },
             onShowClearFoodDialog = { showClearFoodDialog = true },
+            onShowResetDiaryDialog = { showResetDiaryDialog = true },
             onShowDeleteDialog = { showDeleteDialog = true },
             onOpenSync = { nav.navigate(ChompassRoutes.syncRoute("data")) },
             syncSummary = lastSyncAt?.let { raw ->
@@ -386,6 +388,24 @@ fun DataSettingsScreen(
                 },
                 dismissText = stringResource(R.string.action_cancel),
                 onDismiss = { showClearFoodDialog = false },
+                destructive = true
+            )
+        }
+    }
+    if (showResetDiaryDialog) {
+        ChompassDialog(onDismissRequest = { showResetDiaryDialog = false }) {
+            Text(stringResource(R.string.settings_reset_diary_title), fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            Text(
+                stringResource(R.string.settings_reset_diary_message),
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            ChompassDialogActions(
+                primaryText = stringResource(R.string.action_clear),
+                onPrimary = {
+                    vm.resetDiary { showResetDiaryDialog = false }
+                },
+                dismissText = stringResource(R.string.action_cancel),
+                onDismiss = { showResetDiaryDialog = false },
                 destructive = true
             )
         }

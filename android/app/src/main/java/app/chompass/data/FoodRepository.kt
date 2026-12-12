@@ -519,6 +519,25 @@ class FoodRepository(
     }
 
     /**
+     * Promote the saved-food index into favorites (#207 diary reset): the
+     * newest diary row per identity that is not already favorited becomes a
+     * favorite under a fresh id, so custom foods the user never favorited
+     * survive clearing the diary. Hidden identities stay hidden and are not
+     * promoted. Existing favorites keep their stored snapshot and id.
+     */
+    suspend fun snapshotSavedFoodsIntoFavorites() {
+        val favorites = migratedFavorites()
+        val favoriteKeys = favorites.map { it.favoriteKey }.toSet()
+        val hiddenKeys = prefs.hiddenFoodKeys.first()
+        val promoted = savedFoodTemplates(prefs.foodEntries.first(), favorites)
+            .filter { it.favoriteKey.isNotEmpty() && it.favoriteKey !in favoriteKeys && it.favoriteKey !in hiddenKeys }
+            .map { it.copy(id = UUID.randomUUID(), recipeLogId = null) }
+        if (promoted.isEmpty()) return
+        prefs.setFavoritesAtomic(favorites + promoted)
+        promoted.forEach { sync?.touch(it.id, "favorite") }
+    }
+
+    /**
      * Reorder a favorite from index [from] to index [to]. Mirrors iOS
      * FoodStore.moveFavorite using SwiftUI's `Array.move(fromOffsets:toOffset:)`
      * semantics — [to] is the *destination* index in the post-removal list.

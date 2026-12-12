@@ -2268,6 +2268,7 @@ für dich ein</string>
     <string name="settings_clear_food_log">Ernährungsprotokoll löschen</string>
 
     <string name="settings_delete_all_data">Alle Daten löschen</string>
+    <string name="settings_reset_diary">Tagebuch zurücksetzen</string>
 
     <string name="settings_clear_food_title">Ernährungsprotokoll löschen?</string>
 
@@ -2276,6 +2277,8 @@ für dich ein</string>
     <string name="settings_delete_all_title">Alle lokalen Daten löschen?</string>
 
     <string name="settings_delete_all_message">Löscht Profil, Ernährungsprotokoll, Gewichtsverlauf, Chat und API-Schlüssel und leitet dich anschließend zurück zur Ersteinrichtung. Health Connect-Daten bleiben erhalten.</string>
+    <string name="settings_reset_diary_title">Tagebuch zurücksetzen?</string>
+    <string name="settings_reset_diary_message">Löscht Ernährungseinträge, Gewichtsdaten, Körpermaße, Wasser, Nikotin, Koffein, Tagebuchnotizen und nicht verfolgte Tage. Profil, Ziele, eigene Lebensmittel, Favoriten und Rezepte bleiben erhalten. Das kann nicht rückgängig gemacht werden.</string>
 
     <string name="settings_max_pinned_title">Maximal 2 Makros gesperrt</string>
 
@@ -4530,6 +4533,12 @@ für dich ein</string>
         <item>löschen</item>
         <item>zurücksetzen</item>
         <item>Werkseinstellungen</item>
+    </string-array>
+    <string-array name="settings_search_kw_reset_diary">
+        <item>zurücksetzen</item>
+        <item>löschen</item>
+        <item>Tagebuch</item>
+        <item>Neubeginn</item>
     </string-array>
 
     <string name="settings_nav_bar">Navigationsleiste</string>
