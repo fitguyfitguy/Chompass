@@ -20,7 +20,6 @@ Versioned JSON Schemas for cross-app interchange. Fixtures in
 | [`sync-1.1.schema.json`](sync-1.1.schema.json) | Sync **1.1** (legacy; still accepted on import) | same |
 | [`sync-1.0.schema.json`](sync-1.0.schema.json) | Sync **1.0** (legacy; still accepted on import) | same |
 
-
 ## Additive recipe notes (sync recipe record, no version bump)
 
 Recipe records in sync 1.3+ may carry an optional `notes` string-or-null
@@ -28,6 +27,7 @@ Recipe records in sync 1.3+ may carry an optional `notes` string-or-null
 record like `source` and the recipe-level nutrition fields, so no format
 version changes. Older parsers ignore the unknown key. The property is
 declared in the 1.3, 1.4, and 1.5 schemas.
+
 ## New in diary 1.5 / sync 1.3 / meal-share v3
 
 Optional per-constituent micronutrients on each `constituents[]` row
