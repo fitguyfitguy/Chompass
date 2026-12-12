@@ -161,3 +161,36 @@ internal suspend fun PreferencesStore.clearAllImpl() {
     bodyFatBucketStore.clear()
     measurementBucketStore.clear()
 }
+
+// -- Reset diary (#207) ---------------------------------------------------
+// Diary-side counterpart of clearAllImpl: drops the tracking history (food,
+// body metrics, trackers, notes, untracked days, goal journal, manual active
+// entries, and the food aggregates cache) while profile, goals, settings,
+// keys, chat, favorites (custom foods), and recipes stay untouched.
+internal suspend fun PreferencesStore.resetDiaryImpl() {
+    migrateBucketsToFilesIfNeeded()
+    dataStore.edit { prefs ->
+        prefs.remove(Keys.GOAL_JOURNAL)
+        prefs.remove(Keys.UNTRACKED_DAYS)
+        prefs.remove(Keys.UNTRACKED_KCAL_BY_DAY)
+        prefs.remove(Keys.MANUAL_ACTIVE_ENTRIES)
+        prefs.remove(Keys.FOOD_ENTRIES)
+        prefs.remove(Keys.WATER_ENTRIES)
+        prefs.remove(Keys.WEIGHT_ENTRIES)
+        prefs.remove(Keys.BODY_FAT_ENTRIES)
+        prefs.remove(Keys.BODY_MEASUREMENTS)
+        prefs.asMap().keys
+            .filter { it.name.startsWith(FOOD_ENTRIES_BUCKET_PREFIX) }
+            .forEach { prefs.remove(it) }
+    }
+    foodBucketStore.clear()
+    foodAggregateBucketStore.clear()
+    waterBucketStore.clear()
+    noteBucketStore.clear()
+    nicotineBucketStore.clear()
+    caffeineBucketStore.clear()
+    weightBucketStore.clear()
+    bodyFatBucketStore.clear()
+    measurementBucketStore.clear()
+    compositionBucketStore.clear()
+}

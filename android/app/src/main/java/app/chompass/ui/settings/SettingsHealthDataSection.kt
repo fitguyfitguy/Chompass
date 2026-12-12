@@ -13,6 +13,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.DeleteForever
 import androidx.compose.material.icons.outlined.DeleteSweep
+import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Favorite
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.Info
@@ -161,6 +162,7 @@ internal fun SettingsDataTransferSection(
     onOpenSync: () -> Unit,
     syncSummary: String?,
     onShowClearFoodDialog: () -> Unit,
+    onShowResetDiaryDialog: () -> Unit,
     onShowDeleteDialog: () -> Unit,
 ) {
     SectionCard(title = stringResource(R.string.settings_group_data)) {
@@ -299,6 +301,24 @@ internal fun SettingsDataTransferSection(
                     Spacer(Modifier.width(14.dp))
                     Text(
                         stringResource(R.string.settings_clear_food_log),
+                        color = warning,
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = FontWeight.Medium
+                    )
+                }
+                HorizontalDivider()
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .clickable { onShowResetDiaryDialog() }
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    val warning = MaterialTheme.colorScheme.warning
+                    ChompassIconBubble(icon = Icons.Outlined.Refresh, size = 22.dp, iconSize = 14.dp, tint = warning)
+                    Spacer(Modifier.width(14.dp))
+                    Text(
+                        stringResource(R.string.settings_reset_diary),
                         color = warning,
                         style = MaterialTheme.typography.bodyLarge,
                         fontWeight = FontWeight.Medium

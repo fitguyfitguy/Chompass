@@ -80,4 +80,49 @@ class SyncRepositoryWipeTest {
         val stored = prefs.syncRevisions.first()
         assertNotNull(stored[id.toString()]?.deletedAt)
     }
+    @Test
+    fun `diary reset revisions tombstone diary rows and keep favorites and recipes live`() = runBlocking {
+        val foodId = UUID.randomUUID()
+        val favoriteId = UUID.randomUUID()
+        val recipeId = UUID.randomUUID()
+        prefs.replaceAllFoodEntries(
+            listOf(
+                app.chompass.models.FoodEntry(
+                    id = foodId, name = "Apple", calories = 100, protein = 10.0, carbs = 10.0, fat = 5.0,
+                    timestamp = java.time.Instant.parse("2026-08-01T12:00:00Z"),
+                    source = app.chompass.models.FoodSource.MANUAL,
+                    mealType = app.chompass.models.MealType.LUNCH.id,
+                )
+            )
+        )
+        prefs.setFavoriteFoodEntries(
+            listOf(
+                app.chompass.models.FoodEntry(
+                    id = favoriteId, name = "Soup", calories = 100, protein = 10.0, carbs = 10.0, fat = 5.0,
+                    timestamp = java.time.Instant.parse("2026-08-01T12:00:00Z"),
+                    source = app.chompass.models.FoodSource.MANUAL,
+                    mealType = app.chompass.models.MealType.LUNCH.id,
+                )
+            )
+        )
+        prefs.setRecipes(listOf(app.chompass.models.Recipe(id = recipeId, name = "Stew")))
+        repo.touch(foodId, "food")
+        repo.touch(favoriteId, "favorite")
+        repo.touch(recipeId, "recipe")
+        val deadId = UUID.randomUUID()
+        repo.tombstone(deadId, "food")
+
+        val revisions = repo.diaryResetRevisions(java.time.Instant.parse("2026-12-12T10:00:00Z"))
+
+        assertNotNull(revisions[foodId.toString()]?.deletedAt)
+        assertEquals("food", revisions[foodId.toString()]?.kind)
+        assertNull(revisions[favoriteId.toString()]?.deletedAt)
+        assertEquals("favorite", revisions[favoriteId.toString()]?.kind)
+        assertNull(revisions[recipeId.toString()]?.deletedAt)
+        assertNotNull(revisions[deadId.toString()]?.deletedAt)
+
+        prefs.replaceAllFoodEntries(emptyList())
+        prefs.setFavoriteFoodEntries(emptyList())
+        prefs.setRecipes(emptyList())
+    }
 }

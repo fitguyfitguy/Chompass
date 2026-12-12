@@ -667,6 +667,37 @@ class SyncRepository(
         return wipeTombstones(rows, now.toString())
     }
 
+    /**
+     * Revisions map for a diary reset (#207): current revisions minus the live
+     * diary kinds, plus a fresh tombstone for every live diary row. Favorite
+     * and recipe revisions stay live, and prior tombstones of any kind stay,
+     * so install via [applyWipeTombstones] instead of replacing the map.
+     */
+    suspend fun diaryResetRevisions(now: Instant = Instant.now()): Map<String, SyncRevision> {
+        val diaryKinds = setOf(
+            "food", "weight", "bodyfat", "measure", "composition",
+            "water", "daily_note", "nicotine", "caffeine", "goal_journal",
+        )
+        val kept = currentRevisions().filterValues { revision ->
+            revision.deletedAt != null || revision.kind !in diaryKinds
+        }
+        val rows = mutableListOf<Pair<UUID, String>>()
+        prefs.foodEntries.first().forEach { rows += it.id to "food" }
+        prefs.weightEntries.first().forEach { rows += it.id to "weight" }
+        prefs.bodyFatEntries.first().forEach { rows += it.id to "bodyfat" }
+        prefs.bodyMeasurements.first().forEach { rows += it.id to "measure" }
+        prefs.bodyCompositions.first().forEach { rows += it.id to "composition" }
+        prefs.waterEntries.first().forEach { rows += it.id to "water" }
+        prefs.noteEntries.first().forEach { rows += it.id to "daily_note" }
+        prefs.nicotineEntries.first().forEach { rows += it.id to "nicotine" }
+        prefs.caffeineEntries.first().forEach { rows += it.id to "caffeine" }
+        prefs.goalJournal.first().forEach { entry ->
+            val date = GoalJournal.parseDateOrNull(entry.date) ?: return@forEach
+            rows += GoalJournal.idFor(date) to "goal_journal"
+        }
+        return kept + wipeTombstones(rows, now.toString())
+    }
+
     internal suspend fun applyMergedDocument(
         jsonText: String,
         zone: ZoneId,

@@ -15,6 +15,7 @@ import {
   goalJournal,
   untrackedDays,
   clearAllUserData,
+  resetDiaryData,
 } from "../lib/db.js";
 import {
   dailyTargets,
@@ -1785,6 +1786,7 @@ export class SettingsView extends HTMLElement {
           </label>
         </div>
         <p id="import-status" role="status" aria-live="polite" style="color:var(--muted);font-size:0.85rem;margin-top:0.5rem;"></p>
+        <button class="btn btn--danger" id="reset-diary" style="margin-top:0.8rem;" type="button">${t("settings.data.reset_diary")}</button>
         <button class="btn btn--danger" id="clear-all" style="margin-top:0.8rem;" type="button">${t("settings.data.clear_all")}</button>
       </div>
       <nav class="settings-nav" aria-label="${t("settings.sync.title")}">
@@ -1794,6 +1796,17 @@ export class SettingsView extends HTMLElement {
     this.querySelector("#export-body")?.addEventListener("click", () => this.onExportBodyMetrics());
     this.querySelector("#import-diary")?.addEventListener("change", (ev) => this.onImportDiary(ev));
     this.querySelector("#import-body")?.addEventListener("change", (ev) => this.onImportBodyMetrics(ev));
+    this.querySelector("#reset-diary")?.addEventListener("click", async () => {
+      const ok = await openConfirm({
+        title: t("settings.data.reset_title"),
+        message: t("settings.data.reset_message"),
+        confirmLabel: t("settings.data.reset_confirm"),
+        danger: true,
+      });
+      if (!ok) return;
+      await resetDiaryData();
+      location.hash = "#/home";
+    });
     this.querySelector("#clear-all")?.addEventListener("click", async () => {
       const ok = await openConfirm({
         title: t("settings.data.clear_title"),

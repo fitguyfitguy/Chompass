@@ -6,7 +6,21 @@
 // the real upgrade chain, and require the store to exist and serve reads/writes.
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { untrackedDays, bodyComposition, dailyNotes, clearAllUserData, withRevisionHooksSuppressed } from "../db.js";
+import {
+  untrackedDays,
+  bodyComposition,
+  dailyNotes,
+  clearAllUserData,
+  resetDiaryData,
+  withRevisionHooksSuppressed,
+  foodEntries,
+  favorites,
+  recipes,
+  weights,
+  profile,
+  getSyncRevisions,
+  touchSyncRevision,
+} from "../db.js";
 
 /**
  * Minimal in-memory IndexedDB covering exactly what vendor/idb.js uses: open with
@@ -187,5 +201,44 @@ describe("db upgrade chain (#112)", () => {
 
     assert.equal((await dailyNotes.all()).length, 0);
     assert.equal((await bodyComposition.all()).length, 0);
+  });
+
+  it("resetDiaryData clears diary stores, keeps profile/recipes, and snapshots saved foods into favorites", async () => {
+    installFakeIndexedDb();
+    await withRevisionHooksSuppressed(async () => {
+      await foodEntries.put({ id: "f1", date: "2026-01-01", time: "12:00", name: "Apple" });
+      await foodEntries.put({ id: "f2", date: "2026-01-02", time: "12:00", name: "Apple" });
+      await foodEntries.put({ id: "f3", date: "2026-01-01", time: "08:00", name: "My Stew" });
+      await weights.put({ id: "w1", date: "2026-01-01T00:00:00Z", weightKg: 80 });
+      await dailyNotes.put({ id: "n1", date: "2026-01-01", text: "x" });
+      await favorites.put({ id: "fav1", date: "2025-12-01", time: "12:00", name: "Soup" });
+      await recipes.put({ id: "r1", name: "Stew" });
+      await profile.save({ weightKg: 80 });
+    });
+    await untrackedDays.put({ date: "2026-01-02", kcal: null });
+    await touchSyncRevision("f2", "food");
+    await touchSyncRevision("fav1", "favorite");
+
+    await resetDiaryData();
+
+    assert.equal((await foodEntries.all()).length, 0);
+    assert.equal((await weights.all()).length, 0);
+    assert.equal((await dailyNotes.all()).length, 0);
+    assert.equal((await untrackedDays.all()).length, 0);
+    assert.equal((await recipes.all()).length, 1);
+    assert.equal((await profile.load())?.weightKg, 80);
+
+    // Saved-food snapshot: Apple (newest row f2) and My Stew join the
+    // pre-existing Soup favorite, under fresh ids.
+    const favs = await favorites.all();
+    assert.deepEqual(favs.map((f) => f.name).sort(), ["Apple", "My Stew", "Soup"]);
+    assert.ok(favs.every((f) => f.id !== "f1" && f.id !== "f2" && f.id !== "f3"));
+
+    const revisions = await getSyncRevisions();
+    assert.ok(revisions["f2"]?.deletedAt, "diary row tombstoned");
+    assert.equal(revisions["fav1"]?.deletedAt, null, "kept favorite stays live");
+    const promoted = favs.find((f) => f.name === "Apple");
+    assert.equal(revisions[promoted?.id ?? "missing"]?.kind, "favorite");
+    assert.equal(revisions[promoted?.id ?? "missing"]?.deletedAt, null);
   });
 });

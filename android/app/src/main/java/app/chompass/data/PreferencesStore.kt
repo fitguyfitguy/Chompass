@@ -753,4 +753,6 @@ class PreferencesStore(private val appContext: Context) : NutritionSyncStore {
     val numericPickerEntry: Flow<String> get() = numericPickerEntryImpl
     suspend fun setNumericPickerEntry(mode: String) = setNumericPickerEntryImpl(mode)
     suspend fun clearAll() = clearAllImpl()
+    /** Diary-only reset (#207): clears tracking history, keeps profile, favorites, and recipes. */
+    suspend fun resetDiary() = resetDiaryImpl()
 }
