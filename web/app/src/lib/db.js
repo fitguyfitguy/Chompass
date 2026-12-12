@@ -9,6 +9,7 @@ import {
   ANDROID_PREF_DEFAULTS,
   migrateLegacyCaffeineLimit,
 } from "./home-nutrients.js";
+import { goalJournalIdFor } from "./chompass-core/macro-plan.js";
 
 // Marketing hero (web/app/demo.html) runs the real app shell against a throwaway
 // database (window.CHOMPASS_DEMO is set by demo.html before this module evaluates).
@@ -951,7 +952,7 @@ export async function resetDiaryData() {
   const now = new Date().toISOString();
   for (const [collection, kind] of diaryStores) {
     for (const row of await collection.all()) {
-      const id = row.id ?? row.date;
+      const id = row.id ?? (kind === "goal_journal" ? goalJournalIdFor(row.date) : row.date);
       if (id) revisions[id] = { updatedAt: now, deletedAt: now, kind };
     }
   }
