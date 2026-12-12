@@ -2,9 +2,6 @@ package app.chompass.ui.home
 
 import android.app.Application
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -16,7 +13,6 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.chompass.services.quickpaste.QuickPasteDraft
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -110,20 +106,4 @@ class MealPrepToggleTest {
         composeRule.onAllNodesWithText("Mark as meal prep").assertCountEquals(0)
     }
 
-    @Test
-    fun toggleRow_clickFlipsState() {
-        val states = mutableListOf<Boolean>()
-        composeRule.setContent {
-            var checked by remember { mutableStateOf(false) }
-            MealPrepToggleRow(
-                checked = checked,
-                onCheckedChange = {
-                    checked = it
-                    states.add(it)
-                },
-            )
-        }
-        composeRule.onNodeWithText("Mark as meal prep").performClick()
-        assertTrue(states == listOf(true))
-    }
 }

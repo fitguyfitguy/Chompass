@@ -161,6 +161,7 @@ fun FoodResultSheet(
     logTimeOverride: LocalTime? = null,
     /** Meal planning mode: shows the "Mark as meal prep" toggle (#204). */
     planningMode: Boolean = false,
+    initialMealPrep: Boolean = false,
     useSystemDateTimePickers: Boolean = false,
     onLogTimeOverride: (LocalTime?) -> Unit = {},
     mealTypeFromSavedMeal: Boolean = false,
@@ -348,7 +349,7 @@ fun FoodResultSheet(
     val logTimeFormatter = remember(logTimeContext) {
         DateTimeFormatter.ofPattern(clockTimePattern(logTimeContext))
     }
-    var mealPrep by remember { mutableStateOf(false) }
+    var mealPrep by remember { mutableStateOf(initialMealPrep) }
     var logTime by remember {
         mutableStateOf(logTimeOverride ?: LocalTime.now().withSecond(0).withNano(0))
     }

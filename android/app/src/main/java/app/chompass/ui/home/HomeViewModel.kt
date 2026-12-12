@@ -3234,7 +3234,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
             mealType = existing?.mealType ?: mealType,
             items = (existing?.items ?: emptyList()) + item,
             logTime = logTime ?: existing?.logTime,
-            mealPrep = mealPrep || existing?.mealPrep == true,
+            mealPrep = mealPrep,
         )
         val previousDraftImage = _ui.value.pendingDraftImageFilename
         _ui.update { it.copy(

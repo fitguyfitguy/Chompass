@@ -2503,6 +2503,7 @@ fun HomeScreen(
             ),
             mealTimesEnabled = ui.mealTimesEnabled,
             planningMode = ui.mealPlanningEnabled,
+            initialMealPrep = ui.progressiveMeal?.mealPrep == true,
             logTimeOverride = ui.logTimeOverride,
             useSystemDateTimePickers = useSystemDateTimePickers,
             onLogTimeOverride = vm::setLogTimeOverride,

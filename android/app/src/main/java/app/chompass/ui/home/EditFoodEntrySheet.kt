@@ -101,6 +101,7 @@ import app.chompass.ui.components.ChompassSegmentedTabs
 import app.chompass.ui.components.isDarkTheme
 import app.chompass.ui.components.PhotoRemoveBadgeScrimAlpha
 import app.chompass.ui.theme.AppColors
+import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
@@ -373,6 +374,14 @@ fun EditFoodEntrySheet(
     )
     fun buildUpdated(): FoodEntry {
         val saveMath = FoodEntryEditMath(saveScale(), emDashText)
+        val newStamp = loggedDate.atTime(loggedTime).atZone(zone).toInstant()
+        // Planning on: the shipped rule decides (toggle or future stamp), so a
+        // future row can never save as eaten. Planning off: keep the row's state.
+        val newPlanned = if (planningMode) {
+            plannedFor(true, mealPrep, newStamp, Instant.now())
+        } else {
+            currentBaseEntry.planned
+        }
         val saveQuantity = ServingUnitOption.parseQuantity(servingQuantityText)?.takeIf { it > 0 }
         return editableMicros
             .scaled(saveScale())
@@ -383,9 +392,9 @@ fun EditFoodEntrySheet(
                     protein = saveMath.scaledMacro(editableProtein),
                     carbs = saveMath.scaledMacro(editableCarbs),
                     fat = saveMath.scaledMacro(editableFat),
-                    timestamp = loggedDate.atTime(loggedTime).atZone(zone).toInstant(),
+                    timestamp = newStamp,
                     mealType = mealType,
-                    planned = mealPrep,
+                    planned = newPlanned,
                     customNote = noteText.trim().takeIf { it.isNotEmpty() },
                     servingSizeGrams = ServingUnitOption.persistedServingGrams(recordedServing, servingTouched, servingGrams),
                     servingUnitOptions = servingUnitOptions,
@@ -1289,7 +1298,7 @@ fun EditFoodEntrySheet(
                 },
                 onTextAction = if (entry.planned && onLogNow != null) {
                     {
-                        onLogNow(buildUpdated())
+                        onLogNow(buildUpdated().copy(planned = true))
                     }
                 } else {
                     null
