@@ -11,6 +11,7 @@ import { collectOffPromptContext } from "../ai/off-prompt-context.js";
 import { listConfiguredProviders, loadProviderKey } from "../ai/key-storage.js";
 import { prefs } from "../db.js";
 import { renderAnalyzeOverlayHtml } from "./analyze-overlay.js";
+import { t } from "../i18n/index.js";
 import { escapeHtml, escapeAttr } from "./html.js";
 
 export const MAX_PHOTOS = 10;
@@ -144,9 +145,9 @@ export function openMultiPhotoReview(opts) {
   const render = () => {
     body.innerHTML = `
       <div class="multi-photo-review__toolbar">
-        <button type="button" class="btn btn--ghost" data-cancel>Cancel</button>
-        <span class="multi-photo-review__title">Meal photos</span>
-        <button type="button" class="btn btn--primary" data-analyze ${files.length ? "" : "disabled"}>Analyze</button>
+        <button type="button" class="btn btn--ghost" data-cancel>${t("photo_ai.cancel")}</button>
+        <span class="multi-photo-review__title">${t("photo_ai.meals")}</span>
+        <button type="button" class="btn btn--primary" data-analyze ${files.length ? "" : "disabled"}>${t("photo_ai.analyze")}</button>
       </div>
       <p class="multi-photo-review__count">${files.length} photo${files.length === 1 ? "" : "s"}</p>
       <div class="multi-photo-review__row">
@@ -155,21 +156,21 @@ export function openMultiPhotoReview(opts) {
             (u, i) => `
           <div class="multi-photo-review__thumb">
             <img src="${u}" alt="Meal photo ${i + 1}" />
-            <button type="button" class="multi-photo-review__remove" data-remove="${i}" aria-label="Remove photo">✕</button>
+            <button type="button" class="multi-photo-review__remove" data-remove="${i}" aria-label="${t("photo_ai.remove")}">✕</button>
           </div>`
           )
           .join("")}
         ${
           files.length < MAX_PHOTOS
-            ? `<button type="button" class="multi-photo-review__add" data-add-camera aria-label="Add photo">+</button>
-               <button type="button" class="multi-photo-review__add multi-photo-review__add--gallery" data-add-gallery aria-label="Add from gallery">🖼</button>`
+            ? `<button type="button" class="multi-photo-review__add" data-add-camera aria-label="${t("photo_ai.add")}">+</button>
+               <button type="button" class="multi-photo-review__add multi-photo-review__add--gallery" data-add-gallery aria-label="${t("photo_ai.gallery")}">🖼</button>`
             : ""
         }
       </div>
       <div class="field">
-        <label for="multi-photo-note">Tell AI what this is (optional)</label>
+        <label for="multi-photo-note">${t("photo_ai.note")}</label>
         <details class="field-hint-details">
-          <summary>Tips for a better estimate</summary>
+          <summary>${t("photo_ai.tips")}</summary>
           <p class="field-hint">
             Photos miss a lot. Add a short note when you can: be specific about
             amounts and brands; call out oils, dressings, and oily sauces; mention
@@ -349,8 +350,8 @@ async function runPhotoAnalysis(args) {
       <div class="analyze-overlay__icon" aria-hidden="true">!</div>
       <p class="analyze-overlay__phase">${escapeHtml(message)}</p>
       <div class="btn-row analyze-error-actions">
-        <button type="button" class="btn btn--primary" data-retry>Retry</button>
-        <button type="button" class="btn btn--ghost" data-discard>Discard</button>
+        <button type="button" class="btn btn--primary" data-retry>${t("photo_ai.retry")}</button>
+        <button type="button" class="btn btn--ghost" data-discard>${t("photo_ai.discard")}</button>
       </div>
     `;
     overlay.querySelector("[data-retry]")?.addEventListener("click", () => {

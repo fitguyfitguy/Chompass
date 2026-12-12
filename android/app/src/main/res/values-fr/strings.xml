@@ -1238,10 +1238,8 @@
     <string name="import_body_metrics_unsupported">Fichier non pris en charge. Pris en charge : JSON/CSV Chompass, CSV openScale ou CSV de poids générique.</string>
     <string name="import_diary_empty">Ce fichier ne contient aucune entrée de journal à importer.</string>
     <string name="import_diary_failed">Échec de l\'import : %1$s</string>
-    <string name="import_diary_malformed">JSON invalide : %1$s</string>
     <string name="import_diary_success_count">%1$d entrées alimentaires importées.</string>
     <string name="import_diary_title">Importer le JSON du journal alimentaire</string>
-    <string name="import_diary_unsupported">Fichier de journal non pris en charge : %1$s. Utilisez le format JSON 1.0 ou 1.1 de Fud AI, NoFUD ou Chompass.</string>
     <string name="import_note">Ajoute à votre journal les nutriments exacts de l\'expéditeur. Aucune photo n\'est incluse.</string>
     <string name="import_sync_failed">Échec de l\'import de synchronisation : %1$s</string>
     <string name="import_sync_success">Document de synchronisation importé.</string>

@@ -506,7 +506,7 @@ fun FoodResultSheet(
     val busyPrimaryLabel = when {
         inferringUnits -> stringResource(R.string.entry_analysis_busy_units)
         analysisPhase == EntryAnalysisPhase.CallingAi && partial?.hasAnyField == true ->
-            stringResource(R.string.entry_analysis_busy_filling)
+            stringResource(R.string.entry_analysis_saving)
         !analysisReady -> stringResource(R.string.entry_analysis_busy_analyzing)
         isSaving -> stringResource(R.string.action_logging)
         progressiveMealActive -> stringResource(R.string.progressive_meal_add_to_meal)

@@ -1205,10 +1205,8 @@
     <string name="import_body_metrics_unsupported">ملف غير مدعوم. المدعوم: JSON/CSV من Chompass، أو CSV من openScale، أو CSV وزن عام.</string>
     <string name="import_diary_empty">لا يحتوي هذا الملف على سجلات يوميات للاستيراد.</string>
     <string name="import_diary_failed">فشل الاستيراد: %1$s</string>
-    <string name="import_diary_malformed">JSON غير صالح: %1$s</string>
     <string name="import_diary_success_count">تم استيراد %1$d سجل طعام.</string>
     <string name="import_diary_title">استيراد يوميات الطعام (JSON)</string>
-    <string name="import_diary_unsupported">ملف يوميات غير مدعوم: %1$s. استخدم JSON الإصدار 1.0 أو 1.1 من Fud AI أو NoFUD أو Chompass.</string>
     <string name="import_note">يُضاف إلى سجلك بالعناصر الغذائية الدقيقة للمرسل. لا تُضمَّن صورة.</string>
     <string name="import_sync_failed">فشل استيراد المزامنة: %1$s</string>
     <string name="import_sync_success">تم استيراد مستند المزامنة.</string>

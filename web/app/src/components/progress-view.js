@@ -480,7 +480,7 @@ export class ProgressView extends HTMLElement {
       </div>
       ${
         weightPoints.length === 0
-          ? `<p class="progress-empty">${t("progress.log_first_weight")}</p>`
+          ? `<p class="progress-empty">${t(allWeights.length > 0 ? "progress.no_data_in_range" : "progress.log_first_weight")}</p>`
           : `
       <div class="stat-badges">
         <div class="stat-badge"><strong>${fmt(currentW)} ${weightUnit}</strong>${t("progress.stat_current")}</div>
@@ -534,7 +534,7 @@ export class ProgressView extends HTMLElement {
       </div>
       ${
         bfPoints.length === 0
-          ? `<p class="progress-empty">${t("progress.log_first_body_fat")}</p>`
+          ? `<p class="progress-empty">${t(allBf.length > 0 ? "progress.no_data_in_range" : "progress.log_first_body_fat")}</p>`
           : `
       <div class="stat-badges">
         <div class="stat-badge"><strong>${fmt(currentBf)}%</strong>${t("progress.stat_current")}</div>

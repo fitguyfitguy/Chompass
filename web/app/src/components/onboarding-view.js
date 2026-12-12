@@ -730,9 +730,9 @@ export class OnboardingView extends HTMLElement {
     }
     if (id === "age" && (this.draft.age ?? 0) > 0 && this.draft.age < 18) {
       const ok = await openConfirm({
-        title: "Adult formulas only",
+        title: t("onboarding.safety.adult_only"),
         message: "This app uses adult calorie formulas. If you are under 18, ask a clinician before using these targets.",
-        confirmLabel: "I understand",
+        confirmLabel: t("onboarding.safety.understand"),
       });
       if (!ok) return;
     }
@@ -785,9 +785,9 @@ export class OnboardingView extends HTMLElement {
         const floor = safetyFloorKcal(this.draft);
         if (n < floor) {
           const ok = await openConfirm({
-            title: "Below the safety floor",
+            title: t("onboarding.safety.below_floor"),
             message: `This is below your estimated resting burn or ${formatEnergy(1200, this._energyUnit)}. Only continue if a clinician prescribed it.`,
-            confirmLabel: "Continue anyway",
+            confirmLabel: t("onboarding.safety.continue_anyway"),
           });
           if (!ok) return;
         }

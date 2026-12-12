@@ -57,12 +57,15 @@ fun ScaleSyncSheet(
     onConsentEntered: (Int) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    var permissionDenied by remember { mutableStateOf(false) }
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions(),
     ) { grants ->
         if (grants.values.all { it }) {
+            permissionDenied = false
             onStart()
         } else {
+            permissionDenied = true
             LogManager.w("ChompassScaleSync", "nearby-devices permission denied")
         }
     }
@@ -96,6 +99,13 @@ fun ScaleSyncSheet(
                         fontSize = 14.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                    if (permissionDenied) {
+                        Text(
+                            stringResource(R.string.scale_sync_permission_denied),
+                            fontSize = 14.sp,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    }
                     Button(
                         onClick = {
                             if (Build.VERSION.SDK_INT >= 31) {
@@ -109,7 +119,12 @@ fun ScaleSyncSheet(
                         },
                         modifier = Modifier.fillMaxWidth(),
                     ) {
-                        Text(stringResource(R.string.progress_sync_scale_grant))
+                        Text(
+                            stringResource(
+                                if (permissionDenied) R.string.action_retry
+                                else R.string.progress_sync_scale_grant
+                            )
+                        )
                     }
                 }
 
