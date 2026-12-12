@@ -95,6 +95,7 @@ fun RecipeBuilderSheet(
 ) {
     val state = rememberChompassSheetState()
     var name by remember(recipe.id) { mutableStateOf(recipe.name) }
+    var notes by remember(recipe.id) { mutableStateOf(recipe.notes.orEmpty()) }
     var mealType by remember(recipe.id) { mutableStateOf(recipe.mealType) }
     var mealMenuExpanded by remember { mutableStateOf(false) }
     var ingredients by remember(recipe.id) { mutableStateOf(recipe.ingredients) }
@@ -102,7 +103,7 @@ fun RecipeBuilderSheet(
     var showFavoritesPicker by remember { mutableStateOf(false) }
     var showManualEntry by remember { mutableStateOf(false) }
 
-    fun current(): Recipe = recipe.copy(name = name.trim(), mealType = mealType, ingredients = ingredients)
+    fun current(): Recipe = recipe.copy(name = name.trim(), mealType = mealType, ingredients = ingredients, notes = notes.trim().takeIf { it.isNotEmpty() })
 
     val canSave = name.isNotBlank()
     val canLog = canSave && ingredients.isNotEmpty()
@@ -196,6 +197,13 @@ fun RecipeBuilderSheet(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
+                    OutlinedTextField(
+                        value = notes,
+                        onValueChange = { notes = it },
+                        placeholder = { Text(stringResource(R.string.recipe_builder_notes_placeholder)) },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = MaterialTheme.shapes.medium
+                    )
                 }
             }
 

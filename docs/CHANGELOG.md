@@ -9,6 +9,7 @@ Style: entries follow the release-text style guide (maintainer-local, not publis
 ### Added
 
 - **Recipes can be logged as a one-time variant** (Android): the tune button on a saved recipe in Saved Meals → Recipes opens the recipe builder for that one log. Change ingredient amounts, swap, add or remove ingredients, then tap Log Now. The saved recipe stays as it is and no new saved recipe is created. Closes Codeberg [#200](https://codeberg.org/fitguy/Chompass/issues/200) in part.
+- **Recipes carry cooking notes** (Android): the recipe builder gains a cooking notes field for preparation steps and personal notes. Notes save with the recipe and ride sync and export like the rest of the recipe. The web app carries the field through sync too, ready for a future editor.
 
 ## [6.4.1] - 2026-12-11
 

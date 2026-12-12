@@ -210,6 +210,8 @@ data class Recipe(
     val nutritionSodium: Double? = null,
     /** Servings the source recipe declared (Mealie `recipeServings`); display-only. */
     val servingsPerRecipe: Double? = null,
+    /** Cooking notes and instructions (free text). Null when the recipe has none. */
+    val notes: String? = null,
 ) {
     val totalCalories: Int get() = nutritionCalories ?: ingredients.sumOf { it.calories }
     val totalProtein: Double get() = nutritionProtein ?: ingredients.sumOf { it.protein }

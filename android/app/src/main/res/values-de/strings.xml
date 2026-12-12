@@ -1298,6 +1298,8 @@ für dich ein</string>
 
     <string name="recipe_builder_name_placeholder">Rezeptname</string>
 
+    <string name="recipe_builder_notes_placeholder">Kochnotizen</string>
+
     <string name="recipe_builder_add_ingredient">Zutat hinzufügen</string>
 
     <string name="recipe_builder_add_from_favorites">Aus den Favoriten</string>

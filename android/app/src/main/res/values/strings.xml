@@ -957,6 +957,7 @@
     <string name="recipe_builder_title_edit">Edit Recipe</string>
     <string name="recipe_builder_title_variant">Log a Variant</string>
     <string name="recipe_builder_name_placeholder">Recipe name</string>
+    <string name="recipe_builder_notes_placeholder">Cooking notes</string>
     <string name="recipe_builder_add_ingredient">Add ingredient</string>
     <string name="recipe_builder_add_from_favorites">From Favorites</string>
     <string name="recipe_builder_add_manual">Manual entry</string>

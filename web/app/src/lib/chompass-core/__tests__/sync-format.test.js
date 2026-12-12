@@ -15,6 +15,7 @@ import {
   liveGoalJournalFromSync,
   liveNicotineFromSync,
   liveCaffeineFromSync,
+  liveRecipesFromSync,
   appendTombstones,
   UnsupportedSyncFormatError,
 } from "../sync-format.js";
@@ -49,6 +50,11 @@ test("parity sync-sample parses", () => {
   assert.deepEqual(foods[1].constituents, []);
   assert.equal(foods[1].selectedServingUnit, "cup");
   assert.equal(foods[0].caffeineMg, 95);
+  // Recipe notes ride the recipe record (#200).
+  const recipes = liveRecipesFromSync(doc.recipes);
+  assert.equal(recipes.length, 1);
+  assert.equal(recipes[0].name, "Overnight oats");
+  assert.equal(recipes[0].notes, "Mix at night. Add berries in the morning.");
 });
 
 test("parity sync-sample goal_journal rows convert to model entries", () => {
@@ -492,4 +498,23 @@ test("composition tombstones drop out of the live projection", () => {
   const parsed = parseSyncDocument(doc);
   assert.equal(parsed.body_composition.length, 1);
   assert.equal(liveBodyCompositionFromSync(parsed.body_composition).length, 0);
+});
+
+test("exportSyncDocument carries recipe notes and parses them back (#200)", () => {
+  const doc = exportSyncDocument({
+    foodEntries: [],
+    recipes: [
+      {
+        id: "33333333-3333-4333-8333-333333333333",
+        name: "Overnight oats",
+        mealType: "breakfast",
+        createdAt: "2026-07-20T08:00:00Z",
+        notes: "Mix at night. Add berries in the morning.",
+        ingredients: [],
+      },
+    ],
+  });
+  assert.equal(doc.recipes[0].notes, "Mix at night. Add berries in the morning.");
+  const parsed = parseSyncDocument(doc);
+  assert.equal(liveRecipesFromSync(parsed.recipes)[0].notes, "Mix at night. Add berries in the morning.");
 });
