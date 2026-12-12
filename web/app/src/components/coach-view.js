@@ -134,12 +134,14 @@ export class CoachView extends HTMLElement {
     const file = photoInput.files?.[0];
     if (!text && !file) return;
 
-    const status = this.querySelector("#coach-status");
-    status.textContent = t("coach.thinking");
     textInput.value = "";
     photoInput.value = "";
     this.history.push({ role: "user", text: text || t("coach.photo_attached") });
     this.render();
+    // Re-query after render(): the status node is replaced by the new DOM, so
+    // the pre-render reference would write into a detached element.
+    const status = this.querySelector("#coach-status");
+    if (status) status.textContent = t("coach.thinking");
 
     try {
       const config = await loadProviderKey(this.activeProvider);
