@@ -1,5 +1,6 @@
 package app.chompass.sync
 
+import app.chompass.data.FreshDataStoreRule
 import app.chompass.data.PreferencesStore
 import app.chompass.data.SyncRevision
 import java.util.UUID
@@ -9,6 +10,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -24,6 +26,7 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = android.app.Application::class)
 class SyncRepositoryWipeTest {
+    @get:Rule val freshDataStore = FreshDataStoreRule()
     private lateinit var prefs: PreferencesStore
     private lateinit var repo: SyncRepository
 
@@ -179,7 +182,7 @@ class SyncRepositoryWipeTest {
         // The SettingsViewModel.resetDiary sequence, in order.
         val foodRepo = app.chompass.data.FoodRepository(prefs, null, null, repo)
         foodRepo.snapshotSavedFoodsIntoFavorites()
-        val revisions = repo.diaryResetRevisions(java.time.Instant.parse("2026-12-12T10:00:00Z"))
+        val revisions = repo.diaryResetRevisions(java.time.Instant.parse("2099-01-01T00:00:00Z"))
         prefs.resetDiary()
         foodRepo.clear()
         repo.applyWipeTombstones(revisions)

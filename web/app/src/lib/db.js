@@ -919,6 +919,7 @@ export async function clearAllUserData() {
  * peers instead of resurrecting them. Kept rows keep their live revisions.
  */
 export async function resetDiaryData() {
+  /** @type {Array<[any, string]>} */
   const diaryStores = [
     [foodEntries, "food"],
     [weights, "weight"],
