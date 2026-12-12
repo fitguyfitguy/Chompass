@@ -1294,7 +1294,11 @@ für dich ein</string>
 
     <string name="recipe_builder_title_edit">Rezept bearbeiten</string>
 
+    <string name="recipe_builder_title_variant">Variante loggen</string>
+
     <string name="recipe_builder_name_placeholder">Rezeptname</string>
+
+    <string name="recipe_builder_notes_placeholder">Kochnotizen</string>
 
     <string name="recipe_builder_add_ingredient">Zutat hinzufügen</string>
 
@@ -1352,6 +1356,8 @@ für dich ein</string>
     <string name="cd_new_recipe">Neues Rezept</string>
 
     <string name="cd_edit_recipe">Rezept bearbeiten</string>
+
+    <string name="cd_log_recipe_variant">Variante loggen</string>
     <string name="cd_import_mealie">Aus Mealie importieren</string>
     <string name="mealie_import_title">Aus Mealie importieren</string>
     <string name="mealie_host_label">Mealie-URL</string>
@@ -1366,6 +1372,12 @@ für dich ein</string>
     <string name="cd_import_recipes">Rezepte importieren</string>
     <string name="tandoor_import_title">Aus Tandoor importieren</string>
     <string name="tandoor_host_label">Tandoor-URL</string>
+    <string name="tandoor_mode_recipes">Rezepte</string>
+    <string name="tandoor_mode_meal_plans">Essenspläne</string>
+    <string name="tandoor_plan_range_week">Kommende Woche</string>
+    <string name="tandoor_plan_range_30_days">Kommende 30 Tage</string>
+    <string name="tandoor_import_plans_format">%1$d Essenspläne importieren</string>
+    <string name="tandoor_imported_plans_format">%1$d geplante Einträge importiert</string>
 
     <string name="nutrition_details_title">Nährwertangaben</string>
 
@@ -2756,9 +2768,7 @@ für dich ein</string>
 
     <string name="import_diary_empty">Diese Datei enthält keine Tagebucheinträge zum Importieren.</string>
 
-    <string name="import_diary_unsupported">Nicht unterstützte Tagebuchdatei: %1$s. Verwende das JSON-Format 1.0 oder 1.1 von Fud AI, NoFUD oder Chompass.</string>
 
-    <string name="import_diary_malformed">Ungültiges JSON: %1$s</string>
 
     <string name="import_diary_failed">Import fehlgeschlagen: %1$s</string>
 
@@ -4563,4 +4573,71 @@ für dich ein</string>
     <string name="notif_scale_sync_reading">Synchronisiere mit %1$s …</string>
     <string name="notif_scale_sync_awaiting_user">Wähle den Profil-Platz auf deinem Telefon</string>
     <string name="notif_scale_sync_awaiting_consent">Gib den 4-stelligen Code der Waage auf deinem Telefon ein</string>
+    <!-- UX/UI pass (2026-12-11) -->
+    <string name="body_measurements_intro">Optional. Chompass rechnet daraus Taille-Hüfte, Taille-Größe, Körperfett % und Statur aus und liest sie bei der Neuberechnung deiner Ziele und im Coach.</string>
+    <string name="cd_clear_search">Suche löschen</string>
+    <string name="cd_more_actions">Weitere Aktionen</string>
+    <string name="coach_dismiss">Verwerfen</string>
+    <string name="coach_retry">Erneut versuchen</string>
+    <string name="edit_ai_missing_more">%1$s und %2$d weitere</string>
+    <string name="entry_analysis_saving">Speichern…</string>
+    <string name="home_calories_over">%1$s über dem Ziel</string>
+    <string name="home_macro_status_legend">− darunter · + darüber · ✓ erreicht</string>
+    <string name="import_confirm_action">Importieren</string>
+    <string name="import_confirm_message">%1$d Einträge von %2$s bis %3$s.</string>
+    <string name="import_confirm_message_no_range">%1$d Einträge.</string>
+    <string name="import_confirm_title">Diese Datei importieren?</string>
+    <string name="import_diary_malformed">Diese Datei ist kein gültiger Chompass-Tagebuchexport.</string>
+    <string name="import_diary_unsupported">Nutze einen Chompass-Tagebuchexport (JSON) oder einen kompatiblen Export aus einer unterstützten App.</string>
+    <string name="onboarding_finish">Tracking starten</string>
+    <string name="onboarding_notifications_open_settings">Einstellungen öffnen</string>
+    <string name="onboarding_skip">Erstmal überspringen</string>
+    <string name="photo_discard_keep">Behalten</string>
+    <string name="photo_discard_title">Fotos verwerfen?</string>
+    <string name="progress_delete_entry_message">Das lässt sich nicht rückgängig machen.</string>
+    <string name="progress_delete_entry_title">Eintrag löschen?</string>
+    <string name="saved_meal_logged">Mahlzeit geloggt</string>
+    <string name="scale_sync_permission_denied">Zum Synchronisieren der Waage ist die Berechtigung für Geräte in der Nähe nötig.</string>
+    <string name="settings_local_backup_pick_folder_first">Wähle zuerst einen Ordner.</string>
+    <string name="voice_unavailable">Spracheingabe ist auf diesem Gerät nicht verfügbar.</string>
+    <string-array name="settings_search_kw_local_backup">
+        <item>lokales Backup</item>
+        <item>sicherung</item>
+        <item>ordner</item>
+    </string-array>
+    <string-array name="settings_search_kw_glass_blur">
+        <item>Milchglas</item>
+        <item>glas</item>
+        <item>unschärfe</item>
+        <item>frost</item>
+    </string-array>
+    <string-array name="settings_search_kw_ai_profile">
+        <item>KI-Profil</item>
+        <item>profil</item>
+    </string-array>
+    <string-array name="settings_search_kw_ai_feature_routing">
+        <item>KI-Routing pro Funktion</item>
+        <item>routing</item>
+        <item>funktion</item>
+        <item>modell</item>
+    </string-array>
+    <string-array name="settings_search_kw_goal_tier">
+        <item>Ziel-Neuberechnung</item>
+        <item>stufe</item>
+    </string-array>
+    <string-array name="settings_search_kw_ai_reasoning_effort">
+        <item>Denkaufwand</item>
+        <item>reasoning</item>
+        <item>aufwand</item>
+    </string-array>
+    <string-array name="settings_search_kw_fill_missing_reminders">
+        <item>Erinnerung an fehlende Werte</item>
+        <item>fehlende werte</item>
+        <item>erinnerungen</item>
+    </string-array>
+    <string-array name="settings_search_kw_fill_missing_row">
+        <item>Fehlende Daten ergänzen</item>
+        <item>fehlende daten</item>
+        <item>lücken</item>
+    </string-array>
 </resources>

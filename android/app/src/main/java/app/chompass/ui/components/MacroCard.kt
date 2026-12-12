@@ -120,7 +120,8 @@ private fun ClassicMacroCard(input: MacroCardInput) {
             formatted(current),
             fontSize = 20.sp,
             fontWeight = FontWeight.Bold,
-            color = accentColor,
+            // Accent-on-card failed 4.5:1; the bar keeps the accent.
+            color = MaterialTheme.colorScheme.onSurface,
             maxLines = 1,
         )
 
@@ -192,7 +193,7 @@ private fun ClassicMacroCard(input: MacroCardInput) {
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Medium,
                 color = if (goal > 0 && current > goalValue && !fatFloor) {
-                    accentColor
+                    MaterialTheme.colorScheme.onSurface
                 } else {
                     MaterialTheme.colorScheme.onSurfaceVariant
                 },
@@ -338,7 +339,7 @@ private fun CompactBarsMacroCard(input: MacroCardInput) {
                     value = formatted(current),
                     fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = accentColor,
+                    color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = 12.sp, stepSize = 0.5.sp),
                     modifier = Modifier
@@ -352,8 +353,8 @@ private fun CompactBarsMacroCard(input: MacroCardInput) {
                         maxLines = 1,
                         autoSize = TextAutoSize.StepBased(minFontSize = 11.sp, maxFontSize = 11.sp, stepSize = 0.5.sp),
                         color = when {
-                            status.over -> accentColor
-                            status.met -> accentColor
+                            status.over -> MaterialTheme.colorScheme.onSurface
+                            status.met -> MaterialTheme.colorScheme.onSurface
                             else -> MaterialTheme.colorScheme.onSurfaceVariant
                         },
                         modifier = Modifier
@@ -411,7 +412,7 @@ private fun SlimLineMacroCard(input: MacroCardInput) {
                         value = formatted(current),
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
-                        color = accentColor,
+                        color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
                         autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = 12.sp, stepSize = 0.5.sp),
                     )
@@ -430,8 +431,8 @@ private fun SlimLineMacroCard(input: MacroCardInput) {
                         maxLines = 1,
                         autoSize = TextAutoSize.StepBased(minFontSize = 11.sp, maxFontSize = 12.sp, stepSize = 0.5.sp),
                         color = when {
-                            status.over -> accentColor
-                            status.met -> accentColor
+                            status.over -> MaterialTheme.colorScheme.onSurface
+                            status.met -> MaterialTheme.colorScheme.onSurface
                             else -> MaterialTheme.colorScheme.onSurfaceVariant
                         },
                         modifier = Modifier.semantics { contentDescription = status.a11y },

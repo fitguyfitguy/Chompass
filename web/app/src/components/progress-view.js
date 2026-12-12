@@ -19,7 +19,7 @@ import {
   AVERAGES_CANDIDATES,
 } from "../lib/home-nutrients.js";
 import { escapeHtml } from "../lib/ui/html.js";
-import { shiftDate, todayIso } from "../lib/date.js";
+import { shiftDate, todayIso, localIsoDate } from "../lib/date.js";
 import { chevronRight } from "../lib/icons.js";
 import { trackerDailyAverage } from "../lib/chompass-core/tracker-averages.js";
 import { toleranceBand, toleranceStatus } from "../lib/chompass-core/progress-tolerance.js";
@@ -160,7 +160,7 @@ export class ProgressView extends HTMLElement {
     const fromDisplay = (v) => (weightUnit === "lb" ? v / 2.20462 : v);
 
     const filteredWeights = allWeights
-      .filter((w) => w.date.slice(0, 10) >= startIso)
+      .filter((w) => localIsoDate(new Date(w.date)) >= startIso)
       .slice()
       .sort((a, b) => a.date.localeCompare(b.date));
     const weightPoints = filteredWeights.map((w) => ({
@@ -168,7 +168,7 @@ export class ProgressView extends HTMLElement {
       value: toDisplay(w.weightKg),
       id: w.id,
       raw: w,
-      day: w.date.slice(0, 10),
+      day: localIsoDate(new Date(w.date)),
     }));
 
     const trendKg = computeWeightTrend(
@@ -182,7 +182,7 @@ export class ProgressView extends HTMLElement {
     const hasTrend = trendPoints.length > 0;
 
     const bfPoints = allBf
-      .filter((w) => w.date.slice(0, 10) >= startIso)
+      .filter((w) => localIsoDate(new Date(w.date)) >= startIso)
       .slice()
       .sort((a, b) => a.date.localeCompare(b.date))
       .map((w) => ({
@@ -190,7 +190,7 @@ export class ProgressView extends HTMLElement {
         value: w.bodyFatPercent > 1 ? w.bodyFatPercent : w.bodyFatPercent * 100,
         id: w.id,
         raw: w,
-        day: w.date.slice(0, 10),
+        day: localIsoDate(new Date(w.date)),
       }));
 
     const totalsByDate = new Map();
@@ -358,13 +358,13 @@ export class ProgressView extends HTMLElement {
       { key: "visceralFatRating", labelKey: "progress.scale_visceral", isMass: false },
     ];
     const filteredComp = allComp
-      .filter((c) => c.date.slice(0, 10) >= startIso)
+      .filter((c) => localIsoDate(new Date(c.date)) >= startIso)
       .slice()
       .sort((a, b) => a.date.localeCompare(b.date));
     const compBlocks = COMPOSITION_METRICS.map((metric) => {
       const points = filteredComp
         .filter((c) => typeof c[metric.key] === "number" && Number.isFinite(c[metric.key]))
-        .map((c) => ({ label: shortDate(c.date), value: c[metric.key], day: c.date.slice(0, 10) }));
+        .map((c) => ({ label: shortDate(c.date), value: c[metric.key], day: localIsoDate(new Date(c.date)) }));
       return { metric, points };
     }).filter(({ points }) => points.length > 0);
     // Health Connect has no muscle-mass record type, so a scale that measures muscle
@@ -480,7 +480,7 @@ export class ProgressView extends HTMLElement {
       </div>
       ${
         weightPoints.length === 0
-          ? `<p class="progress-empty">${t("progress.log_first_weight")}</p>`
+          ? `<p class="progress-empty">${t(allWeights.length > 0 ? "progress.no_data_in_range" : "progress.log_first_weight")}</p>`
           : `
       <div class="stat-badges">
         <div class="stat-badge"><strong>${fmt(currentW)} ${weightUnit}</strong>${t("progress.stat_current")}</div>
@@ -534,7 +534,7 @@ export class ProgressView extends HTMLElement {
       </div>
       ${
         bfPoints.length === 0
-          ? `<p class="progress-empty">${t("progress.log_first_body_fat")}</p>`
+          ? `<p class="progress-empty">${t(allBf.length > 0 ? "progress.no_data_in_range" : "progress.log_first_body_fat")}</p>`
           : `
       <div class="stat-badges">
         <div class="stat-badge"><strong>${fmt(currentBf)}%</strong>${t("progress.stat_current")}</div>
@@ -792,8 +792,8 @@ export class ProgressView extends HTMLElement {
         const valueKg = metric.isMass ? fromDisplay(v) : v;
         // Per-day upsert, mirroring BodyCompositionRepository.upsert: a second
         // metric logged the same day lands on that day's single row.
-        const dayKey = new Date().toISOString().slice(0, 10);
-        const existing = (await bodyComposition.all()).find((c) => c.date.slice(0, 10) === dayKey);
+        const dayKey = localIsoDate(new Date());
+        const existing = (await bodyComposition.all()).find((c) => localIsoDate(new Date(c.date)) === dayKey);
         await bodyComposition.put({
           ...(existing ?? { id: crypto.randomUUID(), date: new Date().toISOString() }),
           [metric.key]: valueKg,

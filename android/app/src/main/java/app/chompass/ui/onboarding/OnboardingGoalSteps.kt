@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.DirectionsRun
 import androidx.compose.material.icons.automirrored.outlined.DirectionsWalk
@@ -57,7 +59,7 @@ import app.chompass.models.UnitFormat
 
 @Composable
 internal fun ActivityStep(selected: ActivityLevel, onSelect: (ActivityLevel) -> Unit) {
-    Column(Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         StepHeader(
             stringResource(R.string.onboarding_activity_title),
             subtitle = stringResource(R.string.onboarding_activity_subtitle)
@@ -126,7 +128,7 @@ internal fun DietModeStep(
     onKetoCarbModeSelect: (KetoCarbMode) -> Unit,
     onKetoCarbManualTargetChange: (Int?) -> Unit
 ) {
-    Column(Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         StepHeader(
             stringResource(R.string.onboarding_diet_mode_title),
             subtitle = stringResource(R.string.onboarding_diet_mode_subtitle)

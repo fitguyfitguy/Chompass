@@ -241,7 +241,39 @@
       "mg": 95
     }
   ],
-  "recipes": [],
+  "recipes": [
+    {
+      "id": "33333333-3333-4333-8333-333333333333",
+      "updated_at": "2026-07-24T12:00:00Z",
+      "deleted_at": null,
+      "name": "Overnight oats",
+      "meal_type": "breakfast",
+      "created_at": "2026-07-20T08:00:00Z",
+      "source": null,
+      "nutrition_calories": null,
+      "nutrition_protein_g": null,
+      "nutrition_carbs_g": null,
+      "nutrition_fat_g": null,
+      "nutrition_fiber_g": null,
+      "nutrition_sugar_g": null,
+      "nutrition_sodium_mg": null,
+      "notes": "Mix at night. Add berries in the morning.",
+      "ingredients": [
+        {
+          "id": "44444444-4444-4444-8444-444444444444",
+          "name": "Oats",
+          "base_calories": 300,
+          "base_protein_g": 10,
+          "base_carbs_g": 54,
+          "base_fat_g": 6,
+          "quantity_scale": 1,
+          "base_fiber_g": 8,
+          "base_sugar_g": 1,
+          "base_sodium_mg": null
+        }
+      ]
+    }
+  ],
   "goal_journal": [
     {
       "id": "00000000-0000-0000-0000-0000000050b1",

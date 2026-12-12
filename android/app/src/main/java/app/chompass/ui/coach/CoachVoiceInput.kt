@@ -113,6 +113,7 @@ class CoachVoiceController(
         if (provider == SpeechProvider.NATIVE && !native.hasUsableRecognitionService()) {
             // No bindable STT in this profile (common on GrapheneOS without a
             // system RecognitionService). Bail instead of ERROR_CLIENT looping.
+            onVoiceError(R.string.voice_unavailable)
             return
         }
         phase = VoicePhase.Holding

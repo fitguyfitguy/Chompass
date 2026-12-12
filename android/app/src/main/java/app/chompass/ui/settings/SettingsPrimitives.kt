@@ -3,6 +3,7 @@ package app.chompass.ui.settings
 import androidx.compose.foundation.background
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -44,6 +45,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -159,6 +161,8 @@ internal fun SettingRow(
     // right-chevron to signal the inline dropdown affordance. Pass inlineMenu=true
     // for Gender, Weight Goal, and Activity Level.
     inlineMenu: Boolean = false,
+    /** False for rows that open a file picker rather than a screen. */
+    showChevron: Boolean = true,
     onClick: () -> Unit
 ) {
     val rowInteraction = remember { MutableInteractionSource() }
@@ -192,19 +196,27 @@ internal fun SettingRow(
         )
         Spacer(Modifier.weight(1f))
         Box {
-            Icon(
-                if (inlineMenu) Icons.Filled.UnfoldMore else Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.outline,
-                modifier = Modifier
-                    .align(Alignment.CenterEnd)
-                    .size(if (inlineMenu) 18.dp else 24.dp)
-            )
+            if (showChevron) {
+                Icon(
+                    if (inlineMenu) Icons.Filled.UnfoldMore else Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.outline,
+                    modifier = Modifier
+                        .align(Alignment.CenterEnd)
+                        .size(if (inlineMenu) 18.dp else 24.dp)
+                )
+            }
             Text(
                 value,
                 modifier = Modifier
                     .align(Alignment.CenterEnd)
-                    .padding(end = if (inlineMenu) 18.dp else 24.dp),
+                    .padding(
+                        end = when {
+                            !showChevron -> 0.dp
+                            inlineMenu -> 18.dp
+                            else -> 24.dp
+                        }
+                    ),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
@@ -340,6 +352,7 @@ internal fun GoalStatusChip(locked: Boolean, onClick: () -> Unit) {
     val chipInteraction = remember { MutableInteractionSource() }
     Box(
         Modifier
+            .minimumInteractiveComponentSize()
             .pressScale(chipInteraction)
             .clip(MaterialTheme.shapes.small)
             .semantics { contentDescription = chipCd }
@@ -418,7 +431,10 @@ internal fun ToggleRow(
     onChange: (Boolean) -> Unit
 ) {
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+        Modifier
+            .fillMaxWidth()
+            .toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onChange)
+            .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (icon != null) {
@@ -448,7 +464,7 @@ internal fun ToggleRow(
                 )
             }
         }
-        Switch(checked = checked, onCheckedChange = onChange, enabled = enabled)
+        Switch(checked = checked, onCheckedChange = null, enabled = enabled)
     }
 }
 
@@ -462,7 +478,10 @@ internal fun ToggleRowWithInfo(
     enabled: Boolean = true
 ) {
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+        Modifier
+            .fillMaxWidth()
+            .toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onChange)
+            .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (icon != null) {
@@ -483,7 +502,7 @@ internal fun ToggleRowWithInfo(
                 modifier = Modifier.size(18.dp)
             )
         }
-        Switch(checked = checked, onCheckedChange = onChange, enabled = enabled)
+        Switch(checked = checked, onCheckedChange = null, enabled = enabled)
     }
 }
 
@@ -503,7 +522,10 @@ internal fun BusyToggleRow(
     onChange: (Boolean) -> Unit,
 ) {
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+        Modifier
+            .fillMaxWidth()
+            .toggleable(value = checked, enabled = !busy, role = Role.Switch, onValueChange = onChange)
+            .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         ChompassIconBubble(icon = icon, size = 22.dp, iconSize = 14.dp)
@@ -548,7 +570,7 @@ internal fun BusyToggleRow(
                 )
             }
         }
-        Switch(checked = checked, onCheckedChange = onChange, enabled = !busy)
+        Switch(checked = checked, onCheckedChange = null, enabled = !busy)
     }
 }
 

@@ -87,6 +87,7 @@ import app.chompass.services.ai.errorDetail
 import app.chompass.models.MicronutrientValues
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -828,6 +829,7 @@ data class HomeUiState(
             logTimeOverride == other.logTimeOverride &&
             copiedEntries == other.copiedEntries &&
             plannedAck == other.plannedAck &&
+            savedFavoriteAck == other.savedFavoriteAck &&
             fillGapsBanner == other.fillGapsBanner &&
             untrackedDays == other.untrackedDays &&
             untrackedKcalByDay == other.untrackedKcalByDay &&
@@ -940,6 +942,7 @@ data class HomeUiState(
         result = 31 * result + (logTimeOverride?.hashCode() ?: 0)
         result = 31 * result + copiedEntries.hashCode()
         result = 31 * result + (plannedAck?.hashCode() ?: 0)
+        result = 31 * result + (savedFavoriteAck?.hashCode() ?: 0)
         result = 31 * result + untrackedDays.hashCode()
         result = 31 * result + untrackedKcalByDay.hashCode()
         result = 31 * result + healthSyncFailed.hashCode()
@@ -1037,6 +1040,23 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
         const val ONLINE_SEARCH_BUDGET_MS = 4_000L
         /** Rows rendered in the Add Food zero-query list before it stops growing. */
         const val ADD_FOOD_SAVED_ROW_CAP = 60
+    }
+
+    /**
+     * [viewModelScope.launch] with a failure boundary for fire-and-forget UI
+     * actions: a repository throw is logged instead of crashing the process.
+     * Cancellation still propagates so structured concurrency keeps working.
+     */
+    private fun launchSafe(block: suspend CoroutineScope.() -> Unit) {
+        viewModelScope.launch {
+            try {
+                block()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (t: Throwable) {
+                android.util.Log.w("Chompass", "op=home_action phase=failed", t)
+            }
+        }
     }
 
     /** Live-run slot for food analysis; the busy UI flags are no longer a gate (Codeberg #136). */
@@ -1866,7 +1886,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
 
     fun addWater(milliliters: Int) {
         if (milliliters <= 0) return
-        viewModelScope.launch {
+        launchSafe {
             container.waterRepository.add(
                 WaterEntry(date = timestampForSelectedDay(), milliliters = milliliters),
             )
@@ -1876,18 +1896,18 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
     /** Edits an existing sip's amount in place (keeps its time of day). */
     fun updateWater(id: UUID, milliliters: Int) {
         if (milliliters <= 0) return
-        viewModelScope.launch { container.waterRepository.update(id, milliliters) }
+        launchSafe { container.waterRepository.update(id, milliliters) }
     }
 
     /** Removes an individual sip (history sheet delete). */
     fun deleteWater(id: UUID) {
-        viewModelScope.launch { container.waterRepository.delete(id) }
+        launchSafe { container.waterRepository.delete(id) }
     }
 
     /** Saves (or, when blank, clears) the note for the selected day. */
     fun setDailyNote(text: String) {
         val day = _selectedDate.value
-        viewModelScope.launch {
+        launchSafe {
             // Release-visible trace (Codeberg #203): a save that lands on another
             // day or never reaches the card leaves these lines in a logcat. Day and
             // length only, never the note text.
@@ -2859,6 +2879,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
         selectedServingQuantity: Double? = null,
         editedAnalysis: FoodAnalysis? = null,
         logTime: LocalTime? = null,
+        mealPrep: Boolean = false,
     ) {
         val pendingAnalysis = _ui.value.pendingAnalysis
         val analysis = editedAnalysis ?: pendingAnalysis ?: return
@@ -2866,8 +2887,8 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
         val reviewSource = _ui.value.pendingReviewSource
         val pendingFoodSource = _ui.value.pendingFoodSource
         val pendingDraftImageFilename = _ui.value.pendingDraftImageFilename
-        viewModelScope.launch {
-            if (_ui.value.saving) return@launch
+        launchSafe {
+            if (_ui.value.saving) return@launchSafe
             _ui.update { it.copy(saving = true) }
             try {
                 withContext(Dispatchers.Default) {
@@ -2939,7 +2960,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
                         microsCompositionSignature = app.chompass.models.microsCompositionSignature(constituents),
                         planned = plannedFor(
                             _ui.value.mealPlanningEnabled,
-                            planAction = false,
+                            planAction = mealPrep,
                             entryTimestamp = stamp,
                             now = stampNow,
                         ),
@@ -3015,8 +3036,8 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
         val entrySource = _ui.value.pendingFoodSource ?: return
         if (!entrySource.offersFavoriteSave()) return
         val pendingDraftImageFilename = _ui.value.pendingDraftImageFilename
-        viewModelScope.launch {
-            if (_ui.value.saving) return@launch
+        launchSafe {
+            if (_ui.value.saving) return@launchSafe
             _ui.update { it.copy(saving = true) }
             try {
                 withContext(Dispatchers.Default) {
@@ -3190,7 +3211,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
 
     /** Codeberg #142: hide a saved food from Add Food suggestions (Settings library can undo). */
     fun hideSavedFood(favoriteKey: String) {
-        viewModelScope.launch {
+        launchSafe {
             container.foodRepository.hideFood(favoriteKey)
         }
     }
@@ -3209,6 +3230,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
         editedAnalysis: FoodAnalysis,
         resumeCapture: Boolean,
         logTime: LocalTime? = null,
+        mealPrep: Boolean = false,
     ) {
         val imageBytes = _ui.value.pendingImageBytes
         val source = _ui.value.pendingReviewSource?.source
@@ -3232,6 +3254,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
             mealType = existing?.mealType ?: mealType,
             items = (existing?.items ?: emptyList()) + item,
             logTime = logTime ?: existing?.logTime,
+            mealPrep = mealPrep,
         )
         val previousDraftImage = _ui.value.pendingDraftImageFilename
         _ui.update { it.copy(
@@ -3326,8 +3349,8 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
     fun logProgressiveMeal() {
         val draft = _ui.value.progressiveMeal ?: return
         if (draft.items.isEmpty() || _ui.value.saving) return
-        viewModelScope.launch {
-            if (_ui.value.saving) return@launch
+        launchSafe {
+            if (_ui.value.saving) return@launchSafe
             _ui.update { it.copy(saving = true) }
             try {
                 val recipeLogId = UUID.randomUUID()
@@ -3361,7 +3384,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
                     it.copy(
                         planned = plannedFor(
                             _ui.value.mealPlanningEnabled,
-                            planAction = false,
+                            planAction = draft.mealPrep,
                             entryTimestamp = timestamp,
                             now = stampNow,
                         )
@@ -3904,20 +3927,20 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
     }
 
     fun deleteEntry(entry: FoodEntry) {
-        viewModelScope.launch {
+        launchSafe {
             container.foodRepository.deleteEntry(entry)
             container.caffeineRepository.clearLinkedFood(entry.id)
         }
     }
 
     fun restoreEntry(entry: FoodEntry) {
-        viewModelScope.launch {
+        launchSafe {
             container.foodRepository.addEntry(entry)
         }
     }
 
     fun toggleFavorite(entry: FoodEntry) {
-        viewModelScope.launch {
+        launchSafe {
             container.foodRepository.toggleFavorite(entry)
         }
     }
@@ -4140,6 +4163,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
         selectedServingUnit: String? = null,
         selectedServingQuantity: Double? = null,
         logTime: LocalTime,
+        mealPrep: Boolean = false,
     ) {
         if (_ui.value.saving) return
         viewModelScope.launch {
@@ -4159,6 +4183,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
                     selectedServingUnit = selectedServingUnit,
                     selectedServingQuantity = selectedServingQuantity,
                     logTime = logTime,
+                    mealPrep = mealPrep,
                 )
                 // Health Connect mirroring is the slowest save step (IPC). Run it
                 // in the background so the sheet can dismiss as soon as the diary
@@ -4189,6 +4214,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
         selectedServingUnit: String? = null,
         selectedServingQuantity: Double? = null,
         logTime: LocalTime,
+        mealPrep: Boolean = false,
     ): FoodEntry {
         val entry = buildManualEntry(
             name = name,
@@ -4203,6 +4229,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
             selectedServingUnit = selectedServingUnit,
             selectedServingQuantity = selectedServingQuantity,
             logTime = logTime,
+            mealPrep = mealPrep,
             takenNames = container.foodRepository.existingFoodIdentityKeys().toMutableSet(),
         )
         container.foodRepository.addEntry(entry, writeHealth = false)
@@ -4229,6 +4256,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
         selectedServingUnit: String? = null,
         selectedServingQuantity: Double? = null,
         logTime: LocalTime,
+        mealPrep: Boolean = false,
         takenNames: MutableSet<String>,
     ): FoodEntry {
         val uniqueName = disambiguateFoodName(name, takenNames)
@@ -4256,7 +4284,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
                 selectedServingQuantity = if (servingUnitOptions.isEmpty()) null else selectedServingQuantity,
                 planned = plannedFor(
                     _ui.value.mealPlanningEnabled,
-                    planAction = false,
+                    planAction = mealPrep,
                     entryTimestamp = stamp,
                     now = stampNow,
                 ),
@@ -4282,6 +4310,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
         drafts: List<app.chompass.services.quickpaste.QuickPasteDraft>,
         mealType: String = MealType.currentMealId,
         logTime: LocalTime,
+        mealPrep: Boolean = false,
     ) {
         if (drafts.isEmpty() || _ui.value.saving) return
         viewModelScope.launch {
@@ -4299,6 +4328,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
                         micronutrients = MicronutrientValues(fiber = draft.fiberG),
                         mealType = mealType,
                         logTime = logTime,
+                        mealPrep = mealPrep,
                         takenNames = takenNames,
                     )
                 }

@@ -272,6 +272,13 @@ class CoachViewModel(private val container: AppContainer) : ViewModel() {
 
     fun dismissError() { _ui.value = _ui.value.copy(error = null, errorRes = null) }
 
+    /** Resend the last user message after a failed turn. */
+    fun retryLast() {
+        val last = _ui.value.messages.lastOrNull { it.role == ChatMessage.Role.USER } ?: return
+        dismissError()
+        send(last.content)
+    }
+
     private fun logFailure(error: Throwable) {
         // Log is a stub in JVM unit tests; logging must never change the send's outcome.
         runCatching { Log.w(TAG, "Coach chat failed: ${coachFailureSummary(error)}") }

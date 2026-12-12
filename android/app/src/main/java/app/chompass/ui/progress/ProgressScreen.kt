@@ -232,7 +232,7 @@ fun ProgressScreen(container: AppContainer, onOpenCustomize: (() -> Unit)? = nul
             if (heavySectionsReady) {
                 BodyMeasurement.Site.values()
                     .filter { it in ui.measurementSites }
-                    .forEach { site ->
+                    .forEachIndexed { index, site ->
                         item {
                             MeasurementPlotCard(
                                 site = site,
@@ -242,6 +242,7 @@ fun ProgressScreen(container: AppContainer, onOpenCustomize: (() -> Unit)? = nul
                                 untrackedDays = ui.untrackedDays,
                                 typeColorOf = typeColorOf,
                                 onLog = { editingMeasurementSite = site },
+                                initiallyExpanded = index == 0,
                             )
                         }
                     }
@@ -525,7 +526,7 @@ internal fun ProgressScreenPreviewContent(
             }
             BodyMeasurement.Site.values()
                 .filter { it in ui.measurementSites }
-                .forEach { site ->
+                .forEachIndexed { index, site ->
                     item {
                         MeasurementPlotCard(
                             site = site,
@@ -535,6 +536,7 @@ internal fun ProgressScreenPreviewContent(
                             dayTypeByDay = ui.dayTypeByDay,
                             untrackedDays = ui.untrackedDays,
                             typeColorOf = typeColorOf,
+                            initiallyExpanded = index == 0,
                         )
                     }
                 }

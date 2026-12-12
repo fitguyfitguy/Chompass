@@ -53,13 +53,15 @@ internal fun MeasurementPlotCard(
     untrackedDays: Set<String> = emptySet(),
     typeColorOf: (String) -> androidx.compose.ui.graphics.Color = { androidx.compose.ui.graphics.Color.Transparent },
     onLog: () -> Unit = {},
+    /** Only the first enabled site opens expanded; the rest start collapsed. */
+    initiallyExpanded: Boolean = true,
 ) {
     val series = remember(entries, site) {
         entries.mapNotNull { entry ->
             entry.value(site)?.let { cm -> TrendPoint(entry.date.toEpochMilli(), cm) }
         }
     }
-    var expanded by rememberSaveable(site) { mutableStateOf(true) }
+    var expanded by rememberSaveable(site) { mutableStateOf(initiallyExpanded) }
     if (series.isEmpty()) return
     val latest = series.last().value
     val first = series.first().value

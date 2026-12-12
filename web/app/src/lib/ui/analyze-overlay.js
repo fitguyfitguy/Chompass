@@ -6,6 +6,7 @@ import {
   phaseLabel,
 } from "../ai/analysis-phase.js";
 import { escapeHtml, escapeAttr } from "./html.js";
+import { t } from "../i18n/index.js";
 
 /**
  * @param {Object} opts
@@ -55,7 +56,7 @@ export function renderAnalyzeOverlayHtml({
       <div class="analyze-overlay__spinner" aria-hidden="true"></div>
       ${
         phase === ANALYSIS_PHASE.CALLING_AI
-          ? `<p class="analyze-overlay__hint">Waiting for the AI response…</p>`
+          ? `<p class="analyze-overlay__hint">${t("analyze.waiting")}</p>`
           : ""
       }
     `;
@@ -63,11 +64,11 @@ export function renderAnalyzeOverlayHtml({
   return `
     ${previewHtml}
     <div class="analyze-steps">${stepsHtml}</div>
-    <p class="analyze-overlay__phase">${escapeHtml(phaseLabel)}</p>
+    <p class="analyze-overlay__phase">${escapeHtml(label)}</p>
     ${bodyHtml}
     ${
       showCancel
-        ? `<button type="button" class="btn btn--ghost analyze-overlay__cancel" data-cancel-analyze>Cancel</button>`
+        ? `<button type="button" class="btn btn--ghost analyze-overlay__cancel" data-cancel-analyze>${t("analyze.cancel")}</button>`
         : ""
     }
   `;
@@ -92,9 +93,9 @@ export function progressiveCardHtml(partial) {
     <div class="analyze-partial card">
       <div class="analyze-partial__name ${partial.name ? "" : "is-pending"}">${name}</div>
       <div class="analyze-partial__cal ${partial.calories != null ? "" : "is-pending"}">${cal}</div>
-      ${macro("Protein", partial.proteinG)}
-      ${macro("Carbs", partial.carbsG)}
-      ${macro("Fat", partial.fatG)}
+      ${macro(t("analyze.protein"), partial.proteinG)}
+      ${macro(t("analyze.carbs"), partial.carbsG)}
+      ${macro(t("analyze.fat"), partial.fatG)}
       <div class="analyze-partial__serving ${partial.quantityG != null ? "" : "is-pending"}">${escapeHtml(serving)}</div>
       ${
         (partial.micronutrientCount ?? 0) > 0

@@ -1,5 +1,6 @@
 package app.chompass.ui.progress
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -13,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AddCircle
 import androidx.compose.material.icons.filled.MonitorWeight
@@ -22,6 +22,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -31,6 +32,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -53,15 +56,29 @@ internal fun formatPercentChange(deltaPercent: Double): String =
     "${UnitFormat.signedDelta(deltaPercent)}%"
 
 /** Fixed overlay color for a series key: weight keeps the theme accent, body
- *  fat takes ChartSeries[0], measurement sites cycle the remaining hues. */
-internal fun overlaySeriesColor(key: String): Color = when (key) {
+ *  fat takes palette[0], measurement sites cycle the remaining hues. The
+ *  palette defaults to the dark-theme set; light themes pass
+ *  [AppColors.ChartSeriesLight]. */
+internal fun overlaySeriesColor(
+    key: String,
+    palette: List<Color> = AppColors.ChartSeries,
+): Color = when (key) {
     OVERLAY_KEY_WEIGHT -> AppColors.Calorie
-    OVERLAY_KEY_BODY_FAT -> AppColors.ChartSeries[0]
+    OVERLAY_KEY_BODY_FAT -> palette[0]
     else -> {
         val ordinal = BodyMeasurement.Site.fromStorageId(key)?.ordinal ?: 0
-        AppColors.ChartSeries[1 + ordinal % (AppColors.ChartSeries.size - 1)]
+        palette[1 + ordinal % (palette.size - 1)]
     }
 }
+
+/** Chart-series palette for the current theme background. */
+@Composable
+internal fun rememberChartSeriesPalette(): List<Color> =
+    if (MaterialTheme.colorScheme.background.luminance() < 0.5f) {
+        AppColors.ChartSeries
+    } else {
+        AppColors.ChartSeriesLight
+    }
 
 /**
  * Unified body card: weight, body fat, and measurement sites as series chips
@@ -106,24 +123,24 @@ internal fun BodySection(
     val weightLabel = stringResource(R.string.progress_metric_weight)
     val bodyFatLabel = stringResource(R.string.progress_metric_body_fat)
     val siteLabels = sites.associate { it.storageId to stringResource(it.labelRes) }
-    val siteShortLabels = sites.associate { it.storageId to stringResource(it.shortLabelRes) }
     val selectedSites = remember(sites, selectedKeys) { sites.filter { it.storageId in selectedKeys } }
+    val seriesPalette = rememberChartSeriesPalette()
 
     val model = remember(
         weights, bodyFats, measurements, selectedSites, selectedKeys,
         goalWeightKg, goalBodyFatFraction, useMetricWeight, useMetricLength,
         weightLabel, bodyFatLabel, siteLabels, weightUnitSuffix, lengthUnitSuffix,
-        dayTypeByDay, untrackedDays, typeColorOf,
+        dayTypeByDay, untrackedDays, typeColorOf, seriesPalette,
     ) {
         val meta = buildMap {
             for (key in selectedKeys) {
                 val seriesMeta = when {
                     key == OVERLAY_KEY_WEIGHT ->
-                        OverlaySeriesMeta(weightLabel, weightUnitSuffix, overlaySeriesColor(key))
+                        OverlaySeriesMeta(weightLabel, weightUnitSuffix, overlaySeriesColor(key, seriesPalette))
                     key == OVERLAY_KEY_BODY_FAT ->
-                        OverlaySeriesMeta(bodyFatLabel, "%", overlaySeriesColor(key))
+                        OverlaySeriesMeta(bodyFatLabel, "%", overlaySeriesColor(key, seriesPalette))
                     else -> siteLabels[key]?.let {
-                        OverlaySeriesMeta(it, lengthUnitSuffix, overlaySeriesColor(key))
+                        OverlaySeriesMeta(it, lengthUnitSuffix, overlaySeriesColor(key, seriesPalette))
                     }
                 }
                 if (seriesMeta != null) put(key, seriesMeta)
@@ -212,7 +229,7 @@ internal fun BodySection(
                     for (site in sites) {
                         val key = site.storageId
                         SeriesChip(
-                            label = siteShortLabels.getValue(key),
+                            label = siteLabels.getValue(key),
                             accessibilityLabel = siteLabels.getValue(key),
                             selected = key in selectedKeys,
                             enabled = true,
@@ -261,11 +278,24 @@ internal fun BodySection(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                             ) {
-                                Box(
-                                    Modifier
-                                        .size(8.dp)
-                                        .background(series.color, CircleShape)
-                                )
+                                // Same shape code as the chart markers, so the
+                                // legend is not color-only.
+                                val shape = model.series.indexOf(series) % 3
+                                Canvas(Modifier.size(8.dp)) {
+                                    when (shape) {
+                                        0 -> drawCircle(series.color)
+                                        1 -> drawRect(series.color)
+                                        else -> drawPath(
+                                            Path().apply {
+                                                moveTo(size.width / 2f, 0f)
+                                                lineTo(size.width, size.height)
+                                                lineTo(0f, size.height)
+                                                close()
+                                            },
+                                            series.color,
+                                        )
+                                    }
+                                }
                                 Text(
                                     "${series.label} ${series.currentValue?.let { formatTick(it) + series.unitLabel } ?: "–"}",
                                     fontSize = 12.sp,
@@ -301,7 +331,9 @@ internal fun BodySection(
 @Composable
 private fun LogPill(label: String, onClick: () -> Unit) {
     Row(
-        modifier = Modifier.clickable(onClick = onClick),
+        modifier = Modifier
+            .minimumInteractiveComponentSize()
+            .clickable(onClick = onClick),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(Icons.Filled.AddCircle, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))

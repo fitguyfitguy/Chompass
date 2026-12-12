@@ -159,6 +159,9 @@ fun FoodResultSheet(
     initialMealType: String? = null,
     mealTimesEnabled: Boolean = true,
     logTimeOverride: LocalTime? = null,
+    /** Meal planning mode: shows the "Mark as meal prep" toggle (#204). */
+    planningMode: Boolean = false,
+    initialMealPrep: Boolean = false,
     useSystemDateTimePickers: Boolean = false,
     onLogTimeOverride: (LocalTime?) -> Unit = {},
     mealTypeFromSavedMeal: Boolean = false,
@@ -180,6 +183,7 @@ fun FoodResultSheet(
         selectedServingQuantity: Double?,
         editedAnalysis: FoodAnalysis,
         logTime: LocalTime,
+        mealPrep: Boolean,
     ) -> Unit,
     /**
      * Save this review to favorites without a diary row. Only passed for a
@@ -228,6 +232,7 @@ fun FoodResultSheet(
         editedAnalysis: FoodAnalysis,
         resumeCapture: Boolean,
         logTime: LocalTime,
+        mealPrep: Boolean,
     ) -> Unit)? = null,
     onDismiss: () -> Unit,
     isSaving: Boolean = false,
@@ -344,6 +349,7 @@ fun FoodResultSheet(
     val logTimeFormatter = remember(logTimeContext) {
         DateTimeFormatter.ofPattern(clockTimePattern(logTimeContext))
     }
+    var mealPrep by remember { mutableStateOf(initialMealPrep) }
     var logTime by remember {
         mutableStateOf(logTimeOverride ?: LocalTime.now().withSecond(0).withNano(0))
     }
@@ -506,7 +512,7 @@ fun FoodResultSheet(
     val busyPrimaryLabel = when {
         inferringUnits -> stringResource(R.string.entry_analysis_busy_units)
         analysisPhase == EntryAnalysisPhase.CallingAi && partial?.hasAnyField == true ->
-            stringResource(R.string.entry_analysis_busy_filling)
+            stringResource(R.string.entry_analysis_saving)
         !analysisReady -> stringResource(R.string.entry_analysis_busy_analyzing)
         isSaving -> stringResource(R.string.action_logging)
         progressiveMealActive -> stringResource(R.string.progressive_meal_add_to_meal)
@@ -557,6 +563,7 @@ fun FoodResultSheet(
                     editedAnalysis(),
                     false,
                     logTime,
+                    mealPrep,
                 )
             } else {
                 onSave(
@@ -568,6 +575,7 @@ fun FoodResultSheet(
                     if (servingUnitOptions.isEmpty()) null else saveQuantity(),
                     editedAnalysis(),
                     logTime,
+                    mealPrep,
                 )
             }
         }
@@ -583,6 +591,7 @@ fun FoodResultSheet(
                 editedAnalysis(),
                 true,
                 logTime,
+                mealPrep,
             )
         }
         fun commitSaveFavorite() {
@@ -929,6 +938,14 @@ fun FoodResultSheet(
                         fontSize = 16.sp,
                         color = MaterialTheme.colorScheme.primary,
                         fontWeight = FontWeight.Medium,
+                    )
+                }
+            }
+            if (planningMode) {
+                item {
+                    MealPrepToggleRow(
+                        checked = mealPrep,
+                        onCheckedChange = { if (analysisReady) mealPrep = it },
                     )
                 }
             }

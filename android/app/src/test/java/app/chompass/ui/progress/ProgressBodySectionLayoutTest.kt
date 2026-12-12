@@ -24,8 +24,9 @@ import org.robolectric.annotation.GraphicsMode
  * Layout gate for the Progress body card (2026-10-19): the verbose chips
  * (`Gewicht` / `Körperfett` / site names) wrapped the toggle row and the long
  * `Gewicht eintragen` / `Körperfett erfassen` pills crowded the `Körper`
- * title. Weight and body fat now use symbol chips, sites use short labels, and
- * the two add actions stay right-aligned with their full names announced.
+ * title. Weight and body fat now use symbol chips, sites use their full names
+ * (the row wraps), and the two add actions stay right-aligned with their full
+ * names announced.
  */
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34], application = Application::class, qualifiers = "de-w411dp-h941dp")
@@ -92,8 +93,8 @@ class ProgressBodySectionLayoutTest {
         composeRule.onNodeWithContentDescription("Körperfett, selected=true").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Taille, selected=true").assertIsDisplayed()
 
-        // The site chip itself is abbreviated; the legend below keeps the name.
-        composeRule.onNodeWithText("Ta").assertIsDisplayed()
+        // The site chip carries the full name now; the abbreviation is gone.
+        composeRule.onNodeWithText("Ta").assertDoesNotExist()
         // The + lives on the singular measurement cards below, not this row.
         composeRule.onNodeWithContentDescription("Taille erfassen").assertDoesNotExist()
     }

@@ -9,6 +9,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
 import app.chompass.ui.theme.AppMotion
+import app.chompass.ui.theme.AppSpacing
 import androidx.compose.foundation.gestures.snapping.SnapLayoutInfoProvider
 import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
 import androidx.compose.foundation.gestures.snapping.snapFlingBehavior
@@ -208,10 +209,6 @@ fun <T> WheelPicker(
                 val item = items[index]
                 val isSelected = index == centerIndex
                 val rowText = label(item)
-                val alpha by animateFloatAsState(
-                    targetValue = if (isSelected) 1f else 0.6f,
-                    label = "wheelAlpha"
-                )
                 val textColor by animateColorAsState(
                     targetValue = if (isSelected) {
                         MaterialTheme.colorScheme.onSecondaryContainer
@@ -250,7 +247,7 @@ fun <T> WheelPicker(
                         style = MaterialTheme.typography.titleLarge,
                         fontSize = if (isSelected) 24.sp else 20.sp,
                         fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
-                        color = textColor.copy(alpha = alpha),
+                        color = textColor,
                         maxLines = 1,
                         softWrap = false
                     )
@@ -460,7 +457,7 @@ private fun DateTypeField(
                 }),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 12.dp)
+                    .padding(horizontal = AppSpacing.Md)
                     .semantics { this.contentDescription = contentDescription }
                     .focusRequester(focus),
             )
@@ -472,7 +469,7 @@ private fun DateTypeField(
                     indication = ripple(bounded = false, radius = 18.dp),
                     onClick = onFlipToWheel,
                 )
-                .padding(4.dp),
+                .padding(AppSpacing.Xs),
         ) {
             MagnitudeHintIcon(typedMode = true)
         }
@@ -693,7 +690,7 @@ fun SplitDecimalWheelPicker(
                 decimalSeparator.toString(),
                 style = MaterialTheme.typography.displaySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 4.dp)
+                modifier = Modifier.padding(horizontal = AppSpacing.Xs)
             )
             WheelPicker(
                 items = tenths,
@@ -961,7 +958,7 @@ private fun ClockTimeTypeField(
                     indication = ripple(bounded = false, radius = 18.dp),
                     onClick = onFlipToWheel,
                 )
-                .padding(4.dp),
+                .padding(AppSpacing.Xs),
         ) {
             MagnitudeHintIcon(typedMode = true)
         }
@@ -1085,7 +1082,7 @@ fun ExpandableMacroPicker(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 18.dp, vertical = 12.dp)
+                .padding(horizontal = 18.dp, vertical = AppSpacing.Md)
                 .clickable { onExpandChange(!expanded) }
                 .background(Color.Transparent, MaterialTheme.shapes.medium),
             verticalAlignment = Alignment.CenterVertically
@@ -1114,7 +1111,7 @@ fun ExpandableMacroPicker(
                 fontWeight = FontWeight.SemiBold,
                 color = accentColor
             )
-            Spacer(Modifier.width(8.dp))
+            Spacer(Modifier.width(AppSpacing.Sm))
             val rotation by animateFloatAsState(
                 targetValue = if (expanded) 180f else 0f,
                 animationSpec = AppMotion.spatialSpring()
@@ -1144,7 +1141,7 @@ fun ExpandableMacroPicker(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 18.dp)
-                    .padding(bottom = 16.dp)
+                    .padding(bottom = AppSpacing.Lg)
             )
         }
     }
@@ -1173,7 +1170,7 @@ fun ExpandableDecimalMacroPicker(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 18.dp, vertical = 12.dp)
+                .padding(horizontal = 18.dp, vertical = AppSpacing.Md)
                 .clickable { onExpandChange(!expanded) }
                 .background(Color.Transparent, MaterialTheme.shapes.medium),
             verticalAlignment = Alignment.CenterVertically
@@ -1200,7 +1197,7 @@ fun ExpandableDecimalMacroPicker(
                 fontWeight = FontWeight.SemiBold,
                 color = accentColor
             )
-            Spacer(Modifier.width(8.dp))
+            Spacer(Modifier.width(AppSpacing.Sm))
             val rotation by animateFloatAsState(
                 targetValue = if (expanded) 180f else 0f,
                 animationSpec = AppMotion.spatialSpring()
@@ -1228,7 +1225,7 @@ fun ExpandableDecimalMacroPicker(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 18.dp)
-                    .padding(bottom = 16.dp)
+                    .padding(bottom = AppSpacing.Lg)
             )
         }
     }
@@ -1317,7 +1314,7 @@ fun SplitIntegerWheelPicker(
             ",",
             style = MaterialTheme.typography.displaySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 4.dp)
+            modifier = Modifier.padding(horizontal = AppSpacing.Xs)
         )
         WheelPicker(
             items = remainderItems,
@@ -1326,12 +1323,12 @@ fun SplitIntegerWheelPicker(
             modifier = Modifier.weight(0.7f)
         )
         if (unit != null) {
-            Spacer(Modifier.size(8.dp))
+            Spacer(Modifier.size(AppSpacing.Sm))
             Text(
                 unit,
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.width(48.dp).padding(start = 4.dp)
+                modifier = Modifier.width(48.dp).padding(start = AppSpacing.Xs)
             )
         }
     }

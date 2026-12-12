@@ -15,6 +15,16 @@ RepoType: git
 Repo: https://codeberg.org/fitguy/chompass.git
 
 Builds:
+  - versionName: 6.5.0
+    versionCode: 127
+    commit: 46ebcdbf3b31fed629c423b508bd1b903c812df1
+    subdir: android/app
+    gradle:
+      - yes
+    scandelete:
+      - web
+    gradleprops:
+      - releaseAbi=arm64-v8a
   - versionName: 6.4.1
     versionCode: 126
     commit: 73d86925b40fa60ddd87ca8249e8f462c8c7aa7f
@@ -455,5 +465,5 @@ Builds:
 
 AutoUpdateMode: Version
 UpdateCheckMode: Tags ^v[0-9.]+$
-CurrentVersion: 6.4.1
-CurrentVersionCode: 126
+CurrentVersion: 6.5.0
+CurrentVersionCode: 127

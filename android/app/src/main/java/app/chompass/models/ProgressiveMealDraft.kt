@@ -50,6 +50,7 @@ data class ProgressiveMealDraft(
     val mealType: String = MealType.currentMealId,
     val items: List<ProgressiveMealItem> = emptyList(),
     val logTime: java.time.LocalTime? = null,
+    val mealPrep: Boolean = false,
 ) {
     val totalCalories: Int get() = items.sumOf { it.analysis.calories }
     val totalProtein: Double get() = items.sumOf { it.analysis.protein }

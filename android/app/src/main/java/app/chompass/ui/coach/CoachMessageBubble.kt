@@ -28,6 +28,7 @@ import androidx.compose.material.icons.filled.Forum
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -46,13 +47,16 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
@@ -118,7 +122,9 @@ internal fun MessageList(
     sending: Boolean,
     error: String?,
     listState: LazyListState,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onRetry: () -> Unit = {},
+    onDismissError: () -> Unit = {},
 ) {
     val isDark = isDarkTheme()
     LazyColumn(
@@ -149,7 +155,7 @@ internal fun MessageList(
 
         if (error != null) {
             item("error") {
-                Box(
+                Column(
                     Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp)
@@ -159,6 +165,16 @@ internal fun MessageList(
                         .padding(horizontal = 14.dp, vertical = 8.dp)
                 ) {
                     Text(error, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                    // A failed send used to be a dead end: the only way out was
+                    // retyping the message.
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        TextButton(onClick = onRetry) {
+                            Text(stringResource(R.string.coach_retry), style = MaterialTheme.typography.labelLarge)
+                        }
+                        TextButton(onClick = onDismissError) {
+                            Text(stringResource(R.string.coach_dismiss), style = MaterialTheme.typography.labelLarge)
+                        }
+                    }
                 }
             }
         }
@@ -423,7 +439,19 @@ private fun inlineMarkdown(text: String, linkColor: Color, codeBg: Color): Annot
                 if (close != -1 && text.getOrNull(open) == '(') {
                     val urlEnd = text.indexOf(')', open + 1)
                     if (urlEnd != -1) {
-                        withStyle(SpanStyle(color = linkColor, textDecoration = TextDecoration.Underline)) {
+                        // A real link annotation, not just underlined text:
+                        // tapping opens the URL in the browser.
+                        withLink(
+                            LinkAnnotation.Url(
+                                text.substring(open + 1, urlEnd),
+                                TextLinkStyles(
+                                    style = SpanStyle(
+                                        color = linkColor,
+                                        textDecoration = TextDecoration.Underline,
+                                    )
+                                )
+                            )
+                        ) {
                             append(text.substring(i + 1, close))
                         }
                         i = urlEnd + 1

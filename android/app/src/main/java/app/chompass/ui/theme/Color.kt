@@ -274,6 +274,19 @@ object AppColors {
         Color(0xFF66BB6A), // green
     )
 
+    /**
+     * Light-theme counterpart of [ChartSeries]: the same five hues one Material
+     * step darker, so each clears 3:1 against the light card instead of washing
+     * out. Same order — index 0 is body fat.
+     */
+    val ChartSeriesLight: List<Color> = listOf(
+        Color(0xFF7B1FA2), // purple — body fat
+        Color(0xFF1976D2), // blue
+        Color(0xFFFFA000), // amber
+        Color(0xFFC2185B), // pink
+        Color(0xFF388E3C), // green
+    )
+
     val Protein: Color
         get() = activeThemeColor.macroPalette.protein
 

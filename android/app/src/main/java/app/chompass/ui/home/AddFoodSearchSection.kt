@@ -200,13 +200,23 @@ internal fun AddFoodQueryRow(
                 query.isEmpty() -> null
                 aiFeaturesEnabled -> {
                     {
-                        IconButton(onClick = { submit(query) }) {
-                            Icon(
-                                Icons.Filled.AutoAwesome,
-                                contentDescription = stringResource(R.string.action_analyze),
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(20.dp),
-                            )
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            IconButton(onClick = { onQueryChange("") }) {
+                                Icon(
+                                    Icons.Filled.Close,
+                                    contentDescription = stringResource(R.string.cd_clear_search),
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                            }
+                            IconButton(onClick = { submit(query) }) {
+                                Icon(
+                                    Icons.Filled.AutoAwesome,
+                                    contentDescription = stringResource(R.string.action_analyze),
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                            }
                         }
                     }
                 }
@@ -425,7 +435,7 @@ private fun AddFoodToolButton(
     val toolInteraction = remember { MutableInteractionSource() }
     Row(
         modifier
-            .height(44.dp)
+            .heightIn(min = 48.dp)
             .clip(shape)
             .pressScale(toolInteraction)
             .background(fill)

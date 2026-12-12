@@ -3,7 +3,7 @@
 // Keep equal to the APP_VERSION copy in ../../sw.js (version-parity.test.js
 // fails on drift) and bump both on every Pages deploy together with
 // website/hugo.toml.
-export const APP_VERSION = "6.4.1";
+export const APP_VERSION = "6.5.0";
 
 /**
  * Read the version out of a service worker's source text. The worker cannot

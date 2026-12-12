@@ -63,6 +63,10 @@ class SyncDocumentTest {
         assertTrue(coffee.photoFilenames.isEmpty())
         // #122: the additive UTC instant is authoritative for entry time.
         assertEquals(Instant.parse("2026-07-24T12:30:00Z"), salad.timestamp)
+        // Recipe notes ride the recipe record (#200).
+        val oatsRecipe = parsed.recipes.single().entry!!
+        assertEquals("Overnight oats", oatsRecipe.name)
+        assertEquals("Mix at night. Add berries in the morning.", oatsRecipe.notes)
     }
 
     @Test
@@ -109,6 +113,24 @@ class SyncDocumentTest {
         val hostile = photoJson.replace("photos/0123456789abcdef.jpg", "  ../../evil  ")
         val hostileParsed = SyncDocument.parse(hostile, zone) as SyncDocument.ParseResult.Success
         assertTrue(hostileParsed.parsed.foodEntries.single().entry?.photoFilenames.isNullOrEmpty())
+    }
+
+    @Test
+    fun recipeNotesRoundTripThroughBuildJson() {
+        val recipe = app.chompass.models.Recipe(
+            name = "Overnight oats",
+            notes = "Mix at night. Add berries in the morning.",
+        )
+        val json = SyncDocument.buildJson(
+            foodEntries = emptyList(), favorites = emptyList(),
+            weights = emptyList(), bodyFats = emptyList(), measurements = emptyList(),
+            water = emptyList(), recipes = listOf(recipe), zone = ZoneOffset.UTC,
+        )
+        val parsed = SyncDocument.parse(json, ZoneOffset.UTC) as SyncDocument.ParseResult.Success
+        assertEquals("Mix at night. Add berries in the morning.", parsed.parsed.recipes.single().entry?.notes)
+        // Docs written before notes existed parse with null notes.
+        val legacy = (SyncDocument.parse(json.replace("\"notes\": \"Mix at night. Add berries in the morning.\",", ""), ZoneOffset.UTC) as SyncDocument.ParseResult.Success)
+        assertEquals(null, legacy.parsed.recipes.single().entry?.notes)
     }
 
     @Test

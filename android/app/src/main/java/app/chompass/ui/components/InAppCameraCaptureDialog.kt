@@ -59,6 +59,7 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.ContextCompat
 import app.chompass.R
 import java.io.File
+import app.chompass.ui.theme.AppSpacing
 
 @Composable
 fun InAppCameraCaptureDialog(
@@ -190,7 +191,7 @@ fun InAppCameraCaptureDialog(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
                         .align(Alignment.TopCenter)
-                        .padding(top = 74.dp, start = 24.dp, end = 24.dp)
+                        .padding(top = 74.dp, start = AppSpacing.Xxl, end = AppSpacing.Xxl)
                         .background(Color.Black.copy(alpha = 0.55f), MaterialTheme.shapes.large)
                         .padding(horizontal = 14.dp, vertical = 10.dp)
                 ) {
@@ -224,7 +225,7 @@ fun InAppCameraCaptureDialog(
                         .align(Alignment.TopCenter)
                         .padding(top = 28.dp)
                         .background(Color.Black.copy(alpha = 0.55f), CircleShape)
-                        .padding(horizontal = 16.dp, vertical = 8.dp)
+                        .padding(horizontal = AppSpacing.Lg, vertical = AppSpacing.Sm)
                 )
             }
 

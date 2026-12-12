@@ -229,6 +229,7 @@ fun HomeScreen(
     /** #159: only a saved-food tap focuses the amount when its edit sheet opens. */
     var focusServingOnEdit by remember { mutableStateOf(false) }
     var editingRecipe by remember { mutableStateOf<app.chompass.models.Recipe?>(null) }
+    var variantRecipe by remember { mutableStateOf<app.chompass.models.Recipe?>(null) }
     // Codeberg #66: favorite currently open in the saved-food editor.
     var editingFavorite by remember { mutableStateOf<FoodEntry?>(null) }
     var nutritionDetailScope by rememberSaveable { mutableStateOf<String?>(null) }
@@ -258,6 +259,7 @@ fun HomeScreen(
     val showMultiPhotoCapture by photoSession.reviewOpen.collectAsState()
     val isImportingPhotos by photoSession.importFromLibrary.collectAsState()
     val importFailedTick by photoSession.importFailedTick.collectAsState()
+    var showDiscardPhotosConfirm by remember { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
     val photoImportFailedMessage = stringResource(R.string.photo_import_failed)
     // Meal planning: suggestion-row Plan action parks the pick here; the
@@ -538,6 +540,7 @@ fun HomeScreen(
     val scope = rememberCoroutineScope()
     val foodRemovedMessage = stringResource(R.string.home_food_removed)
     val undoLabel = stringResource(R.string.action_undo)
+    val savedMealLoggedMessage = stringResource(R.string.saved_meal_logged)
     val dayTypeSwitchedMessage = stringResource(R.string.home_day_type_switched)
 
     // One-shot "saved to favorites" confirmation after a barcode favorites
@@ -897,71 +900,14 @@ fun HomeScreen(
                             )
                         }
                     }
-                    if (ui.fastingEnabled) {
-                        Spacer(Modifier.height(12.dp))
-                        FastingProgressRow(
-                            phase = ui.fastingPhase,
-                            fastHours = ui.fastingGoalHours,
-                            eatHours = ui.fastingEatHours,
-                            fastElapsedMillis = ui.fastingElapsedMillis,
-                            eatElapsedMillis = ui.fastingEatingElapsedMillis,
-                            nextFastStartMillis = ui.fastingNextFastStartMillis,
-                            nowMillis = ui.fastingNowMillis,
-                            goalReached = ui.fastingGoalReached,
-                            autoStarted = ui.fastingAutoStarted,
-                            autoMode = ui.fastingAutoWindows && ui.fastingGoalHours > 0,
-                            onStart = vm::startFast,
-                            onStop = vm::stopFast,
-                            modifier = Modifier.padding(horizontal = 16.dp),
-                        )
-                    }
-                    if (ui.waterTrackingEnabled) {
-                        Spacer(Modifier.height(12.dp))
-                        val nextDrinkLabel = ui.waterNextPlan?.let { plan ->
-                            val amount = if (ui.weightMetric) {
-                                stringResource(R.string.water_amount_ml, plan.drinkMl)
-                            } else {
-                                stringResource(
-                                    R.string.water_amount_fl_oz,
-                                    WaterAmountFormat.flOzFromMl(plan.drinkMl).coerceAtLeast(1),
-                                )
-                            }
-                            val fireZone = Instant.ofEpochMilli(plan.nextFireMillis)
-                                .atZone(ZoneId.systemDefault())
-                            val time = formatClockMillis(ctx, plan.nextFireMillis)
-                            if (fireZone.toLocalDate().isAfter(LocalDate.now())) {
-                                stringResource(R.string.home_water_next_tomorrow, amount, time)
-                            } else {
-                                stringResource(R.string.home_water_next, amount, time)
-                            }
-                        }
-                        WaterProgressRow(
-                            current = ui.waterTodayMl,
-                            goal = ui.waterDailyGoalMl,
-                            useMetric = ui.weightMetric,
-                            auto = ui.waterGoalDynamic,
-                            onAutoClick = onOpenSettings,
-                            nextDrinkLabel = nextDrinkLabel,
-                            onClick = { showWaterHistory = true },
-                            modifier = Modifier.padding(horizontal = 16.dp),
-                        )
-                    }
-                    if (ui.nicotineTrackingEnabled) {
-                        Spacer(Modifier.height(12.dp))
-                        NicotineProgressRow(
-                            current = ui.nicotineTodayCount,
-                            limit = ui.nicotineDailyLimit,
-                            onClick = { showNicotineHistory = true },
-                            modifier = Modifier.padding(horizontal = 16.dp),
-                        )
-                    }
-                    if (ui.caffeineTrackingEnabled) {
-                        Spacer(Modifier.height(12.dp))
-                        CaffeineProgressRow(
-                            currentMg = ui.caffeineTodayMg,
-                            limit = ui.optionalNutrientGoals.caffeine,
-                            onClick = { showCaffeineHistory = true },
-                            modifier = Modifier.padding(horizontal = 16.dp),
+                    // Legend for the +/− status glyphs on the macro cards;
+                    // only meaningful when at least one macro has a goal.
+                    if (ui.homeTopNutrients.any { macroCardValues.getValue(it).third > 0 }) {
+                        Text(
+                            stringResource(R.string.home_macro_status_legend),
+                            fontSize = 10.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp),
                         )
                     }
                     Row(
@@ -1126,6 +1072,84 @@ fun HomeScreen(
                     }
                 }
             }
+
+            // Trackers sit below the diary: the food log is the primary
+            // surface, and four tracker rows above it pushed the day's meals
+            // off the first screen.
+            if (ui.fastingEnabled || ui.waterTrackingEnabled ||
+                ui.nicotineTrackingEnabled || ui.caffeineTrackingEnabled
+            ) {
+                item {
+                    Column(
+                        Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        if (ui.fastingEnabled) {
+                            FastingProgressRow(
+                                phase = ui.fastingPhase,
+                                fastHours = ui.fastingGoalHours,
+                                eatHours = ui.fastingEatHours,
+                                fastElapsedMillis = ui.fastingElapsedMillis,
+                                eatElapsedMillis = ui.fastingEatingElapsedMillis,
+                                nextFastStartMillis = ui.fastingNextFastStartMillis,
+                                nowMillis = ui.fastingNowMillis,
+                                goalReached = ui.fastingGoalReached,
+                                autoStarted = ui.fastingAutoStarted,
+                                autoMode = ui.fastingAutoWindows && ui.fastingGoalHours > 0,
+                                onStart = vm::startFast,
+                                onStop = vm::stopFast,
+                                modifier = Modifier.padding(horizontal = 16.dp),
+                            )
+                        }
+                        if (ui.waterTrackingEnabled) {
+                            val nextDrinkLabel = ui.waterNextPlan?.let { plan ->
+                                val amount = if (ui.weightMetric) {
+                                    stringResource(R.string.water_amount_ml, plan.drinkMl)
+                                } else {
+                                    stringResource(
+                                        R.string.water_amount_fl_oz,
+                                        WaterAmountFormat.flOzFromMl(plan.drinkMl).coerceAtLeast(1),
+                                    )
+                                }
+                                val fireZone = Instant.ofEpochMilli(plan.nextFireMillis)
+                                    .atZone(ZoneId.systemDefault())
+                                val time = formatClockMillis(ctx, plan.nextFireMillis)
+                                if (fireZone.toLocalDate().isAfter(LocalDate.now())) {
+                                    stringResource(R.string.home_water_next_tomorrow, amount, time)
+                                } else {
+                                    stringResource(R.string.home_water_next, amount, time)
+                                }
+                            }
+                            WaterProgressRow(
+                                current = ui.waterTodayMl,
+                                goal = ui.waterDailyGoalMl,
+                                useMetric = ui.weightMetric,
+                                auto = ui.waterGoalDynamic,
+                                onAutoClick = onOpenSettings,
+                                nextDrinkLabel = nextDrinkLabel,
+                                onClick = { showWaterHistory = true },
+                                modifier = Modifier.padding(horizontal = 16.dp),
+                            )
+                        }
+                        if (ui.nicotineTrackingEnabled) {
+                            NicotineProgressRow(
+                                current = ui.nicotineTodayCount,
+                                limit = ui.nicotineDailyLimit,
+                                onClick = { showNicotineHistory = true },
+                                modifier = Modifier.padding(horizontal = 16.dp),
+                            )
+                        }
+                        if (ui.caffeineTrackingEnabled) {
+                            CaffeineProgressRow(
+                                currentMg = ui.caffeineTodayMg,
+                                limit = ui.optionalNutrientGoals.caffeine,
+                                onClick = { showCaffeineHistory = true },
+                                modifier = Modifier.padding(horizontal = 16.dp),
+                            )
+                        }
+                    }
+                }
+            }
         }
 
         // The docked FAB becomes a contextual action stack while diary rows are selected.
@@ -1241,7 +1265,9 @@ fun HomeScreen(
                                 R.plurals.paste_complete_n, copied.size, copied.size,
                             ),
                             actionLabel = undoLabel,
-                            duration = SnackbarDuration.Short,
+                            // Batch actions undo a whole day's worth of rows;
+                            // Short expired before a user could react.
+                            duration = SnackbarDuration.Long,
                         )
                         if (result == SnackbarResult.ActionPerformed) {
                             haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
@@ -1679,9 +1705,14 @@ fun HomeScreen(
                 }
                 vm.clearAddFoodQuery()
             },
-            onReviewSuggestion = {
+            onReviewSuggestion = { suggestion ->
                 addFoodFlowActive = false
-                vm.reviewSuggestion(it)
+                // Long-press reviews, never logs: a recipe opens its builder
+                // instead of silently adding the whole recipe to the diary.
+                when (suggestion) {
+                    is FoodSuggestion.SavedRecipe -> editingRecipe = suggestion.recipe
+                    else -> vm.reviewSuggestion(suggestion)
+                }
                 vm.clearAddFoodQuery()
             },
             planningMode = ui.mealPlanningEnabled,
@@ -1919,11 +1950,12 @@ fun HomeScreen(
             initialTime = ui.logTimeOverride ?: LocalTime.now(),
             useSystemDateTimePickers = useSystemDateTimePickers,
             mealTimesEnabled = ui.mealTimesEnabled,
+            planningMode = ui.mealPlanningEnabled,
             onDismiss = {
                 showManual = false
                 returnToAddFoodGrid()
             },
-            onSave = { name, kcal, p, c, f, micros, meal, servingGrams, unitOptions, selUnit, selQty, logTime ->
+            onSave = { name, kcal, p, c, f, micros, meal, servingGrams, unitOptions, selUnit, selQty, logTime, mealPrep ->
                 if (!ui.saving) {
                     showManual = false
                     addFoodFlowActive = false
@@ -1931,6 +1963,7 @@ fun HomeScreen(
                         name, kcal, p, c, f, micros, meal,
                         servingGrams, unitOptions, selUnit, selQty,
                         logTime,
+                        mealPrep = mealPrep,
                     )
                 }
             }
@@ -1940,11 +1973,12 @@ fun HomeScreen(
     if (showQuickPaste) {
         QuickPasteSheet(
             isSaving = ui.saving,
+            planningMode = ui.mealPlanningEnabled,
             onDismiss = {
                 showQuickPaste = false
                 returnToAddFoodGrid()
             },
-            onSave = { drafts ->
+            onSave = { drafts, mealPrep ->
                 // Saving is explicit: diary rows are created only from this
                 // callback, never from the parse itself, and only once per
                 // opened sheet (QuickPasteState.requestSave gates the repeat).
@@ -1960,6 +1994,7 @@ fun HomeScreen(
                             ui.logTimeOverride ?: LocalTime.now(),
                         ),
                         logTime = ui.logTimeOverride ?: LocalTime.now(),
+                        mealPrep = mealPrep,
                     )
                 }
             },
@@ -1984,11 +2019,30 @@ fun HomeScreen(
             },
             onLogEntry = { entry ->
                 addFoodFlowActive = false
-                vm.relogMeal(entry)
+                // Quick-log is one tap with no review step, so it needs the
+                // same undo window the delete path already has.
+                vm.relogMeal(entry) { newEntry ->
+                    scope.launch {
+                        val result = snackbarHostState.showSnackbar(
+                            message = savedMealLoggedMessage,
+                            actionLabel = undoLabel,
+                            duration = SnackbarDuration.Long,
+                        )
+                        if (result == SnackbarResult.ActionPerformed) {
+                            haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+                            vm.deleteEntry(newEntry)
+                        }
+                    }
+                }
             },
             onLogRecipe = { recipe ->
                 addFoodFlowActive = false
                 vm.logRecipe(recipe)
+            },
+            onLogRecipeVariant = { recipe ->
+                savedMealsTab = null
+                addFoodFlowActive = false
+                variantRecipe = recipe
             },
             onEditRecipe = { recipe ->
                 savedMealsTab = null
@@ -2049,6 +2103,21 @@ fun HomeScreen(
         )
     }
 
+    variantRecipe?.let { recipe ->
+        RecipeBuilderSheet(
+            container = container,
+            recipe = recipe,
+            aiFeaturesEnabled = aiFeaturesEnabled,
+            logOnly = true,
+            onDismiss = { variantRecipe = null },
+            onSave = { variantRecipe = null },
+            onLogNow = { updated ->
+                vm.logRecipe(updated)
+                variantRecipe = null
+            }
+        )
+    }
+
     if (showCopyFromDay) {
         CopyFromDaySheet(
             container = container,
@@ -2065,7 +2134,9 @@ fun HomeScreen(
                                 R.plurals.paste_complete_n, entries.size, entries.size,
                             ),
                             actionLabel = undoLabel,
-                            duration = SnackbarDuration.Short,
+                            // Batch actions undo a whole day's worth of rows;
+                            // Short expired before a user could react.
+                            duration = SnackbarDuration.Long,
                         )
                         if (result == SnackbarResult.ActionPerformed) {
                             haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
@@ -2237,11 +2308,43 @@ fun HomeScreen(
                 vm.queueStaged(images, note, grams)
             },
             onDismiss = {
-                photoSession.clear()
-                initialPhotoNote = ""
-                returnToDraftOrAddFoodGrid()
+                if (stagedPhotoBytes.isNotEmpty()) {
+                    // Close the sheet first so the confirm is not stacked
+                    // under it; Keep re-opens the same staged photos.
+                    photoSession.hideReviewKeepStaged()
+                    showDiscardPhotosConfirm = true
+                } else {
+                    photoSession.clear()
+                    initialPhotoNote = ""
+                    returnToDraftOrAddFoodGrid()
+                }
             },
         )
+    }
+
+    if (showDiscardPhotosConfirm) {
+        ChompassDialog(onDismissRequest = { showDiscardPhotosConfirm = false }) {
+            Text(
+                stringResource(R.string.photo_discard_title),
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold,
+            )
+            ChompassDialogActions(
+                primaryText = stringResource(R.string.action_discard),
+                onPrimary = {
+                    showDiscardPhotosConfirm = false
+                    photoSession.clear()
+                    initialPhotoNote = ""
+                    returnToDraftOrAddFoodGrid()
+                },
+                dismissText = stringResource(R.string.photo_discard_keep),
+                onDismiss = {
+                    showDiscardPhotosConfirm = false
+                    photoSession.openReviewIfStaged()
+                },
+                destructive = true,
+            )
+        }
     }
 
     if (ui.showAnalysisQueue) {
@@ -2305,6 +2408,7 @@ fun HomeScreen(
             useSystemDateTimePickers = useSystemDateTimePickers,
             dayEntries = ui.todayEntries,
             mealTimesEnabled = ui.mealTimesEnabled,
+            planningMode = ui.mealPlanningEnabled,
             focusServingAmountOnOpen = focusServingOnEdit,
             onReprocess = { updatedNote, editedMix, onProgress ->
                 if (editedMix != null) vm.reestimateFoodEntry(editedMix, onProgress)
@@ -2374,7 +2478,9 @@ fun HomeScreen(
                         val result = snackbarHostState.showSnackbar(
                             message = dayTypeSwitchedMessage,
                             actionLabel = undoLabel,
-                            duration = SnackbarDuration.Short,
+                            // Batch actions undo a whole day's worth of rows;
+                            // Short expired before a user could react.
+                            duration = SnackbarDuration.Long,
                         )
                         if (result == SnackbarResult.ActionPerformed) {
                             haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
@@ -2497,6 +2603,8 @@ fun HomeScreen(
                 LocalTime.now(),
             ),
             mealTimesEnabled = ui.mealTimesEnabled,
+            planningMode = ui.mealPlanningEnabled,
+            initialMealPrep = ui.progressiveMeal?.mealPrep == true,
             logTimeOverride = ui.logTimeOverride,
             useSystemDateTimePickers = useSystemDateTimePickers,
             onLogTimeOverride = vm::setLogTimeOverride,
@@ -2523,7 +2631,7 @@ fun HomeScreen(
             } else {
                 null
             },
-            onSave = { name, grams, scale, mealType, selectedServingUnit, selectedServingQuantity, editedAnalysis, logTime ->
+            onSave = { name, grams, scale, mealType, selectedServingUnit, selectedServingQuantity, editedAnalysis, logTime, mealPrep ->
                 vm.saveAnalysis(
                     name = name,
                     servingGrams = grams,
@@ -2533,6 +2641,7 @@ fun HomeScreen(
                     selectedServingQuantity = selectedServingQuantity,
                     editedAnalysis = editedAnalysis,
                     logTime = logTime,
+                    mealPrep = mealPrep,
                 )
             },
             // Fresh barcode or photo reviews only — a saved-meals relog
@@ -2593,7 +2702,7 @@ fun HomeScreen(
             ) {
                 null
             } else {
-                { name, grams, _, mealType, selectedServingUnit, selectedServingQuantity, editedAnalysis, resumeCapture, logTime ->
+                { name, grams, _, mealType, selectedServingUnit, selectedServingQuantity, editedAnalysis, resumeCapture, logTime, mealPrep ->
                     vm.addToProgressiveMeal(
                         name = name,
                         servingGrams = grams,
@@ -2603,6 +2712,7 @@ fun HomeScreen(
                         editedAnalysis = editedAnalysis,
                         resumeCapture = resumeCapture,
                         logTime = logTime,
+                        mealPrep = mealPrep,
                     )
                 }
             },

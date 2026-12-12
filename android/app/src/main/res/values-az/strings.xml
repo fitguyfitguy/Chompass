@@ -1190,10 +1190,8 @@ bilirsən?</string>
     <string name="import_body_metrics_unsupported">Dəstəklənməyən fayl. Dəstəklənənlər: Chompass JSON/CSV, openScale CSV və ya ümumi çəki CSV.</string>
     <string name="import_diary_empty">Bu faylda idxal üçün gündəlik qeydi yoxdur.</string>
     <string name="import_diary_failed">İdxal alınmadı: %1$s</string>
-    <string name="import_diary_malformed">Yanlış JSON: %1$s</string>
     <string name="import_diary_success_count">%1$d yemək qeydi idxal edildi.</string>
     <string name="import_diary_title">Yemək gündəliyini idxal et (JSON)</string>
-    <string name="import_diary_unsupported">Dəstəklənməyən gündəlik faylı: %1$s. Fud AI, NoFUD və ya Chompass-dan JSON 1.0 və ya 1.1 versiyasından istifadə et.</string>
     <string name="import_note">Göndərənin dəqiq qida dəyərləri ilə jurnalına əlavə olunur. Şəkil daxil deyil.</string>
     <string name="import_sync_failed">Sinxronizasiya idxalı alınmadı: %1$s</string>
     <string name="import_sync_success">Sinxronizasiya sənədi idxal edildi.</string>

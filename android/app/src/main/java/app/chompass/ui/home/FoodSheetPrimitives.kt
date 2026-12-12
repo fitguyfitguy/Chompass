@@ -44,6 +44,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.Icon
+import androidx.compose.material3.Checkbox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -415,6 +416,26 @@ internal fun SheetPillRow(
         verticalAlignment = Alignment.CenterVertically,
         content = content
     )
+}
+
+/** "Mark as meal prep" toggle (#204), shown next to the entry time setting when meal planning is on. */
+@Composable
+internal fun MealPrepToggleRow(checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clickable { onCheckedChange(!checked) }
+            .padding(horizontal = 10.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Checkbox(checked = checked, onCheckedChange = onCheckedChange)
+        Text(
+            stringResource(R.string.entry_meal_prep),
+            fontSize = 14.sp,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.padding(end = 8.dp),
+        )
+    }
 }
 
 @Composable

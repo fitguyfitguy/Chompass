@@ -757,3 +757,10 @@ class PreferencesStore(private val appContext: Context) : NutritionSyncStore {
     suspend fun setServingWheelStep(grams: Int) = setServingWheelStepImpl(grams)
     suspend fun clearAll() = clearAllImpl()
 }
+
+/**
+ * Tracker + reminder slice, followed live by Settings so a write that lands
+ * after the one-shot hydration snapshot still repaints the rows (Codeberg #203).
+ */
+internal val PreferencesStore.trackerPrefs: Flow<TrackerPrefs>
+    get() = dataStore.data.map { it.toTrackerPrefs(json) }

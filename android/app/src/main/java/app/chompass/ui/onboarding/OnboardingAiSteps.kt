@@ -579,7 +579,7 @@ internal fun BuildingPlanStep(vm: OnboardingViewModel, onComplete: () -> Unit) {
 internal fun PlanReadyStep(state: OnboardingState, vm: OnboardingViewModel) {
     val profile = vm.previewProfile(state)
     var editing by remember { mutableStateOf<PlanField?>(null) }
-    Column(Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         StepHeader(
             stringResource(R.string.onboarding_plan_title),
             subtitle = stringResource(R.string.onboarding_plan_subtitle)
