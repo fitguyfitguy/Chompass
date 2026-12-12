@@ -71,4 +71,32 @@ class MagnitudeParseTest {
         assertEquals(80.2, UnitFormat.roundKgToHundredths(80.2), 0.0)
         assertEquals(80.1, UnitFormat.roundKgToHundredths(80.1), 0.0)
     }
+
+    @Test
+    fun steppedWheelItemsStepOneIsFullRange() {
+        assertEquals((0..100).toList(), steppedWheelItems(0, 100, 1, 42))
+    }
+
+    @Test
+    fun steppedWheelItemsGridPlusOffGridCurrent() {
+        // #139: step 10 over 0..2000, with the current off-grid value kept as a row.
+        val items = steppedWheelItems(0, 2000, 10, 173)
+        assertEquals(202, items.size)
+        assertEquals(170, items[17])
+        assertEquals(173, items[18])
+        assertEquals(180, items[19])
+        assertEquals(2000, items.last())
+    }
+
+    @Test
+    fun steppedWheelItemsOnGridCurrentNotDuplicated() {
+        val items = steppedWheelItems(0, 100, 25, 50)
+        assertEquals(listOf(0, 25, 50, 75, 100), items)
+    }
+
+    @Test
+    fun steppedWheelItemsIgnoresCurrentOutsideRangeAndBadStep() {
+        assertEquals(listOf(0, 5, 10), steppedWheelItems(0, 10, 5, 99))
+        assertEquals((0..10).toList(), steppedWheelItems(0, 10, 0, 3))
+    }
 }

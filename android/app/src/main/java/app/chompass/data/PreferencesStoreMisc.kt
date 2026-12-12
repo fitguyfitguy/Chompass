@@ -150,6 +150,14 @@ internal val PreferencesStore.numericPickerEntryImpl: Flow<String>
 internal suspend fun PreferencesStore.setNumericPickerEntryImpl(mode: String) =
     setStringPref(Keys.NUMERIC_PICKER_ENTRY, mode)
 
+internal val PreferencesStore.servingWheelStepImpl: Flow<Int>
+    get() = dataStore.data.map {
+        app.chompass.models.ServingWheelStep.fromGrams(it[Keys.SERVING_WHEEL_STEP]).grams
+    }
+
+internal suspend fun PreferencesStore.setServingWheelStepImpl(grams: Int) =
+    setIntPref(Keys.SERVING_WHEEL_STEP, app.chompass.models.ServingWheelStep.fromGrams(grams).grams)
+
 // -- Wipe everything --------------------------------------------------
 internal suspend fun PreferencesStore.clearAllImpl() {
     dataStore.edit { it.clear() }

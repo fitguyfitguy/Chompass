@@ -212,6 +212,8 @@ internal val SETTINGS_INDEX: List<SettingsIndexEntry> = listOf(
         R.array.settings_search_kw_serving_unit_mode, ChompassRoutes.SETTINGS_FOOD, Icons.Outlined.Tune),
     SettingsIndexEntry(R.string.settings_group_food, R.string.settings_serving_unit_heuristics,
         R.array.settings_search_kw_serving_unit_heuristics, ChompassRoutes.SETTINGS_FOOD, Icons.Outlined.Tune),
+    SettingsIndexEntry(R.string.settings_group_food, R.string.settings_serving_wheel_step,
+        R.array.settings_search_kw_serving_wheel_step, ChompassRoutes.SETTINGS_FOOD, Icons.Outlined.Tune),
 
     // — Display —
     SettingsIndexEntry(R.string.settings_group_app_display, R.string.settings_home_display,

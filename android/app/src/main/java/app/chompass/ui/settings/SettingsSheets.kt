@@ -657,6 +657,13 @@ internal fun SettingsSheets(
                     selected = { it == ui.servingUnitInferenceMode },
                     onSelect = { vm.setServingUnitInferenceMode(it); onDismiss() }
                 )
+                SettingsSheet.SERVING_WHEEL_STEP -> ListSheet(
+                    title = stringResource(R.string.settings_serving_wheel_step),
+                    items = app.chompass.models.ServingWheelStep.entries,
+                    label = { stringResource(R.string.settings_serving_wheel_step_option, it.grams) },
+                    selected = { it == ui.servingWheelStep },
+                    onSelect = { vm.setServingWheelStep(it); onDismiss() }
+                )
                 SettingsSheet.SERVING_UNIT_HEURISTICS -> ServingUnitHeuristicsSheet(
                     settings = ui.heuristicServingUnitSettings,
                     onToggle = vm::setHeuristicRuleEnabled,

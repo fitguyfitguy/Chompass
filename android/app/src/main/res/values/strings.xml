@@ -1444,6 +1444,12 @@
         <item>rules</item>
         <item>detection</item>
     </string-array>
+    <string-array name="settings_search_kw_serving_wheel_step">
+        <item>wheel</item>
+        <item>step</item>
+        <item>granularity</item>
+        <item>grams</item>
+    </string-array>
     <string-array name="settings_search_kw_home_display">
         <item>home</item>
         <item>cards</item>
@@ -2829,6 +2835,8 @@
     <string name="goal_tier_smart">Smart (full history)</string>
     <string name="settings_serving_unit_mode">Serving size detection</string>
     <string name="settings_serving_unit_heuristics">Serving size rules</string>
+    <string name="settings_serving_wheel_step">Serving wheel step</string>
+    <string name="settings_serving_wheel_step_option">%1$d g</string>
     <string name="sheet_serving_unit_mode">Serving unit inference</string>
     <string name="sheet_serving_unit_heuristics">Customize heuristics</string>
     <string name="serving_unit_mode_grams_only">Grams only</string>

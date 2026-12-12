@@ -398,4 +398,6 @@ internal object Keys {
         val LAST_GOAL_CHANGE_SHEET_JSON = stringPreferencesKey("lastGoalChangeSheetJson")
         /** Last magnitude-wheel entry mode: "wheel" | "typed" (Codeberg #62). */
         val NUMERIC_PICKER_ENTRY = stringPreferencesKey("numeric_picker_entry")
+        /** Gram serving wheel step (#139): 1 | 5 | 10 | 25, default 1. */
+        val SERVING_WHEEL_STEP = intPreferencesKey("servingWheelStepGrams")
 }

@@ -100,6 +100,7 @@ import app.chompass.ui.theme.AppMotion
 import app.chompass.ui.components.MagnitudeDrafts
 import app.chompass.models.MacroValueFormatter
 import app.chompass.ui.components.SplitDecimalWheelPicker
+import app.chompass.ui.components.rememberServingWheelStepGrams
 import app.chompass.ui.components.UnitWheelPicker
 import app.chompass.ui.components.WheelSelectionHighlight
 import app.chompass.ui.components.culinaryUnitLabels
@@ -495,6 +496,7 @@ internal fun ServingQuantityCard(
 ) {
     val pickerOptions = ServingUnitOption.pickerOptions(unitOptions)
     val selectedOption = ServingUnitOption.optionMatching(selectedUnitId, unitOptions)
+    val servingWheelStepGrams = rememberServingWheelStepGrams()
     val parsedQuantity = ServingUnitOption.parseQuantity(quantityText)
     // App-generated "serving" unit (OFF barcode / AI fallback) is English in the
     // model; display the localized label(s) instead (unit_serving / _plural).
@@ -689,6 +691,7 @@ internal fun ServingQuantityCard(
                             min = 0,
                             max = maxQuantity.toInt(),
                             unit = if (showUnitWheel) null else selectedUnitLabel,
+                            intStep = if (selectedOption.isGramUnit) servingWheelStepGrams else 1,
                             showSelectionHighlight = !showUnitWheel,
                             initialTyped = focusAmountOnOpen,
                             modifier = if (showUnitWheel) Modifier.weight(1.4f) else Modifier.fillMaxWidth(),

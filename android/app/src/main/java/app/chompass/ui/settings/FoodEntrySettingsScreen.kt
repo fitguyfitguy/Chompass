@@ -223,6 +223,12 @@ fun FoodEntrySettingsScreen(
                     icon = Icons.Outlined.Tune
                 ) { sheet = SettingsSheet.SERVING_UNIT_HEURISTICS }
             }
+            HorizontalDivider()
+            SettingRow(
+                stringResource(R.string.settings_serving_wheel_step),
+                stringResource(R.string.settings_serving_wheel_step_option, ui.servingWheelStep.grams),
+                icon = Icons.Outlined.Tune
+            ) { sheet = SettingsSheet.SERVING_WHEEL_STEP }
         }
 
         Spacer(Modifier.height(4.dp))
