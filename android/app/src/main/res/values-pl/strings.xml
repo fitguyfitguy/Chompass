@@ -1492,8 +1492,6 @@
     <string name="import_diary_title">Importuj dziennik jedzenia JSON</string>
     <string name="import_diary_success_count">Zaimportowano wpisów: %1$d.</string>
     <string name="import_diary_empty">Ten plik nie zawiera wpisów dziennika do importu.</string>
-    <string name="import_diary_unsupported">Nieobsługiwany plik dziennika: %1$s. Użyj formatu JSON 1.0 lub 1.1 z Fud AI, NoFUD lub Chompass.</string>
-    <string name="import_diary_malformed">Nieprawidłowy JSON: %1$s</string>
     <string name="import_diary_failed">Import nie powiódł się: %1$s</string>
     <string name="export_range">Zakres</string>
     <string name="export_format">Format</string>

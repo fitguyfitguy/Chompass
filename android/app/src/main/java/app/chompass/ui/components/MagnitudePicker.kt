@@ -55,6 +55,7 @@ import androidx.compose.ui.unit.sp
 import app.chompass.ChompassApp
 import app.chompass.R
 import kotlinx.coroutines.launch
+import app.chompass.ui.theme.AppSpacing
 
 internal const val PICKER_MODE_WHEEL = "wheel"
 internal const val PICKER_MODE_TYPED = "typed"
@@ -110,12 +111,12 @@ internal fun MagnitudeHintIcon(typedMode: Boolean, modifier: Modifier = Modifier
 internal fun MagnitudeUnitLabel(unit: String?, compact: Boolean = false) {
     if (unit == null) return
     val compactUnit = compact || unit.length <= 2
-    Spacer(Modifier.width(if (compactUnit) 4.dp else 8.dp))
+    Spacer(Modifier.width(if (compactUnit) AppSpacing.Xs else AppSpacing.Sm))
     Text(
         unit,
         style = MaterialTheme.typography.titleMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.width(if (compactUnit) 30.dp else 48.dp).padding(start = 4.dp),
+        modifier = Modifier.width(if (compactUnit) 30.dp else 48.dp).padding(start = AppSpacing.Xs),
         maxLines = 1,
         softWrap = false,
     )
@@ -176,7 +177,7 @@ internal fun MagnitudeTypeField(
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 12.dp),
+                    .padding(horizontal = AppSpacing.Md),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 BasicTextField(
@@ -210,7 +211,7 @@ internal fun MagnitudeTypeField(
                                 onFlipToWheel()
                             },
                         )
-                        .padding(4.dp),
+                        .padding(AppSpacing.Xs),
                 ) {
                     MagnitudeHintIcon(typedMode = true)
                 }
@@ -246,7 +247,7 @@ internal fun MagnitudeWheelChrome(
                             indication = ripple(bounded = false, radius = 18.dp),
                             onClick = onType,
                         )
-                        .padding(4.dp),
+                        .padding(AppSpacing.Xs),
                 ) {
                     MagnitudeHintIcon(typedMode = false)
                 }

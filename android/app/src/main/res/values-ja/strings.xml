@@ -1196,10 +1196,8 @@
     <string name="import_body_metrics_unsupported">サポートされていないファイルです。対応：Chompass JSON/CSV、openScale CSV、一般的な体重 CSV。</string>
     <string name="import_diary_empty">このファイルにはインポートできる日記の記録がありません。</string>
     <string name="import_diary_failed">インポートに失敗しました：%1$s</string>
-    <string name="import_diary_malformed">無効な JSON：%1$s</string>
     <string name="import_diary_success_count">食品記録を %1$d 件インポートしました。</string>
     <string name="import_diary_title">食事日記をインポート（JSON）</string>
-    <string name="import_diary_unsupported">サポートされていない日記ファイル：%1$s。Fud AI、NoFUD、Chompass の JSON バージョン1.0または1.1を使用してください。</string>
     <string name="import_note">送信者と同じ栄養データで記録に追加されます。写真は含まれません。</string>
     <string name="import_sync_failed">同期インポートに失敗しました：%1$s</string>
     <string name="import_sync_success">同期ドキュメントをインポートしました。</string>

@@ -228,7 +228,7 @@ fun ContextNoteSheet(
                     enabled = !busy,
                     modifier = Modifier
                         .weight(1f)
-                        .height(48.dp),
+                        .heightIn(min = 48.dp),
                     shape = CapsuleShape
                 ) {
                     androidx.compose.material3.Icon(
@@ -259,7 +259,7 @@ fun ContextNoteSheet(
                     enabled = !busy,
                     modifier = Modifier
                         .weight(1f)
-                        .height(48.dp),
+                        .heightIn(min = 48.dp),
                     height = 48.dp,
                     content = if (busy) {
                         {

@@ -1245,10 +1245,8 @@
     <string name="import_body_metrics_unsupported">Archivo no compatible. Compatibles: JSON/CSV de Chompass, CSV de openScale o un CSV genérico de peso.</string>
     <string name="import_diary_empty">Este archivo no tiene entradas de diario para importar.</string>
     <string name="import_diary_failed">La importación falló: %1$s</string>
-    <string name="import_diary_malformed">JSON no válido: %1$s</string>
     <string name="import_diary_success_count">Se importaron %1$d entradas de comida.</string>
     <string name="import_diary_title">Importar JSON del diario de comidas</string>
-    <string name="import_diary_unsupported">Archivo de diario no compatible: %1$s. Usa el formato JSON 1.0 o 1.1 de Fud AI, NoFUD o Chompass.</string>
     <string name="import_note">Añade a tu registro los nutrientes exactos del remitente. No se incluye ninguna foto.</string>
     <string name="import_sync_failed">La importación de sincronización falló: %1$s</string>
     <string name="import_sync_success">Documento de sincronización importado.</string>

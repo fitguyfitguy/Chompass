@@ -23,6 +23,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -45,6 +49,7 @@ internal fun AllWeightHistorySheet(
     val state = rememberChompassSheetState()
     val fmt = LocaleFormat.mediumDateZoned()
     val sheetSurface = MaterialTheme.colorScheme.surfaceContainerLow
+    var pendingDeleteId by remember { mutableStateOf<java.util.UUID?>(null) }
     ChompassBottomSheet(
         onDismiss = onDismiss,
         sheetState = state,
@@ -78,7 +83,7 @@ internal fun AllWeightHistorySheet(
                                 Spacer(Modifier.height(2.dp))
                                 Text(fmt.format(entry.date), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
-                            IconButton(onClick = { onDelete(entry.id) }) {
+                            IconButton(onClick = { pendingDeleteId = entry.id }) {
                                 Icon(
                                     Icons.Filled.Delete,
                                     contentDescription = stringResource(R.string.action_delete),
@@ -94,6 +99,17 @@ internal fun AllWeightHistorySheet(
             Spacer(Modifier.height(16.dp))
         }
     }
+    pendingDeleteId?.let { id ->
+        ConfirmDeleteDialog(
+            title = stringResource(R.string.progress_delete_entry_title),
+            message = stringResource(R.string.progress_delete_entry_message),
+            onConfirm = {
+                onDelete(id)
+                pendingDeleteId = null
+            },
+            onDismiss = { pendingDeleteId = null },
+        )
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -106,6 +122,7 @@ internal fun AllBodyFatHistorySheet(
     val state = rememberChompassSheetState()
     val fmt = LocaleFormat.mediumDateZoned()
     val sheetSurface = MaterialTheme.colorScheme.surfaceContainerLow
+    var pendingDeleteId by remember { mutableStateOf<java.util.UUID?>(null) }
     ChompassBottomSheet(
         onDismiss = onDismiss,
         sheetState = state,
@@ -139,7 +156,7 @@ internal fun AllBodyFatHistorySheet(
                                 Spacer(Modifier.height(2.dp))
                                 Text(fmt.format(entry.date), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
-                            IconButton(onClick = { onDelete(entry.id) }) {
+                            IconButton(onClick = { pendingDeleteId = entry.id }) {
                                 Icon(
                                     Icons.Filled.Delete,
                                     contentDescription = stringResource(R.string.action_delete),
@@ -154,5 +171,16 @@ internal fun AllBodyFatHistorySheet(
             }
             Spacer(Modifier.height(16.dp))
         }
+    }
+    pendingDeleteId?.let { id ->
+        ConfirmDeleteDialog(
+            title = stringResource(R.string.progress_delete_entry_title),
+            message = stringResource(R.string.progress_delete_entry_message),
+            onConfirm = {
+                onDelete(id)
+                pendingDeleteId = null
+            },
+            onDismiss = { pendingDeleteId = null },
+        )
     }
 }

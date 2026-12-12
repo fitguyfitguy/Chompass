@@ -1139,10 +1139,8 @@
     <string name="import_body_metrics_unsupported">Непідтримуваний файл. Підтримуються: Chompass JSON/CSV, CSV openScale або звичайний CSV ваги.</string>
     <string name="import_diary_empty">У цьому файлі немає записів щоденника для імпорту.</string>
     <string name="import_diary_failed">Не вдалося імпортувати: %1$s</string>
-    <string name="import_diary_malformed">Недійсний JSON: %1$s</string>
     <string name="import_diary_success_count">Імпортовано записів про їжу: %1$d.</string>
     <string name="import_diary_title">Імпорт щоденника харчування (JSON)</string>
-    <string name="import_diary_unsupported">Непідтримуваний файл щоденника: %1$s. Використовуй JSON формату 1.0 або 1.1 з Fud AI, NoFUD або Chompass.</string>
     <string name="import_note">Додається до твого журналу з точними поживними даними від відправника. Фото не включається.</string>
     <string name="import_sync_failed">Помилка імпорту синхронізації: %1$s</string>
     <string name="import_sync_success">Документ синхронізації імпортовано.</string>

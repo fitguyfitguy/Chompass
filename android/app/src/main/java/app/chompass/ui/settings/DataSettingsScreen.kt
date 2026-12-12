@@ -36,6 +36,8 @@ import app.chompass.models.CurrentMealCatalog
 import app.chompass.models.LocaleFormat
 import app.chompass.sync.SettingsExportFile
 import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -58,6 +60,88 @@ fun DataSettingsScreen(
     var lastSyncAt by remember { mutableStateOf<String?>(null) }
     val activityContext = LocalContext.current
     val scope = rememberCoroutineScope()
+
+    // Parsed-but-unwritten imports: the file is read and validated first, then
+    // the user confirms the count and date range before anything is persisted.
+    var pendingDiaryImport by remember {
+        mutableStateOf<Pair<DiaryImportResult.Success, Pair<String, Map<String, ByteArray>>?>?>(null)
+    }
+    var pendingBodyMetricsImport by remember { mutableStateOf<BodyMetricsImportResult.Success?>(null) }
+
+    suspend fun commitDiaryImport(
+        result: DiaryImportResult.Success,
+        archive: Pair<String, Map<String, ByteArray>>?,
+    ) {
+        val currentCatalog = container.prefs.mealCatalog.first()
+        val merged = currentCatalog.unionImported(result.mealCatalog)
+        if (merged != currentCatalog) {
+            container.prefs.setMealCatalog(merged)
+            CurrentMealCatalog.value = merged
+        }
+        // Restore archived photo bytes before persisting; refs missing
+        // from the ZIP import without a photo.
+        val entriesToImport = if (archive != null && result.photosByEntryId.isNotEmpty()) {
+            val photoBytes = archive.second
+            result.entries.map { entry ->
+                val bytesForRef = result.photosByEntryId[entry.id.toString()]
+                    ?.firstNotNullOfOrNull { ref -> photoBytes[ref] }
+                if (bytesForRef == null) entry
+                else container.imageStore.storeBytes(bytesForRef, entry.id)
+                    ?.let { fn -> entry.copy(imageFilename = fn) }
+                    ?: entry
+            }
+        } else result.entries
+        val imported = if (entriesToImport.isEmpty()) 0
+            else container.foodRepository.importEntries(entriesToImport)
+        if (result.untrackedDates.isNotEmpty()) {
+            val existing = container.prefs.untrackedDays.first().toMutableSet()
+            val kcal = container.prefs.untrackedKcalByDay.first().toMutableMap()
+            result.untrackedDates.forEach { existing += it.toString() }
+            result.untrackedKcalByDay.forEach { (d, v) -> kcal[d.toString()] = v }
+            container.prefs.setUntrackedDays(existing)
+            container.prefs.setUntrackedKcalByDay(kcal)
+        }
+        for ((date, noteText) in result.notesByDay) {
+            container.notesRepository.setNote(date, noteText)
+        }
+        importDiaryMessage = if (imported <= 0 && result.untrackedDates.isEmpty() && result.notesByDay.isEmpty()) {
+            activityContext.getString(R.string.import_diary_empty)
+        } else {
+            activityContext.getString(R.string.import_diary_success_count, imported)
+        }
+    }
+
+    suspend fun commitBodyMetricsImport(result: BodyMetricsImportResult.Success) {
+        val w = container.weightRepository.importFromFile(result.weights)
+        val f = container.bodyFatRepository.importFromFile(result.bodyFats)
+        val m = container.bodyMeasurementRepository.importFromFile(result.measurements)
+        val c = container.bodyCompositionRepository.importFromFile(result.compositions)
+        if (w + f + m + c <= 0) {
+            importBodyMetricsMessage = activityContext.getString(R.string.import_body_metrics_empty)
+            return
+        }
+        val base = activityContext.getString(R.string.import_body_metrics_success, w, f, m)
+        importBodyMetricsMessage = if (c > 0) {
+            base + " " + activityContext.getString(
+                R.string.import_body_metrics_success_composition, c
+            )
+        } else {
+            base
+        }
+    }
+
+    /** "N entries from X to Y." — the range is what the user is agreeing to. */
+    fun importConfirmMessage(count: Int, dates: List<LocalDate>): String {
+        val from = dates.minOrNull()
+        val to = dates.maxOrNull()
+        if (from == null || to == null) {
+            return activityContext.getString(R.string.import_confirm_message_no_range, count)
+        }
+        val fmt = LocaleFormat.mediumDate()
+        return activityContext.getString(
+            R.string.import_confirm_message, count, fmt.format(from), fmt.format(to)
+        )
+    }
 
     LaunchedEffect(Unit) {
         lastSyncAt = container.prefs.lastSyncAt.first()
@@ -93,62 +177,15 @@ fun DataSettingsScreen(
                 val (archive, parseResult) = loaded
                 when (val result = parseResult) {
                     null -> importDiaryMessage = activityContext.getString(R.string.import_diary_empty)
-                    is DiaryImportResult.Success -> {
-                        val currentCatalog = container.prefs.mealCatalog.first()
-                        val merged = currentCatalog.unionImported(result.mealCatalog)
-                        if (merged != currentCatalog) {
-                            container.prefs.setMealCatalog(merged)
-                            CurrentMealCatalog.value = merged
-                        }
-                        // Restore archived photo bytes before persisting; refs missing
-                        // from the ZIP import without a photo.
-                        val entriesToImport = if (archive != null && result.photosByEntryId.isNotEmpty()) {
-                            val photoBytes = archive.second
-                            result.entries.map { entry ->
-                                val bytesForRef = result.photosByEntryId[entry.id.toString()]
-                                    ?.firstNotNullOfOrNull { ref -> photoBytes[ref] }
-                                if (bytesForRef == null) entry
-                                else container.imageStore.storeBytes(bytesForRef, entry.id)
-                                    ?.let { fn -> entry.copy(imageFilename = fn) }
-                                    ?: entry
-                            }
-                        } else result.entries
-                        val imported = if (entriesToImport.isEmpty()) 0
-                            else container.foodRepository.importEntries(entriesToImport)
-                        if (result.untrackedDates.isNotEmpty()) {
-                            val existing = container.prefs.untrackedDays.first().toMutableSet()
-                            val kcal = container.prefs.untrackedKcalByDay.first().toMutableMap()
-                            result.untrackedDates.forEach { existing += it.toString() }
-                            result.untrackedKcalByDay.forEach { (d, v) -> kcal[d.toString()] = v }
-                            container.prefs.setUntrackedDays(existing)
-                            container.prefs.setUntrackedKcalByDay(kcal)
-                        }
-                        for ((date, noteText) in result.notesByDay) {
-                            container.notesRepository.setNote(date, noteText)
-                        }
-                        if (imported <= 0 && result.untrackedDates.isEmpty() && result.notesByDay.isEmpty()) {
-                            importDiaryMessage = activityContext.getString(R.string.import_diary_empty)
-                            return@runCatching
-                        }
-                        importDiaryMessage = activityContext.getString(
-                            R.string.import_diary_success_count,
-                            imported
-                        )
-                    }
+                    is DiaryImportResult.Success -> pendingDiaryImport = result to archive
                     DiaryImportResult.EmptyPayload -> {
                         importDiaryMessage = activityContext.getString(R.string.import_diary_empty)
                     }
                     is DiaryImportResult.UnsupportedFormat -> {
-                        importDiaryMessage = activityContext.getString(
-                            R.string.import_diary_unsupported,
-                            result.reason,
-                        )
+                        importDiaryMessage = activityContext.getString(R.string.import_diary_unsupported)
                     }
                     is DiaryImportResult.Malformed -> {
-                        importDiaryMessage = activityContext.getString(
-                            R.string.import_diary_malformed,
-                            result.reason
-                        )
+                        importDiaryMessage = activityContext.getString(R.string.import_diary_malformed)
                     }
                 }
             }.onFailure { t ->
@@ -173,26 +210,7 @@ fun DataSettingsScreen(
                 }
                 when (val result = parseResult) {
                     null -> importBodyMetricsMessage = activityContext.getString(R.string.import_body_metrics_empty)
-                    is BodyMetricsImportResult.Success -> {
-                        val w = container.weightRepository.importFromFile(result.weights)
-                        val f = container.bodyFatRepository.importFromFile(result.bodyFats)
-                        val m = container.bodyMeasurementRepository.importFromFile(result.measurements)
-                        val c = container.bodyCompositionRepository.importFromFile(result.compositions)
-                        if (w + f + m + c <= 0) {
-                            importBodyMetricsMessage = activityContext.getString(R.string.import_body_metrics_empty)
-                            return@runCatching
-                        }
-                        val base = activityContext.getString(
-                            R.string.import_body_metrics_success, w, f, m
-                        )
-                        importBodyMetricsMessage = if (c > 0) {
-                            base + " " + activityContext.getString(
-                                R.string.import_body_metrics_success_composition, c
-                            )
-                        } else {
-                            base
-                        }
-                    }
+                    is BodyMetricsImportResult.Success -> pendingBodyMetricsImport = result
                     BodyMetricsImportResult.EmptyPayload -> {
                         importBodyMetricsMessage = activityContext.getString(R.string.import_body_metrics_empty)
                     }
@@ -241,6 +259,66 @@ fun DataSettingsScreen(
         }
     }
 
+    pendingDiaryImport?.let { (result, archive) ->
+        val dates = remember(result) {
+            result.entries.map { it.timestamp.atZone(ZoneId.systemDefault()).toLocalDate() } +
+                result.untrackedDates + result.notesByDay.keys
+        }
+        ChompassDialog(onDismissRequest = { pendingDiaryImport = null }) {
+            Text(
+                stringResource(R.string.import_confirm_title),
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold,
+            )
+            Text(
+                importConfirmMessage(result.entries.size, dates),
+                fontSize = 14.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            ChompassDialogActions(
+                primaryText = stringResource(R.string.import_confirm_action),
+                onPrimary = {
+                    pendingDiaryImport = null
+                    scope.launch { commitDiaryImport(result, archive) }
+                },
+                dismissText = stringResource(R.string.action_cancel),
+                onDismiss = { pendingDiaryImport = null },
+            )
+        }
+    }
+
+    pendingBodyMetricsImport?.let { result ->
+        val dates = remember(result) {
+            result.weights.map { it.date.atZone(ZoneId.systemDefault()).toLocalDate() } +
+                result.bodyFats.map { it.date.atZone(ZoneId.systemDefault()).toLocalDate() } +
+                result.measurements.map { it.date.atZone(ZoneId.systemDefault()).toLocalDate() } +
+                result.compositions.map { it.date.atZone(ZoneId.systemDefault()).toLocalDate() }
+        }
+        val count = result.weights.size + result.bodyFats.size +
+            result.measurements.size + result.compositions.size
+        ChompassDialog(onDismissRequest = { pendingBodyMetricsImport = null }) {
+            Text(
+                stringResource(R.string.import_confirm_title),
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold,
+            )
+            Text(
+                importConfirmMessage(count, dates),
+                fontSize = 14.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            ChompassDialogActions(
+                primaryText = stringResource(R.string.import_confirm_action),
+                onPrimary = {
+                    pendingBodyMetricsImport = null
+                    scope.launch { commitBodyMetricsImport(result) }
+                },
+                dismissText = stringResource(R.string.action_cancel),
+                onDismiss = { pendingBodyMetricsImport = null },
+            )
+        }
+    }
+
     SettingsSubScreen(
         title = stringResource(R.string.settings_group_data),
         onBack = onBack,
@@ -274,6 +352,7 @@ fun DataSettingsScreen(
             SettingRow(
                 stringResource(R.string.export_settings_row),
                 stringResource(R.string.export_settings_summary),
+                showChevron = false,
             ) { exportSettingsLauncher.launch(SettingsExportFile.SUGGESTED_FILE_NAME) }
         }
     }

@@ -16,7 +16,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.remember
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -27,6 +29,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -68,6 +71,7 @@ internal fun MeasurementAddButton(siteLabel: String, onClick: () -> Unit) {
     val addInteraction = remember { MutableInteractionSource() }
     Box(
         modifier = Modifier
+            .minimumInteractiveComponentSize()
             .size(32.dp)
             .clip(CircleShape)
             .pressScale(addInteraction)
@@ -86,8 +90,12 @@ internal fun MeasurementAddButton(siteLabel: String, onClick: () -> Unit) {
 
 @Composable
 internal fun TimeRangePicker(selected: TimeRange, onSelect: (TimeRange) -> Unit) {
+    // Horizontal scroll instead of equal weights: at 200% font scale the six
+    // labels no longer fit one screen, and weighted chips clipped glyphs.
     Row(
-        Modifier.fillMaxWidth(),
+        Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         TimeRange.entries.forEach { range ->
@@ -95,24 +103,17 @@ internal fun TimeRangePicker(selected: TimeRange, onSelect: (TimeRange) -> Unit)
             FilterChip(
                 selected = range == selected,
                 onClick = { onSelect(range) },
-                // Single line, sized to fit the 6-chip row at max font scale
-                // (PLAN_UI_STRING_FIT: "Alle" wrapped to "All/e" at 1.3×).
                 label = {
                     Text(
                         labelText,
                         maxLines = 1,
                         softWrap = false,
-                        overflow = TextOverflow.Clip,
+                        overflow = TextOverflow.Ellipsis,
                         fontSize = 12.sp,
-                        // Center within the weight(1f) chip — the label slot
-                        // alone wrap-sizes and sits leading-biased (finding M2).
                         textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth(),
                     )
                 },
-                modifier = Modifier
-                    .weight(1f)
-                    .debugChipState(labelText, range == selected),
+                modifier = Modifier.debugChipState(labelText, range == selected),
             )
         }
     }

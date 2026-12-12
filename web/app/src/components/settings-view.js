@@ -1603,7 +1603,7 @@ export class SettingsView extends HTMLElement {
           </div>
         </div>
         <div class="field">
-          <label for="fastingStartHour">${t("settings.home.fast_start_time")}</label>
+          <label for="fastingStartTime">${t("settings.home.fast_start_time")}</label>
           <input id="fastingStartTime" name="fastingStartTime" type="time" value="${String(p.fastingStartHour ?? 20).padStart(2, "0")}:${String(p.fastingStartMinute ?? 0).padStart(2, "0")}" />
           <p class="nutrient-picker__hint">${t("settings.home.fast_start_hint")}</p>
         </div>
@@ -1935,13 +1935,6 @@ export class SettingsView extends HTMLElement {
         </p>
         <form class="entry-form" id="ai-key-form">
           <div class="field">
-            <label class="checkbox-row">
-              <input type="checkbox" name="aiFeaturesEnabled" value="true" ${p.aiFeaturesEnabled !== false ? "checked" : ""} />
-              <span>${escapeHtml(t("settings.ai.ai_features"))}</span>
-            </label>
-            <p class="field-hint">${escapeHtml(t("settings.ai.ai_features_hint"))}</p>
-          </div>
-          <div class="field">
             <label for="ai-provider">${t("onboarding.ai.provider")}</label>
             <select id="ai-provider" name="provider">
               ${Object.entries(PROVIDERS)
@@ -2012,6 +2005,13 @@ export class SettingsView extends HTMLElement {
         </p>
       </div>
       <form class="entry-form card" id="ai-extra-form">
+        <div class="field">
+          <label class="checkbox-row">
+            <input type="checkbox" name="aiFeaturesEnabled" value="true" ${p.aiFeaturesEnabled !== false ? "checked" : ""} />
+            <span>${escapeHtml(t("settings.ai.ai_features"))}</span>
+          </label>
+          <p class="field-hint">${escapeHtml(t("settings.ai.ai_features_hint"))}</p>
+        </div>
         <div class="field">
           <label for="userContext">${t("settings.ai.custom_instructions")}</label>
           <textarea id="userContext" name="userContext" rows="3" placeholder="${t("settings.ai.custom_instructions_placeholder")}">${escapeAttr(p.userContext || "")}</textarea>
@@ -2357,6 +2357,13 @@ export class SettingsView extends HTMLElement {
     const el = /** @type {HTMLSelectElement|null} */ (this.querySelector("#ai-provider"));
     const provider = /** @type {any} */ (el?.value);
     if (!provider) return;
+    const ok = await openConfirm({
+      title: t("settings.ai.remove_key_title"),
+      message: t("settings.ai.remove_key_message"),
+      confirmLabel: t("day_types.remove"),
+      danger: true,
+    });
+    if (!ok) return;
     await deleteProviderKey(provider);
     this._aiFlash = t("settings.ai.key_removed");
     this.render();

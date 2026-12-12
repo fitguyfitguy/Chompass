@@ -53,7 +53,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -75,6 +74,7 @@ import app.chompass.models.ActiveDayClassifier
 import app.chompass.models.BudgetClassCopy
 import app.chompass.models.ActiveCalorieSource
 import app.chompass.models.EnergyFormat
+import app.chompass.models.EnergyUnit
 import app.chompass.models.GoalDerivation
 import app.chompass.models.GoalFormulaReference
 import app.chompass.models.HomeCalorieDisplay
@@ -93,6 +93,7 @@ import app.chompass.ui.components.AnimatedNumberText
 import app.chompass.ui.theme.AppMotion
 import app.chompass.ui.theme.CapsuleShape
 import app.chompass.ui.theme.heroGradientEnd
+import app.chompass.ui.theme.onColorFor
 import app.chompass.ui.theme.success
 import app.chompass.ui.progress.LegendSwatch
 
@@ -212,6 +213,8 @@ private data class CalorieHeroDerived(
     /** Number the arc end / goal line reads against (expected day when shading). */
     val target: Int,
     val remaining: Int,
+    /** Kcal past the target; 0 while under. Drives the "X over" caption. */
+    val over: Int,
     val fillRatio: Float,
     val plannedFillRatio: Float,
     val shadesActive: Boolean,
@@ -241,12 +244,36 @@ private fun calorieHeroDerived(input: CalorieHeroInput): CalorieHeroDerived = wi
         effectiveGoal = effectiveGoal,
         target = target,
         remaining = (target - current).coerceAtLeast(0),
+        over = (current - target).coerceAtLeast(0),
         fillRatio = fillRatio,
         plannedFillRatio = plannedFillRatio,
         shadesActive = shadesActive,
         planned = planned,
     )
 }
+
+/**
+ * "X left" normally, "X over" once the day passes the target. The arc stays
+ * clamped at full; only the caption changes.
+ */
+@Composable
+private fun remainingCaption(d: CalorieHeroDerived, unit: EnergyUnit): String =
+    if (d.over > 0) {
+        stringResource(
+            R.string.home_calories_over,
+            LocaleFormat.integer(EnergyFormat.quantity(d.over, unit)),
+        )
+    } else {
+        stringResource(
+            R.string.home_calories_left,
+            LocaleFormat.integer(EnergyFormat.quantity(d.remaining, unit)),
+        )
+    }
+
+/** Error ink for the over-budget caption, the hero's own accent otherwise. */
+@Composable
+private fun remainingCaptionColor(d: CalorieHeroDerived, base: Color): Color =
+    if (d.over > 0) MaterialTheme.colorScheme.error else base
 
 /** Shared fill animation: launch-epoch restart + spring; frozen heroes snap. */
 @Composable
@@ -1008,16 +1035,14 @@ private fun DefaultCalorieHero(input: CalorieHeroInput, modifier: Modifier = Mod
                             label = dayTypeLabel,
                             color = dayTypeColor,
                             onClick = onDayTypeClick,
-                            modifier = if (showUntrackedChip) Modifier
-                            else Modifier.minimumInteractiveComponentSize(),
+                            modifier = Modifier.minimumInteractiveComponentSize(),
                         )
                     }
                     if (onUntrackedClick != null) {
                         UntrackedChip(
                             untracked = untracked,
                             onClick = onUntrackedClick,
-                            modifier = if (showDayTypeChip) Modifier
-                            else Modifier.minimumInteractiveComponentSize(),
+                            modifier = Modifier.minimumInteractiveComponentSize(),
                         )
                     }
                 }
@@ -1106,15 +1131,12 @@ private fun DefaultCalorieHero(input: CalorieHeroInput, modifier: Modifier = Mod
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 HeroFigureText(
-                    text = stringResource(
-                        R.string.home_calories_left,
-                        LocaleFormat.integer(EnergyFormat.quantity(d.remaining, unit)),
-                    ),
+                    text = remainingCaption(d, unit),
                     animate = !freezeProgress,
                     modifier = Modifier.widthIn(max = (cornerWidth - 16.dp).coerceAtLeast(48.dp)),
                     fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.primary,
+                    color = remainingCaptionColor(d, MaterialTheme.colorScheme.primary),
                     maxLines = 1,
                     autoSize = TextAutoSize.StepBased(
                         minFontSize = 8.sp,
@@ -1276,15 +1298,12 @@ private fun SideGaugeCalorieHero(input: CalorieHeroInput, modifier: Modifier = M
                         modifier = Modifier.size(13.dp)
                     )
                     HeroFigureText(
-                        text = stringResource(
-                            R.string.home_calories_left,
-                            LocaleFormat.integer(EnergyFormat.quantity(d.remaining, unit)),
-                        ),
+                        text = remainingCaption(d, unit),
                         animate = !freezeProgress,
                         modifier = Modifier.widthIn(max = 130.dp),
                         fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.primary,
+                        color = remainingCaptionColor(d, MaterialTheme.colorScheme.primary),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         autoSize = TextAutoSize.StepBased(
@@ -1412,16 +1431,14 @@ private fun CompactArcCalorieHero(input: CalorieHeroInput, modifier: Modifier = 
                             label = dayTypeLabel,
                             color = dayTypeColor,
                             onClick = onDayTypeClick,
-                            modifier = if (showUntrackedChip) Modifier
-                            else Modifier.minimumInteractiveComponentSize(),
+                            modifier = Modifier.minimumInteractiveComponentSize(),
                         )
                     }
                     if (onUntrackedClick != null) {
                         UntrackedChip(
                             untracked = untracked,
                             onClick = onUntrackedClick,
-                            modifier = if (showDayTypeChip) Modifier
-                            else Modifier.minimumInteractiveComponentSize(),
+                            modifier = Modifier.minimumInteractiveComponentSize(),
                         )
                     }
                 }
@@ -1500,7 +1517,7 @@ private fun CompactArcCalorieHero(input: CalorieHeroInput, modifier: Modifier = 
                 modifier = Modifier
                     .align(Alignment.TopEnd)
                     .padding(end = 16.dp)
-                    .height(44.dp),
+                    .heightIn(min = 44.dp),
                 horizontalAlignment = Alignment.End,
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
@@ -1517,15 +1534,12 @@ private fun CompactArcCalorieHero(input: CalorieHeroInput, modifier: Modifier = 
                             .size(12.dp),
                     )
                     HeroFigureText(
-                        text = stringResource(
-                            R.string.home_calories_left,
-                            LocaleFormat.integer(EnergyFormat.quantity(d.remaining, unit)),
-                        ),
+                        text = remainingCaption(d, unit),
                         animate = !freezeProgress,
                         modifier = Modifier.widthIn(max = (cornerWidth - 15.dp).coerceAtLeast(40.dp)),
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.primary,
+                        color = remainingCaptionColor(d, MaterialTheme.colorScheme.primary),
                         maxLines = 1,
                         autoSize = TextAutoSize.StepBased(
                             minFontSize = 8.sp,
@@ -1875,15 +1889,12 @@ private fun CompactHorizontalCalorieHero(input: CalorieHeroInput, modifier: Modi
                     modifier = Modifier.size(13.dp),
                 )
                 HeroFigureText(
-                    text = stringResource(
-                        R.string.home_calories_left,
-                        LocaleFormat.integer(EnergyFormat.quantity(d.remaining, unit)),
-                    ),
+                    text = remainingCaption(d, unit),
                     animate = !freezeProgress,
                     modifier = Modifier.widthIn(max = 120.dp),
                     fontSize = 13.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = progressColor,
+                    color = remainingCaptionColor(d, progressColor),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     autoSize = TextAutoSize.StepBased(
@@ -2015,7 +2026,9 @@ private fun DayTypeChip(
     // Pinned color wins over the tonal container; light colors flip text dark.
     val container = color ?: MaterialTheme.colorScheme.secondaryContainer
     val content = if (color != null) {
-        if (container.luminance() > 0.5f) Color.Black else Color.White
+        // WCAG crossover between black and white ink, not a 0.5 luminance
+        // guess: saturated mid-tones (green, amber) need dark text.
+        onColorFor(container)
     } else {
         MaterialTheme.colorScheme.onSecondaryContainer
     }

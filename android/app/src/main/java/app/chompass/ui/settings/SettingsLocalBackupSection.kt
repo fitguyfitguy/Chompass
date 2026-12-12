@@ -46,6 +46,12 @@ internal fun SettingsLocalBackupSection(
         ToggleRow(
             label = stringResource(R.string.settings_local_backup_enable),
             checked = enabled,
+            enabled = folderName.isNotBlank(),
+            description = if (folderName.isBlank()) {
+                stringResource(R.string.settings_local_backup_pick_folder_first)
+            } else {
+                null
+            },
             onChange = onEnabledChange,
         )
         HorizontalDivider()
