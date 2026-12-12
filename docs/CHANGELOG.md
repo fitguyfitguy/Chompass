@@ -6,6 +6,10 @@ Style: entries follow the release-text style guide (maintainer-local, not publis
 
 ## [Unreleased]
 
+### Added
+
+- **Meal plans import from Tandoor** (Android): the Tandoor import sheet gains a Meal plans mode. Pick the coming week or the coming 30 days, choose plans, and they land as planned entries on their plan dates. Recipe-linked plans carry the imported recipe nutrition, and plans with only a title or note arrive as name-only planned entries. Importing the same plans again skips the entries it already created. Follows Codeberg #197.
+
 ## [6.4.1] - 2026-12-11
 
 ### Added

@@ -34,4 +34,18 @@ class TandoorClientTest {
         assertEquals("Bearer abc", TandoorClient.authHeader("bearer abc"))
         assertEquals("Bearer abc", TandoorClient.authHeader("Token abc"))
     }
+
+    @Test
+    fun mealPlanListUrl_filtersByDateRangeWithTrailingSlash() {
+        val url = TandoorClient.mealPlanListUrl(
+            "https://tandoor.example/",
+            java.time.LocalDate.of(2026, 1, 5),
+            page = 2,
+        )
+        assertEquals(
+            "https://tandoor.example/api/meal-plan/?from_date=2026-01-05&page=2&page_size=100",
+            url,
+        )
+    }
+
 }

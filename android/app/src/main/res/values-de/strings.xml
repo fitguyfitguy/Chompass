@@ -1366,6 +1366,12 @@ für dich ein</string>
     <string name="cd_import_recipes">Rezepte importieren</string>
     <string name="tandoor_import_title">Aus Tandoor importieren</string>
     <string name="tandoor_host_label">Tandoor-URL</string>
+    <string name="tandoor_mode_recipes">Rezepte</string>
+    <string name="tandoor_mode_meal_plans">Essenspläne</string>
+    <string name="tandoor_plan_range_week">Kommende Woche</string>
+    <string name="tandoor_plan_range_30_days">Kommende 30 Tage</string>
+    <string name="tandoor_import_plans_format">%1$d Essenspläne importieren</string>
+    <string name="tandoor_imported_plans_format">%1$d geplante Einträge importiert</string>
 
     <string name="nutrition_details_title">Nährwertangaben</string>
 

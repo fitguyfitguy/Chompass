@@ -1004,6 +1004,12 @@
     <string name="cd_import_recipes">Import recipes</string>
     <string name="tandoor_import_title">Import from Tandoor</string>
     <string name="tandoor_host_label">Tandoor URL</string>
+    <string name="tandoor_mode_recipes">Recipes</string>
+    <string name="tandoor_mode_meal_plans">Meal plans</string>
+    <string name="tandoor_plan_range_week">Coming week</string>
+    <string name="tandoor_plan_range_30_days">Coming 30 days</string>
+    <string name="tandoor_import_plans_format">Import %1$d meal plans</string>
+    <string name="tandoor_imported_plans_format">Imported %1$d planned entries</string>
 
     <!-- Nutrition detail sheet -->
     <string name="nutrition_details_title">Nutrition Details</string>
