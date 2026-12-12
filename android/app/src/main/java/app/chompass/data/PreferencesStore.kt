@@ -752,5 +752,8 @@ class PreferencesStore(private val appContext: Context) : NutritionSyncStore {
     /** Last magnitude-wheel entry mode: "wheel" or "typed". */
     val numericPickerEntry: Flow<String> get() = numericPickerEntryImpl
     suspend fun setNumericPickerEntry(mode: String) = setNumericPickerEntryImpl(mode)
+    /** Gram serving wheel step (#139): 1, 5, 10, or 25. */
+    val servingWheelStep: Flow<Int> get() = servingWheelStepImpl
+    suspend fun setServingWheelStep(grams: Int) = setServingWheelStepImpl(grams)
     suspend fun clearAll() = clearAllImpl()
 }

@@ -537,8 +537,7 @@ fun NumericWheelPicker(
 ) {
     val clamped = value.coerceIn(min, max)
     val items = remember(min, max, step, clamped) {
-        val grid = (min..max step step.coerceAtLeast(1)).toList()
-        if (clamped in grid) grid else (grid + clamped).sorted()
+        steppedWheelItems(min, max, step, clamped)
     }
     val (typed, setTyped) = rememberMagnitudePickerMode()
     val sep = remember { LocaleFormat.decimalSeparator() }
@@ -636,10 +635,11 @@ fun SplitDecimalWheelPicker(
     unit: String? = null,
     modifier: Modifier = Modifier,
     showSelectionHighlight: Boolean = true,
+    intStep: Int = 1,
     initialTyped: Boolean = false,
 ) {
     val (intPart, tenthsPart) = splitDecimalParts(value, min, max)
-    val ints = remember(min, max) { (min..max).toList() }
+    val ints = remember(min, max, intStep, intPart) { steppedWheelItems(min, max, intStep, intPart) }
     val tenths = remember { (0..9).toList() }
     val decimalSeparator = remember { LocaleFormat.decimalSeparator() }
     val (typed, setTyped) = rememberMagnitudePickerMode(initialTyped)

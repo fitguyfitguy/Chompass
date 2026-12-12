@@ -54,6 +54,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.chompass.ChompassApp
 import app.chompass.R
+import app.chompass.models.ServingWheelStep
 import kotlinx.coroutines.launch
 
 internal const val PICKER_MODE_WHEEL = "wheel"
@@ -91,6 +92,15 @@ internal fun rememberMagnitudePickerMode(
         if (prefs != null) scope.launch { prefs.setNumericPickerEntry(id) }
     }
     return typed to setTyped
+}
+
+@Composable
+internal fun rememberServingWheelStepGrams(): Int {
+    val app = LocalContext.current.applicationContext as? ChompassApp
+    val prefs = app?.container?.prefs
+    val stored by (prefs?.servingWheelStep ?: kotlinx.coroutines.flow.flowOf(1))
+        .collectAsState(initial = 1)
+    return ServingWheelStep.fromGrams(stored).grams
 }
 
 @Composable

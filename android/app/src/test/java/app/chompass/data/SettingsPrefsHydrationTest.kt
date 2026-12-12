@@ -59,6 +59,7 @@ class SettingsPrefsHydrationTest {
         assertTrue(snap.fastingGoalNotificationEnabled)
         assertTrue(snap.fastingStartReminderEnabled)
         assertEquals("", snap.customBaseUrl)
+        assertEquals(1, snap.servingWheelStepGrams)
     }
 
     @Test
@@ -126,5 +127,13 @@ class SettingsPrefsHydrationTest {
         val snap = prefs.toSettingsHydration(json)
         assertEquals(AIProvider.OLLAMA, snap.selectedAI)
         assertEquals("http://192.168.1.10:11434", snap.customBaseUrl)
+    }
+
+    @Test
+    fun servingWheelStep_hydratesAndSanitizes() {
+        val stored = preferencesOf(Keys.SERVING_WHEEL_STEP to 10).toSettingsHydration(json)
+        assertEquals(10, stored.servingWheelStepGrams)
+        val unknown = preferencesOf(Keys.SERVING_WHEEL_STEP to 7).toSettingsHydration(json)
+        assertEquals(1, unknown.servingWheelStepGrams)
     }
 }

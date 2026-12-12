@@ -133,6 +133,7 @@ data class SettingsUiState(
     /** "kcal" | "kj" — display-only energy unit. Storage stays kcal. */
     val energyUnit: String = "kcal",
     val preferGramsByDefault: Boolean = false,
+    val servingWheelStep: app.chompass.models.ServingWheelStep = app.chompass.models.ServingWheelStep.Default,
     val profile: UserProfile? = null,
     val notificationsEnabled: Boolean = false,
     val streakReminderEnabled: Boolean = false,
@@ -660,6 +661,7 @@ class SettingsViewModel(val container: AppContainer) : ViewModel() {
                     weightUnit = snap.weightUnit,
                     energyUnit = snap.energyUnit,
                     preferGramsByDefault = snap.preferGramsByDefault,
+                    servingWheelStep = app.chompass.models.ServingWheelStep.fromGrams(snap.servingWheelStepGrams),
                     profile = profile,
                     notificationsEnabled = snap.notificationsEnabled,
                     streakReminderEnabled = snap.streakReminderEnabled,
@@ -1804,6 +1806,11 @@ class SettingsViewModel(val container: AppContainer) : ViewModel() {
     fun setPreferGramsByDefault(v: Boolean) = updateUiPref(
         { container.prefs.setPreferGramsByDefault(v) },
         { copy(preferGramsByDefault = v) },
+    )
+
+    fun setServingWheelStep(step: app.chompass.models.ServingWheelStep) = updateUiPref(
+        { container.prefs.setServingWheelStep(step.grams) },
+        { copy(servingWheelStep = step) },
     )
 
     fun setNotificationsEnabled(v: Boolean) = updateUiPref(

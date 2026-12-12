@@ -44,6 +44,12 @@ fun splitDecimalParts(value: Double, min: Int, max: Int): Pair<Int, Int> {
     return (totalTenths / 10) to (totalTenths % 10)
 }
 
+/** Wheel rows for a stepped integer column: the step grid, plus [current] when it sits off-grid so the shown value stays selectable. */
+fun steppedWheelItems(min: Int, max: Int, step: Int, current: Int): List<Int> {
+    val grid = (min..max step step.coerceAtLeast(1)).toList()
+    return if (current in min..max && current !in grid) (grid + current).sorted() else grid
+}
+
 fun parseMagnitudeInt(
     raw: String,
     min: Int,
