@@ -7,6 +7,7 @@ import {
   weights,
   bodyFat,
   measurements,
+  bodyComposition,
   water,
   nicotine,
   caffeine,
@@ -2420,7 +2421,8 @@ export class SettingsView extends HTMLElement {
       await downloadText(exportBodyMetricsCsv({ weights: w, bodyFat: bf, measurements: m }), "Chompass-Body-Metrics.csv", "text/csv");
       return;
     }
-    const doc = exportBodyMetrics({ weights: w, bodyFat: bf, measurements: m });
+    const comp = await bodyComposition.all();
+    const doc = exportBodyMetrics({ weights: w, bodyFat: bf, measurements: m, bodyComposition: comp });
     await downloadJson(doc, `Chompass-Weight-Import.json`);
   }
 
@@ -2450,8 +2452,13 @@ export class SettingsView extends HTMLElement {
     const status = this.querySelector("#import-status");
     try {
       const doc = JSON.parse(await file.text());
-      const { weights: w, bodyFat: bf, measurements: m } = await importBodyMetrics(doc);
-      await Promise.all([...w.map((r) => weights.put(r)), ...bf.map((r) => bodyFat.put(r)), ...m.map((r) => measurements.put(r))]);
+      const { weights: w, bodyFat: bf, measurements: m, bodyComposition: comp } = await importBodyMetrics(doc);
+      await Promise.all([
+        ...w.map((r) => weights.put(r)),
+        ...bf.map((r) => bodyFat.put(r)),
+        ...m.map((r) => measurements.put(r)),
+        ...comp.map((r) => bodyComposition.put(r)),
+      ]);
       if (status) status.textContent = t("settings.data.imported_body", { weights: w.length, bodyFat: bf.length, measurements: m.length });
     } catch (err) {
       if (status) status.textContent = t("settings.data.import_failed_msg", { msg: err.message });

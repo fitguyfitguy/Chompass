@@ -61,26 +61,43 @@ export class AddMealView extends HTMLElement {
     for (const i of idxs) {
       const m = this.meals[i];
       if (!m) continue;
-      await foodEntries.put({
-        id: crypto.randomUUID(),
-        name: m.name,
-        calories: m.calories,
-        proteinG: m.proteinG,
-        carbsG: m.carbsG,
-        fatG: m.fatG,
-        quantityG: m.quantityG ?? null,
-        mealType: m.mealType || guessMealTypeFromPrefs(appPrefs),
-        date,
-        time,
-        source: "manual",
-        note: m.note ?? null,
-        grounding: null,
-        recipeLogId: null,
-        ...Object.fromEntries(ALL_MICRO_KEYS.map((k) => [k, m[k] ?? null])),
-      });
+      await foodEntries.put(mealShareToFoodEntry(m, appPrefs, date, time));
     }
     location.hash = "#/home";
   }
+}
+
+/**
+ * Map one decoded meal-share entry to the FoodEntry written to the diary.
+ * Keeps the serving-unit and constituent data the share payload carries so a
+ * re-logged meal keeps its units and ingredient breakdown.
+ * @param {any} m decoded meal-share entry
+ * @param {import("../lib/db.js").AppPrefs | null | undefined} appPrefs
+ * @param {string} date local ISO day
+ * @param {string} time HH:mm
+ */
+export function mealShareToFoodEntry(m, appPrefs, date, time) {
+  return {
+    id: crypto.randomUUID(),
+    name: m.name,
+    calories: m.calories,
+    proteinG: m.proteinG,
+    carbsG: m.carbsG,
+    fatG: m.fatG,
+    quantityG: m.quantityG ?? null,
+    mealType: m.mealType || guessMealTypeFromPrefs(appPrefs),
+    date,
+    time,
+    source: "manual",
+    note: m.note ?? null,
+    grounding: null,
+    recipeLogId: null,
+    servingUnitOptions: m.servingUnitOptions ?? null,
+    selectedServingUnit: m.selectedServingUnit ?? null,
+    selectedServingQuantity: m.selectedServingQuantity ?? null,
+    constituents: m.constituents ?? null,
+    ...Object.fromEntries(ALL_MICRO_KEYS.map((k) => [k, m[k] ?? null])),
+  };
 }
 
 customElements.define("add-meal-view", AddMealView);
