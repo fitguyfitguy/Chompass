@@ -39,6 +39,7 @@ import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Restaurant
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Download
+import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Favorite
 import androidx.compose.material.icons.outlined.Refresh
@@ -121,6 +122,7 @@ fun SavedMealsSheet(
     onRelogEntry: (FoodEntry) -> Unit,
     onLogEntry: (FoodEntry) -> Unit,
     onLogRecipe: (Recipe) -> Unit = {},
+    onLogRecipeVariant: (Recipe) -> Unit = {},
     onEditRecipe: (Recipe) -> Unit = {},
     onCreateRecipe: () -> Unit = {},
     /** Codeberg #66: open the favorite editor for a stored favorite. */
@@ -434,6 +436,7 @@ fun SavedMealsSheet(
                                 recipe = recipe,
                                 imageStore = container.imageStore,
                                 onLog = { onLogRecipe(recipe); onDismiss() },
+                                onVariant = { onLogRecipeVariant(recipe) },
                                 onEdit = { onEditRecipe(recipe) }
                             )
                         }
@@ -853,13 +856,15 @@ private fun SavedMealRow(
  * Row for a saved [Recipe] — mirrors [SavedMealRow]'s shell, using the first
  * ingredient's emoji as the recipe's face and the summed macros as totals.
  * Tapping the row logs it as one named diary row; long-press opens the
- * recipe builder. The trailing "+" keeps the same log path.
+ * recipe builder. The trailing "+" keeps the same log path, and the tune
+ * button opens the builder in log-only variant mode.
  */
 @Composable
 private fun RecipeRow(
     recipe: Recipe,
     imageStore: FoodImageStore,
     onLog: () -> Unit,
+    onVariant: () -> Unit,
     onEdit: () -> Unit
 ) {
     val isDark = isDarkTheme()
@@ -907,6 +912,14 @@ private fun RecipeRow(
             }
         }
 
+        androidx.compose.material3.IconButton(onClick = onVariant) {
+            Icon(
+                Icons.Outlined.Tune,
+                contentDescription = stringResource(R.string.cd_log_recipe_variant),
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(22.dp)
+            )
+        }
         androidx.compose.material3.IconButton(onClick = onLog) {
             Icon(
                 Icons.Filled.AddCircle,

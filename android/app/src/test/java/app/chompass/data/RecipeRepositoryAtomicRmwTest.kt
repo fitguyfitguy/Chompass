@@ -1,6 +1,8 @@
 package app.chompass.data
 
 import app.chompass.models.Recipe
+import app.chompass.models.RecipeIngredient
+import java.time.Instant
 import androidx.datastore.preferences.core.edit
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -85,5 +87,30 @@ class RecipeRepositoryAtomicRmwTest {
         // save-before-delete removes it — but never a torn state.
         assertTrue(stored == null || stored.name == "Target v2")
         assertEquals(1, repo.recipes.first().count { it.id == target.id })
+    }
+
+    @Test
+    fun logRecipeVariant_leavesSavedRecipeUnchanged() = runBlocking {
+        val oats = RecipeIngredient(name = "Oats", baseCalories = 100, baseProtein = 10.0, baseCarbs = 20.0, baseFat = 2.0)
+        val milk = RecipeIngredient(name = "Milk", baseCalories = 50, baseProtein = 3.0, baseCarbs = 5.0, baseFat = 2.0)
+        val base = Recipe(name = "Overnight oats", ingredients = listOf(oats, milk))
+        repo.saveRecipe(base)
+
+        val variant = base.copy(
+            ingredients = listOf(
+                oats.copy(quantityScale = 2.0),
+                RecipeIngredient(name = "Honey", baseCalories = 60, baseProtein = 0.0, baseCarbs = 17.0, baseFat = 0.0),
+            )
+        )
+        val entries = repo.logRecipe(variant, Instant.now())
+
+        val stored = repo.recipes.first()
+        assertEquals(1, stored.size)
+        assertEquals(base.id, stored[0].id)
+        assertEquals(listOf("Oats", "Milk"), stored[0].ingredients.map { it.name })
+        assertEquals(listOf(1.0, 1.0), stored[0].ingredients.map { it.quantityScale })
+        assertEquals(1, entries.size)
+        assertEquals(260, entries[0].calories)
+        assertEquals(listOf("Oats", "Honey"), entries[0].constituents.map { it.name })
     }
 }

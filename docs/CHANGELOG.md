@@ -6,6 +6,10 @@ Style: entries follow the release-text style guide (maintainer-local, not publis
 
 ## [Unreleased]
 
+### Added
+
+- **Recipes can be logged as a one-time variant** (Android): the tune button on a saved recipe in Saved Meals → Recipes opens the recipe builder for that one log. Change ingredient amounts, swap, add or remove ingredients, then tap Log Now. The saved recipe stays as it is and no new saved recipe is created. Closes Codeberg [#200](https://codeberg.org/fitguy/Chompass/issues/200) in part.
+
 ## [6.4.1] - 2026-12-11
 
 ### Added

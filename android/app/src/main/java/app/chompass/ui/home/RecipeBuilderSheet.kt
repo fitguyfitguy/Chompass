@@ -88,6 +88,7 @@ fun RecipeBuilderSheet(
     container: AppContainer,
     recipe: Recipe,
     aiFeaturesEnabled: Boolean = true,
+    logOnly: Boolean = false,
     onDismiss: () -> Unit,
     onSave: (Recipe) -> Unit,
     onLogNow: (Recipe) -> Unit
@@ -156,13 +157,19 @@ fun RecipeBuilderSheet(
         sheetState = state,
     ) {
         SheetReviewToolbar(
-            title = stringResource(if (isNew) R.string.recipe_builder_title_new else R.string.recipe_builder_title_edit),
+            title = stringResource(
+                when {
+                    logOnly -> R.string.recipe_builder_title_variant
+                    isNew -> R.string.recipe_builder_title_new
+                    else -> R.string.recipe_builder_title_edit
+                }
+            ),
             primaryLabel = stringResource(R.string.recipe_builder_log_now),
-            secondaryLabel = stringResource(R.string.recipe_builder_save),
+            secondaryLabel = if (logOnly) null else stringResource(R.string.recipe_builder_save),
             primaryEnabled = canLog,
             onCancel = onDismiss,
             onPrimary = { if (canLog) onLogNow(current()) },
-            onSecondary = { if (canSave) onSave(current()) }
+            onSecondary = if (logOnly) null else ({ if (canSave) onSave(current()) })
         )
 
         // #84-class hardening: nothing follows this list today; the weight
