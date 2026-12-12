@@ -234,11 +234,17 @@ class FoodRepository(
     /** Identity keys hidden from Add Food suggestions (diary history kept). */
     val hiddenFoodKeys: Flow<Set<String>> get() = prefs.hiddenFoodKeys
 
-    fun entriesForDate(date: LocalDate): Flow<List<FoodEntry>> =
-        prefs.foodEntriesForMonth(YearMonth.from(date)).map { monthEntries ->
-            monthEntries.filter { it.timestamp.atZone(ZoneId.systemDefault()).toLocalDate() == date }
-                .sortedByDescending { it.timestamp }
-        }
+    fun entriesForDate(date: LocalDate): Flow<List<FoodEntry>> {
+        val zone = ZoneId.systemDefault()
+        // Read the neighbouring month buckets too: an entry written under one
+        // zone can land on a different local day after a zone change, so the
+        // month of [date] alone is not guaranteed to hold it.
+        return prefs.foodEntriesForMonths(yearMonthsOverlapping(date.minusDays(1), date.plusDays(1)))
+            .map { monthEntries ->
+                monthEntries.filter { it.timestamp.atZone(zone).toLocalDate() == date }
+                    .sortedByDescending { it.timestamp }
+            }
+    }
 
     /** Entries whose local date is in [start]..[end], decoding only overlapping month buckets. */
     fun entriesBetween(start: LocalDate, end: LocalDate): Flow<List<FoodEntry>> {
@@ -431,7 +437,9 @@ class FoodRepository(
         healthRetry.forget(entry.id)
         prefs.applyFoodEntryBucketChanges(removalIdsByMonth = mapOf(entry.month() to setOf(entry.id)))
         sync?.tombstone(entry.id, "food")
-        pruneOrphanedImages()
+        // No image prune here: the 10 s undo snackbar can restore this row, and
+        // the restored entry still points at its JPEG. Orphans are cleaned by
+        // the app-start prune (ChompassApp) and by later writes that prune.
         // Delete even when sync is off (iOS parity, best-effort) — a surviving
         // fudai-tagged record would resurrect through restoreFromHealthConnect.
         health?.deleteNutrition(entry.id)
