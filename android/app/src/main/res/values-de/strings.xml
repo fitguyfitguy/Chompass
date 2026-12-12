@@ -1294,7 +1294,11 @@ für dich ein</string>
 
     <string name="recipe_builder_title_edit">Rezept bearbeiten</string>
 
+    <string name="recipe_builder_title_variant">Variante loggen</string>
+
     <string name="recipe_builder_name_placeholder">Rezeptname</string>
+
+    <string name="recipe_builder_notes_placeholder">Kochnotizen</string>
 
     <string name="recipe_builder_add_ingredient">Zutat hinzufügen</string>
 
@@ -1352,6 +1356,8 @@ für dich ein</string>
     <string name="cd_new_recipe">Neues Rezept</string>
 
     <string name="cd_edit_recipe">Rezept bearbeiten</string>
+
+    <string name="cd_log_recipe_variant">Variante loggen</string>
     <string name="cd_import_mealie">Aus Mealie importieren</string>
     <string name="mealie_import_title">Aus Mealie importieren</string>
     <string name="mealie_host_label">Mealie-URL</string>

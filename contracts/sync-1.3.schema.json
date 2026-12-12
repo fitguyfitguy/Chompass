@@ -302,6 +302,7 @@
             "name": { "type": "string" },
             "meal_type": { "type": "string" },
             "created_at": { "type": "string" },
+            "notes": { "type": ["string", "null"] },
             "ingredients": { "type": "array" }
           }
         }

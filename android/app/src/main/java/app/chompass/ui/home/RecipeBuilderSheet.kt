@@ -88,12 +88,14 @@ fun RecipeBuilderSheet(
     container: AppContainer,
     recipe: Recipe,
     aiFeaturesEnabled: Boolean = true,
+    logOnly: Boolean = false,
     onDismiss: () -> Unit,
     onSave: (Recipe) -> Unit,
     onLogNow: (Recipe) -> Unit
 ) {
     val state = rememberChompassSheetState()
     var name by remember(recipe.id) { mutableStateOf(recipe.name) }
+    var notes by remember(recipe.id) { mutableStateOf(recipe.notes.orEmpty()) }
     var mealType by remember(recipe.id) { mutableStateOf(recipe.mealType) }
     var mealMenuExpanded by remember { mutableStateOf(false) }
     var ingredients by remember(recipe.id) { mutableStateOf(recipe.ingredients) }
@@ -101,7 +103,11 @@ fun RecipeBuilderSheet(
     var showFavoritesPicker by remember { mutableStateOf(false) }
     var showManualEntry by remember { mutableStateOf(false) }
 
-    fun current(): Recipe = recipe.copy(name = name.trim(), mealType = mealType, ingredients = ingredients)
+    fun current(): Recipe = recipe.withIngredients(ingredients).copy(
+        name = name.trim(),
+        mealType = mealType,
+        notes = notes.trim().takeIf { it.isNotEmpty() },
+    )
 
     val canSave = name.isNotBlank()
     val canLog = canSave && ingredients.isNotEmpty()
@@ -156,13 +162,19 @@ fun RecipeBuilderSheet(
         sheetState = state,
     ) {
         SheetReviewToolbar(
-            title = stringResource(if (isNew) R.string.recipe_builder_title_new else R.string.recipe_builder_title_edit),
+            title = stringResource(
+                when {
+                    logOnly -> R.string.recipe_builder_title_variant
+                    isNew -> R.string.recipe_builder_title_new
+                    else -> R.string.recipe_builder_title_edit
+                }
+            ),
             primaryLabel = stringResource(R.string.recipe_builder_log_now),
-            secondaryLabel = stringResource(R.string.recipe_builder_save),
+            secondaryLabel = if (logOnly) null else stringResource(R.string.recipe_builder_save),
             primaryEnabled = canLog,
             onCancel = onDismiss,
             onPrimary = { if (canLog) onLogNow(current()) },
-            onSecondary = { if (canSave) onSave(current()) }
+            onSecondary = if (logOnly) null else ({ if (canSave) onSave(current()) })
         )
 
         // #84-class hardening: nothing follows this list today; the weight
@@ -189,6 +201,14 @@ fun RecipeBuilderSheet(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
+                    OutlinedTextField(
+                        value = notes,
+                        enabled = !logOnly,
+                        onValueChange = { notes = it },
+                        placeholder = { Text(stringResource(R.string.recipe_builder_notes_placeholder)) },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = MaterialTheme.shapes.medium
+                    )
                 }
             }
 

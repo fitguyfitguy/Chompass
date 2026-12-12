@@ -229,6 +229,7 @@ fun HomeScreen(
     /** #159: only a saved-food tap focuses the amount when its edit sheet opens. */
     var focusServingOnEdit by remember { mutableStateOf(false) }
     var editingRecipe by remember { mutableStateOf<app.chompass.models.Recipe?>(null) }
+    var variantRecipe by remember { mutableStateOf<app.chompass.models.Recipe?>(null) }
     // Codeberg #66: favorite currently open in the saved-food editor.
     var editingFavorite by remember { mutableStateOf<FoodEntry?>(null) }
     var nutritionDetailScope by rememberSaveable { mutableStateOf<String?>(null) }
@@ -2038,6 +2039,11 @@ fun HomeScreen(
                 addFoodFlowActive = false
                 vm.logRecipe(recipe)
             },
+            onLogRecipeVariant = { recipe ->
+                savedMealsTab = null
+                addFoodFlowActive = false
+                variantRecipe = recipe
+            },
             onEditRecipe = { recipe ->
                 savedMealsTab = null
                 addFoodFlowActive = false
@@ -2093,6 +2099,21 @@ fun HomeScreen(
                 vm.saveRecipe(updated)
                 vm.logRecipe(updated)
                 editingRecipe = null
+            }
+        )
+    }
+
+    variantRecipe?.let { recipe ->
+        RecipeBuilderSheet(
+            container = container,
+            recipe = recipe,
+            aiFeaturesEnabled = aiFeaturesEnabled,
+            logOnly = true,
+            onDismiss = { variantRecipe = null },
+            onSave = { variantRecipe = null },
+            onLogNow = { updated ->
+                vm.logRecipe(updated)
+                variantRecipe = null
             }
         )
     }

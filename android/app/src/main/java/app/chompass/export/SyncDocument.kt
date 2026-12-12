@@ -442,6 +442,7 @@ object SyncDocument {
                                 putNullableNumber("nutrition_fiber_g", r.nutritionFiber)
                                 putNullableNumber("nutrition_sugar_g", r.nutritionSugar)
                                 putNullableNumber("nutrition_sodium_mg", r.nutritionSodium)
+                                putNullable("notes", r.notes)
                                 put(
                                     "ingredients",
                                     buildJsonArray {
@@ -1094,6 +1095,7 @@ object SyncDocument {
             nutritionFiber = o["nutrition_fiber_g"]?.asDouble(),
             nutritionSugar = o["nutrition_sugar_g"]?.asDouble(),
             nutritionSodium = o["nutrition_sodium_mg"]?.asDouble(),
+            notes = o["notes"]?.asString(),
         )
         return RecipeWire(id, updatedAt, null, entry)
     }

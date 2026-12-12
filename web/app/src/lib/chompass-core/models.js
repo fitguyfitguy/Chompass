@@ -177,6 +177,7 @@
  * @property {number|null} [nutritionFiber]
  * @property {number|null} [nutritionSugar]
  * @property {number|null} [nutritionSodium]
+ * @property {string|null} [notes]
  */
 
 /**

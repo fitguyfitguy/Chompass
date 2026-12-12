@@ -523,6 +523,7 @@ export function exportSyncDocument(input) {
         nutrition_fiber_g: r.nutritionFiber ?? null,
         nutrition_sugar_g: r.nutritionSugar ?? null,
         nutrition_sodium_mg: r.nutritionSodium ?? null,
+        notes: r.notes ?? null,
         ingredients: (r.ingredients ?? []).map((ing) => ({
           id: ing.id,
           name: ing.name,
@@ -856,6 +857,7 @@ export function liveRecipesFromSync(wires) {
       nutritionFiber: w.nutrition_fiber_g ?? null,
       nutritionSugar: w.nutrition_sugar_g ?? null,
       nutritionSodium: w.nutrition_sodium_mg ?? null,
+      notes: w.notes ?? null,
       ingredients: (w.ingredients ?? []).map((/** @type {any} */ ing) => ({
         id: String(ing.id ?? crypto.randomUUID()),
         name: String(ing.name ?? ""),
