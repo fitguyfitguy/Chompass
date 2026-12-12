@@ -26,6 +26,7 @@ import { ALL_MICRO_KEYS } from "./home-nutrients.js";
  * @property {"breakfast"|"lunch"|"dinner"|"snack"} mealType
  * @property {RecipeIngredient[]} ingredients
  * @property {string} createdAt
+ * @property {string|null} [notes]
  */
 
 /** @param {import('./chompass-core/models.js').FoodEntry} entry */

@@ -1,0 +1,8 @@
+• Mark any meal as meal prep with a toggle, and log it now when you eat it (Android).
+• Import Tandoor meal plans as planned entries, with recipe nutrition when linked (Android).
+• Log a saved recipe as a one-time variant and keep cooking notes on the recipe (Android).
+• The web app reloads offline after the first visit (web app).
+• Settings keeps your tracker toggles in sync after a sync or a late write (Android).
+• Undo keeps the food photo, and entries near a month boundary stay visible (Android).
+• Shared meals keep their serving units and ingredients, and body composition rides the body-metrics export (web app).
+• Charts use your local day, so a late-evening entry no longer lands on the next day (web app).

@@ -43,6 +43,7 @@ class SeedBackupRoundTripTest {
             )
         )
         val recipes = SampleDataGenerators.sampleRecipes(now = Instant.parse("2026-08-19T12:00:00Z"))
+            .mapIndexed { index, recipe -> if (index == 0) recipe.copy(notes = "Rest overnight.") else recipe }
         val backup = SeedBackup(
             entriesJson = "[]",
             weightsJson = "[]",
@@ -170,7 +171,9 @@ class SeedBackupRoundTripTest {
         assertEquals(setOf("fiber", "sugar"), decoded.settings?.progressNutrientAveragesSelection)
         assertEquals(false, decoded.settings?.progressShowGoalRule)
         assertEquals(1, json.decodeFromString(ListSerializer(WaterEntry.serializer()), decoded.waterJson!!).size)
-        assertEquals(4, json.decodeFromString(ListSerializer(app.chompass.models.Recipe.serializer()), decoded.recipesJson!!).size)
+        val decodedRecipes = json.decodeFromString(ListSerializer(app.chompass.models.Recipe.serializer()), decoded.recipesJson!!)
+        assertEquals(4, decodedRecipes.size)
+        assertEquals("Rest overnight.", decodedRecipes.first().notes)
         assertEquals("oats", json.decodeFromString(ListSerializer(FoodEntry.serializer()), decoded.favoritesJson!!).single().favoriteKey)
         assertEquals(16, json.decodeFromString(ListSerializer(ChatMessage.serializer()), decoded.chatJson!!).size)
 

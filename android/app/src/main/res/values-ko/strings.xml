@@ -1196,10 +1196,8 @@
     <string name="import_body_metrics_unsupported">지원되지 않는 파일이에요. 지원: Chompass JSON/CSV, openScale CSV, 일반 체중 CSV.</string>
     <string name="import_diary_empty">이 파일에는 가져올 일기 기록이 없어요.</string>
     <string name="import_diary_failed">가져오기 실패: %1$s</string>
-    <string name="import_diary_malformed">잘못된 JSON: %1$s</string>
     <string name="import_diary_success_count">음식 기록 %1$d개를 가져왔어요.</string>
     <string name="import_diary_title">음식 일기 가져오기(JSON)</string>
-    <string name="import_diary_unsupported">지원되지 않는 일기 파일: %1$s. Fud AI, NoFUD 또는 Chompass의 JSON 1.0 또는 1.1 버전을 사용하세요.</string>
     <string name="import_note">보낸 사람과 동일한 정확한 영양 데이터로 내 기록에 추가돼요. 사진은 포함되지 않아요.</string>
     <string name="import_sync_failed">동기화 가져오기 실패: %1$s</string>
     <string name="import_sync_success">동기화 문서를 가져왔어요.</string>

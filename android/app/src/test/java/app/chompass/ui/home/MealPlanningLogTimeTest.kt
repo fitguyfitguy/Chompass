@@ -34,6 +34,15 @@ class MealPlanningLogTimeTest {
     }
 
     @Test
+    fun plannedFor_mealPrepToggle_trueEvenForPastTodayTime() {
+        // #204: the explicit toggle passes planAction=true, so a past same-day
+        // clock time still saves as planned prep.
+        val pastToday = today.atTime(12, 0).atZone(zone).toInstant()
+        assertTrue(plannedFor(true, planAction = true, entryTimestamp = pastToday, now = now))
+        assertFalse(plannedFor(true, planAction = false, entryTimestamp = pastToday, now = now))
+    }
+
+    @Test
     fun plannedFor_modeOn_futureTimestampTrue() {
         assertTrue(plannedFor(true, planAction = false, entryTimestamp = tomorrowStamp(), now = now))
         assertTrue(plannedFor(true, planAction = false, entryTimestamp = laterToday(), now = now))

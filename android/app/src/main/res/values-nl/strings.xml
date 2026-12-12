@@ -1168,10 +1168,8 @@
     <string name="import_body_metrics_unsupported">Niet-ondersteund bestand. Ondersteund: Chompass JSON/CSV, openScale CSV of een algemene gewichts-CSV.</string>
     <string name="import_diary_empty">Dit bestand bevat geen dagboekitems om te importeren.</string>
     <string name="import_diary_failed">Importeren mislukt: %1$s</string>
-    <string name="import_diary_malformed">Ongeldige JSON: %1$s</string>
     <string name="import_diary_success_count">%1$d voedingsitems geïmporteerd.</string>
     <string name="import_diary_title">Voedingsdagboek importeren (JSON)</string>
-    <string name="import_diary_unsupported">Niet-ondersteund dagboekbestand: %1$s. Gebruik JSON-versie 1.0 of 1.1 van Fud AI, NoFUD of Chompass.</string>
     <string name="import_note">Wordt aan je logboek toegevoegd met de exacte voedingswaarden van de afzender. Geen foto inbegrepen.</string>
     <string name="import_sync_failed">Sync-import mislukt: %1$s</string>
     <string name="import_sync_success">Sync-document geïmporteerd.</string>

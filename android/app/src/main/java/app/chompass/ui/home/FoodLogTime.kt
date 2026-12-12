@@ -89,7 +89,7 @@ internal fun pasteMealType(
     PasteTime.Original -> sourceMealType
 }
 
-/** Planned iff mode is on and this is a plan action or the entry is stamped after now. */
+/** Planned iff mode is on and this is a plan action (plan-for-day or the meal prep toggle) or the entry is stamped after now. */
 internal fun plannedFor(
     mode: Boolean,
     planAction: Boolean,

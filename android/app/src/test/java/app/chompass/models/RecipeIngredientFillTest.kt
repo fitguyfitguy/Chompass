@@ -105,4 +105,32 @@ class RecipeIngredientFillTest {
         assertNull(filled.baseIron)
         assertNull(filled.baseCaffeine)
     }
+
+    @Test
+    fun withIngredients_fillAloneDoesNotShiftOverride_butStructuralEditsDo() {
+        val bread = RecipeIngredient(name = "Bread", baseCalories = 0, baseProtein = 0.0, baseCarbs = 0.0, baseFat = 0.0)
+        val imported = Recipe(
+            name = "Imported toast",
+            ingredients = listOf(bread),
+            nutritionCalories = 1480,
+            nutritionProtein = 52.0,
+        )
+        // Fill-missing measures the original ingredient in place (300 kcal).
+        // The source override already covers it, so the total must not move.
+        val filled = bread.copy(baseCalories = 300, baseProtein = 10.0)
+        val afterFill = imported.withIngredients(listOf(filled))
+        assertEquals(1480, afterFill.totalCalories)
+        assertEquals(52.0, afterFill.totalProtein, 1e-9)
+        // Scaling the filled ingredient moves the total by its filled base.
+        val scaled = imported.withIngredients(listOf(filled.copy(quantityScale = 2.0)))
+        assertEquals(1780, scaled.totalCalories)
+        assertEquals(62.0, scaled.totalProtein, 1e-9)
+        // An added ingredient moves the total by its full macros.
+        val honey = RecipeIngredient(name = "Honey", baseCalories = 280, baseProtein = 0.0, baseCarbs = 77.0, baseFat = 0.0)
+        val added = imported.withIngredients(listOf(filled, honey))
+        assertEquals(1760, added.totalCalories)
+        // Removing an unfilled original leaves the source total standing.
+        val removed = imported.withIngredients(emptyList())
+        assertEquals(1480, removed.totalCalories)
+    }
 }

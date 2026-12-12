@@ -189,7 +189,7 @@ data class OnboardingState(
         bodyFatUpdatedAt = bodyFatUpdatedAt,
         goalBodyFatPercentage = if (bodyFatPercentage != null) goalBodyFatPercentage else null,
         weeklyChangeKg = if (goal == WeightGoal.MAINTAIN) null else weeklyChangeKg,
-        goalWeightKg = if (goal == WeightGoal.MAINTAIN) null else goalWeightKg,
+        goalWeightKg = goalWeightKg,
         customCalories = customCalories,
         customProtein = customProtein,
         customCarbs = customCarbs,
@@ -511,9 +511,10 @@ class OnboardingViewModel(private val container: AppContainer) : ViewModel() {
                     container.foodAnalysis.calculateGoals(state.buildProfile(goalSourceFor(state)), forecast = null, heightMetric = state.heightMetric, weightMetric = state.weightMetric)
                 }
             }.getOrNull()
-            if (result != null) {
+            if (result != null && !planEdited) {
                 // Same write path as Settings: clamp + MacroBalance so the seeded
-                // custom targets actually add up.
+                // custom targets actually add up. A hand-tuned plan wins: the
+                // setters own planEdited, so a rerun never clobbers it.
                 val applied = state.buildProfile(goalSourceFor(state))
                     .applyingAiGoals(result.calories, result.protein, result.carbs, result.fat)
                 _ui.value = _ui.value.copy(
@@ -605,7 +606,13 @@ class OnboardingViewModel(private val container: AppContainer) : ViewModel() {
             planCalcJob?.cancel()
             planCalcJob = null
         }
-        val prevStep = OnboardingStep.values().getOrNull(_ui.value.step.ordinal - 1) ?: return
+        // PLAN_READY steps past the build screen: returning to BUILDING_PLAN
+        // would rerun the AI calc and overwrite the plan the user just read.
+        val prevStep = if (_ui.value.step == OnboardingStep.PLAN_READY) {
+            OnboardingStep.PROVIDER
+        } else {
+            OnboardingStep.values().getOrNull(_ui.value.step.ordinal - 1) ?: return
+        }
         _ui.value = _ui.value.copy(step = prevStep)
     }
 

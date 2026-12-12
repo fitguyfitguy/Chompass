@@ -4,7 +4,31 @@ All notable changes to Chompass are documented here.
 
 Style: entries follow the release-text style guide (maintainer-local, not published; user-visible first, no internals). The version section is pasted verbatim onto the Codeberg release.
 
-## [Unreleased]
+## [6.5.0] - 2026-12-12
+
+### Added
+
+- **Any meal can be marked as meal prep** (Android): with meal planning on, the food logging screens gain a Mark as meal prep toggle next to the time setting. Turn it on and the entry saves as planned prep at any time of day, even a time that has already passed. It shows as planned and becomes eaten when you tap Log now. The toggle also appears when editing an existing entry, so a logged meal can be turned into prep and back. By DontBlameMe. Closes Codeberg [#204](https://codeberg.org/fitguy/Chompass/issues/204) by @cilgin
+- **Recipes can be logged as a one-time variant** (Android): the tune button on a saved recipe in Saved Meals → Recipes opens the recipe builder for that one log. Change ingredient amounts, swap, add or remove ingredients, then tap Log Now. The saved recipe stays as it is and no new saved recipe is created. Closes Codeberg [#200](https://codeberg.org/fitguy/Chompass/issues/200) in part.
+- **Recipes carry cooking notes** (Android): the recipe builder gains a cooking notes field for preparation steps and personal notes. Notes save with the recipe and ride sync and export like the rest of the recipe. The web app carries the field through sync too, ready for a future editor.
+- **Meal plans import from Tandoor** (Android): the Tandoor import sheet gains a Meal plans mode. Pick the coming week or the coming 30 days, choose plans, and they land as planned entries on their plan dates. Recipe-linked plans carry the imported recipe nutrition, and plans with only a title or note arrive as name-only planned entries. Importing the same plans again skips the entries it already created. Follows Codeberg #197.
+
+### Fixed
+
+- **The web app reloads offline** (web app): the service worker now precaches every module the app shell imports, so a reload without a connection no longer shows the load-failed screen.
+- **Settings keeps your tracker toggles in sync** (Android): the Trackers hub now follows the stored settings, so a sync apply or a late write no longer leaves stale rows until the screen is reopened.
+- **Undo keeps the food photo** (Android): deleting a food entry and tapping Undo no longer loses its photo.
+- **Entries near a month boundary stay visible** (Android): an entry logged near midnight at a month edge no longer disappears after a timezone change.
+- **The saved-food snackbar clears** (Android): dismissing it no longer replays it.
+- **A failed background write no longer crashes the app** (Android): fire-and-forget home actions now log the failure instead of taking the process down.
+- **Shared meals keep their serving units and ingredients** (web app): re-logging a shared meal no longer drops its constituents or serving options.
+- **Body composition rides the body-metrics export** (web app): scale composition rows are included on export and import.
+- **Charts use your local day** (web app): weight, body-fat, and composition charts no longer shift a late-evening entry to the next day.
+
+### Changed
+
+- **The app is easier to read and navigate** (Android): spacing, contrast, and copy pass across Home, Progress, Settings, Coach, and onboarding; onboarding gains Skip and Finish; Settings search covers more terms.
+- **New web-app strings are translated into German and the new controls carry screen-reader labels** (web app).
 
 ### Added
 

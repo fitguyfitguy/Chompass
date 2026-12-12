@@ -122,6 +122,7 @@ private fun BodyMeasurementsHistorySheet(
 ) {
     val state = rememberChompassSheetState()
     val sheetSurface = MaterialTheme.colorScheme.surfaceContainerLow
+    var pendingDeleteId by remember { mutableStateOf<java.util.UUID?>(null) }
     ChompassBottomSheet(
         onDismiss = onDismiss,
         sheetState = state,
@@ -149,7 +150,7 @@ private fun BodyMeasurementsHistorySheet(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
-                            IconButton(onClick = { onDelete(entry.id) }) {
+                            IconButton(onClick = { pendingDeleteId = entry.id }) {
                                 Icon(
                                     Icons.Filled.Delete,
                                     contentDescription = stringResource(R.string.action_delete),
@@ -164,6 +165,17 @@ private fun BodyMeasurementsHistorySheet(
             }
             Spacer(Modifier.height(16.dp))
         }
+    }
+    pendingDeleteId?.let { id ->
+        ConfirmDeleteDialog(
+            title = stringResource(R.string.progress_delete_entry_title),
+            message = stringResource(R.string.progress_delete_entry_message),
+            onConfirm = {
+                onDelete(id)
+                pendingDeleteId = null
+            },
+            onDismiss = { pendingDeleteId = null },
+        )
     }
 }
 
@@ -223,7 +235,7 @@ fun BodyMeasurementsScreen(container: AppContainer, onBack: () -> Unit) {
         ) {
             item {
                 Text(
-                    "Optional. Chompass turns these into waist-to-hip, waist-to-height, body-fat %, and frame size, and reads them when it recalculates your goals and in Coach.",
+                    stringResource(R.string.body_measurements_intro),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

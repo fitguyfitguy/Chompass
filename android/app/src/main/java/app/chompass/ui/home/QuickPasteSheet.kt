@@ -58,8 +58,9 @@ import kotlin.math.roundToInt
 @Composable
 internal fun QuickPasteSheet(
     isSaving: Boolean,
+    planningMode: Boolean = false,
     onDismiss: () -> Unit,
-    onSave: (List<QuickPasteDraft>) -> Unit,
+    onSave: (List<QuickPasteDraft>, Boolean) -> Unit,
 ) {
     val state = rememberSaveable(saver = QuickPasteState.Saver) { QuickPasteState() }
     val scrollState = rememberScrollState()
@@ -72,6 +73,7 @@ internal fun QuickPasteSheet(
             isSaving = isSaving,
             onDismiss = onDismiss,
             onSave = onSave,
+            planningMode = planningMode,
             scrollState = scrollState,
         )
     }
@@ -85,11 +87,13 @@ internal fun QuickPasteSheet(
 internal fun QuickPasteSheetContent(
     state: QuickPasteState,
     isSaving: Boolean,
+    planningMode: Boolean = false,
     onDismiss: () -> Unit,
-    onSave: (List<QuickPasteDraft>) -> Unit,
+    onSave: (List<QuickPasteDraft>, Boolean) -> Unit,
     modifier: Modifier = Modifier,
     scrollState: androidx.compose.foundation.ScrollState = rememberScrollState(),
 ) {
+    var mealPrep by rememberSaveable { mutableStateOf(false) }
     Column(modifier.fillMaxWidth().imePadding()) {
         SheetReviewToolbar(
             title = stringResource(R.string.quick_paste_title),
@@ -142,9 +146,12 @@ internal fun QuickPasteSheetContent(
                 QuickPasteRowFields(row = row, index = index)
             }
 
+            if (planningMode) {
+                MealPrepToggleRow(checked = mealPrep, onCheckedChange = { mealPrep = it })
+            }
             ChompassPrimaryButton(
                 text = stringResource(R.string.action_save),
-                onClick = { state.requestSave(isSaving)?.let(onSave) },
+                onClick = { state.requestSave(isSaving)?.let { drafts -> onSave(drafts, mealPrep) } },
                 enabled = state.canSave && !isSaving,
                 modifier = Modifier
                     .fillMaxWidth()

@@ -145,7 +145,8 @@ private fun providerSwitchClearsSettings(ui: SettingsUiState): Boolean =
     ui.apiKeyMasked.isNotEmpty() ||
         !ui.activeProfile?.baseUrl.isNullOrBlank() ||
         ui.activeProfile?.visionModel != null ||
-        ui.activeProfile?.coachModel != null
+        ui.activeProfile?.coachModel != null ||
+        ui.activeProfile?.analysisModel != null
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -816,7 +817,13 @@ internal fun SettingsSheets(
                     HeightSheet(
                         current = cm,
                         useMetric = ui.heightMetric,
-                        onUnitChange = { metric -> vm.setHeightUnit(if (metric) "cm" else "ftin") },
+                        // Height and weight units move together: a metric height
+                        // with a pounds weight is a mixed state the rows cannot
+                        // show.
+                        onUnitChange = { metric ->
+                            vm.setHeightUnit(if (metric) "cm" else "ftin")
+                            vm.setWeightUnit(if (metric) "kg" else "lbs")
+                        },
                         onSave = { newCm -> vm.updateProfile { it.copy(heightCm = newCm.toDouble()) }; onDismiss() },
                         onDismiss = onDismiss
                     )
@@ -827,7 +834,10 @@ internal fun SettingsSheets(
                         titleText = stringResource(R.string.sheet_weight),
                         current = kg,
                         useMetric = ui.weightMetric,
-                        onUnitChange = { metric -> vm.setWeightUnit(if (metric) "kg" else "lbs") },
+                        onUnitChange = { metric ->
+                            vm.setWeightUnit(if (metric) "kg" else "lbs")
+                            vm.setHeightUnit(if (metric) "cm" else "ftin")
+                        },
                         onSave = { newKg -> vm.saveCurrentWeight(newKg); onDismiss() },
                         onDismiss = onDismiss
                     )

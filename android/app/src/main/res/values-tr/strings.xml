@@ -1488,8 +1488,6 @@
     <string name="import_diary_title">Yiyecek Günlüğü JSON\'u İçe Aktar</string>
     <string name="import_diary_success_count">%1$d yiyecek kaydı içe aktarıldı.</string>
     <string name="import_diary_empty">Bu dosyada içe aktarılacak günlük kaydı yok.</string>
-    <string name="import_diary_unsupported">Desteklenmeyen günlük dosyası: %1$s. Fud AI, NoFUD veya Chompass\'tan JSON biçimi 1.0 veya 1.1 kullanın.</string>
-    <string name="import_diary_malformed">Geçersiz JSON: %1$s</string>
     <string name="import_diary_failed">İçe aktarma başarısız: %1$s</string>
     <string name="export_range">Aralık</string>
     <string name="export_format">Biçim</string>

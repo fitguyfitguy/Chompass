@@ -389,7 +389,14 @@ export async function maybeShowFillGapsBanner(appPrefs) {
       dismissBanner(scan);
       banner?.remove();
     });
+    banner.tabIndex = 0;
     banner.addEventListener("click", () => {
+      removeFillGapsBanner();
+      openFillGapsSheet();
+    });
+    banner.addEventListener("keydown", (ev) => {
+      if (ev.key !== "Enter" && ev.key !== " ") return;
+      ev.preventDefault();
       removeFillGapsBanner();
       openFillGapsSheet();
     });

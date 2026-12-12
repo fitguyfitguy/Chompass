@@ -10,6 +10,7 @@
  * 3. Emit a trend point only when that window contains at least [minDaysInWindow]
  *    distinct weigh-in days.
  */
+import { localIsoDate } from "../date.js";
 
 export const WEIGHT_TREND_WINDOW_DAYS = 7;
 export const WEIGHT_TREND_MIN_DAYS = 2;
@@ -50,7 +51,7 @@ function isoFromEpochDay(day) {
 }
 
 /**
- * Average same-calendar-day weigh-ins (ISO date prefix of input.date).
+ * Average same-calendar-day weigh-ins (local ISO date of input.date).
  * @param {WeightTrendInput[]} weighIns
  * @returns {{ date: string, valueKg: number }[]}
  */
@@ -58,7 +59,7 @@ export function averageWeightByDay(weighIns) {
   /** @type {Map<string, { sum: number, n: number }>} */
   const byDay = new Map();
   for (const w of weighIns) {
-    const day = String(w.date).slice(0, 10);
+    const day = localIsoDate(new Date(w.date));
     if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || !(w.weightKg > 0)) continue;
     const acc = byDay.get(day) ?? { sum: 0, n: 0 };
     acc.sum += w.weightKg;

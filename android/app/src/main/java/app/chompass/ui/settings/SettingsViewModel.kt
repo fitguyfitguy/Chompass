@@ -61,6 +61,8 @@ import app.chompass.services.SupplementReminderPlanner
 import app.chompass.services.LauncherShortcuts
 import app.chompass.services.PerfLog
 import app.chompass.data.SettingsPrefsHydration
+import app.chompass.data.TrackerPrefs
+import app.chompass.data.trackerPrefs
 import app.chompass.data.loadLastGoalChangeSheet
 import app.chompass.data.saveLastGoalChangeSheet
 import app.chompass.data.GoalRecalcTierOverride
@@ -378,12 +380,70 @@ private data class EarlyHydration(
     val onDeviceModels: List<String>,
 )
 
+/**
+ * Copies the store-driven tracker + reminder slice onto the UI state. Used by
+ * the tracker store collector and by [commitSettingsHydrate] so both paths
+ * paint the same fields from the same source (Codeberg #203).
+ */
+internal fun SettingsUiState.withTrackerPrefs(prefs: TrackerPrefs): SettingsUiState = copy(
+    notificationsEnabled = prefs.notificationsEnabled,
+    streakReminderEnabled = prefs.streakReminderEnabled,
+    streakReminderHour = prefs.streakReminderHour,
+    streakReminderMinute = prefs.streakReminderMinute,
+    dailySummaryEnabled = prefs.dailySummaryEnabled,
+    dailySummaryHour = prefs.dailySummaryHour,
+    dailySummaryMinute = prefs.dailySummaryMinute,
+    ongoingSummaryEnabled = prefs.ongoingSummaryEnabled,
+    weightReminderEnabled = prefs.weightReminderEnabled,
+    weightReminderHour = prefs.weightReminderHour,
+    weightReminderMinute = prefs.weightReminderMinute,
+    bodyFatReminderEnabled = prefs.bodyFatReminderEnabled,
+    bodyFatReminderHour = prefs.bodyFatReminderHour,
+    bodyFatReminderMinute = prefs.bodyFatReminderMinute,
+    waterTrackingEnabled = prefs.waterTrackingEnabled,
+    waterDailyGoalMl = prefs.waterDailyGoalMl,
+    waterQuickPresetsMl = prefs.waterQuickPresetsMl,
+    nicotineTrackingEnabled = prefs.nicotineTrackingEnabled,
+    nicotineDailyLimit = prefs.nicotineDailyLimit,
+    nicotineQuickKinds = prefs.nicotineQuickKinds,
+    nicotinePresets = prefs.nicotinePresets,
+    dailyNotesEnabled = prefs.dailyNotesEnabled,
+    mealTimesEnabled = prefs.mealTimesEnabled,
+    mealPlanningEnabled = prefs.mealPlanningEnabled,
+    caffeineTrackingEnabled = prefs.caffeineTrackingEnabled,
+    caffeineQuickKinds = prefs.caffeineQuickKinds,
+    caffeinePresets = prefs.caffeinePresets,
+    fastingEnabled = prefs.fastingEnabled,
+    supplementReminders = prefs.supplementReminders,
+    fastingGoalHours = prefs.fastingGoalHours,
+    fastingEatHours = prefs.fastingEatHours,
+    fastingGoalNotificationEnabled = prefs.fastingGoalNotificationEnabled,
+    fastingEndReminderLeadMinutes = prefs.fastingEndReminderLeadMinutes,
+    fastingAutoWindows = prefs.fastingAutoWindows,
+    fastingStartHour = prefs.fastingStartHour,
+    fastingStartMinute = prefs.fastingStartMinute,
+    fastingStartReminderEnabled = prefs.fastingStartReminderEnabled,
+    fastingStartReminderLeadMinutes = prefs.fastingStartReminderLeadMinutes,
+    waterReminderEnabled = prefs.waterReminderEnabled,
+    waterDynamicEnabled = prefs.waterDynamicEnabled,
+    waterBaseSource = prefs.waterBaseSource,
+    waterManualTempC = prefs.waterManualTempC,
+    waterUseProfileActivity = prefs.waterUseProfileActivity,
+    waterFoodWaterEnabled = prefs.waterFoodWaterEnabled,
+    waterAwakeStartMinutes = prefs.waterAwakeStartMinutes,
+    waterAwakeEndMinutes = prefs.waterAwakeEndMinutes,
+    waterCupSizeMl = prefs.waterCupSizeMl,
+    goalReachedNotificationsEnabled = prefs.goalReachedNotificationsEnabled,
+    appUpdateNotificationsEnabled = prefs.appUpdateNotificationsEnabled,
+)
+
 internal fun commitSettingsHydrate(
     current: SettingsUiState,
     incoming: SettingsUiState,
     writeGenAtStart: Int,
     writeGenNow: Int,
     storePaintedHomeDisplay: HomeDisplayPreferences? = null,
+    storePaintedTrackerPrefs: TrackerPrefs? = null,
 ): SettingsUiState {
     val hydrated = if (writeGenAtStart == writeGenNow) incoming
     else current.copy(
@@ -413,7 +473,18 @@ internal fun commitSettingsHydrate(
     // its pre-toggle snapshot and used to flip the toggle visually back.
     // null = the collector has not painted yet (cold start), so the snapshot
     // still paints and no default flashes.
-    return hydrated.copy(
+    // The tracker + reminder slice is store-driven too (Codeberg #203): a
+    // wholesale hydration (e.g. a WebDAV sync apply) commits from a snapshot
+    // read before the write, and the Trackers hub used to keep the stale
+    // values for the life of the activity-scoped VM. Once the tracker
+    // collector has painted, its value wins; null = cold start, so the
+    // snapshot still paints and no default flashes.
+    val withTrackers = if (storePaintedTrackerPrefs != null) {
+        hydrated.withTrackerPrefs(storePaintedTrackerPrefs)
+    } else {
+        hydrated
+    }
+    return withTrackers.copy(
         profiles = current.profiles.ifEmpty { incoming.profiles },
         activeProfile = current.activeProfile ?: incoming.activeProfile,
         fallbackProfileId = current.fallbackProfileId ?: incoming.fallbackProfileId,
@@ -458,6 +529,14 @@ class SettingsViewModel(val container: AppContainer) : ViewModel() {
      * Codeberg #92. Main-thread only, like [settingsWriteGen].
      */
     private var paintedHomeDisplay: HomeDisplayPreferences? = null
+
+    /**
+     * Last emission of the tracker store collector, or null before its first
+     * paint. Lets [commitSettingsHydrate] keep the store-driven tracker slice
+     * over the (possibly stale) hydration snapshot — Codeberg #203.
+     * Main-thread only, like [settingsWriteGen].
+     */
+    private var paintedTrackerPrefs: TrackerPrefs? = null
 
     /** True when [profile]'s goal inputs differ from the last-recalculated baseline. */
     private fun needsRecalc(profile: app.chompass.models.UserProfile?): Boolean =
@@ -784,7 +863,14 @@ class SettingsViewModel(val container: AppContainer) : ViewModel() {
                 val sheet = runCatching { container.prefs.loadLastGoalChangeSheet() }.getOrNull()
                 state to sheet
             }
-            _ui.value = commitSettingsHydrate(_ui.value, state, hydrateGen, settingsWriteGen, paintedHomeDisplay)
+            _ui.value = commitSettingsHydrate(
+                _ui.value,
+                state,
+                hydrateGen,
+                settingsWriteGen,
+                paintedHomeDisplay,
+                paintedTrackerPrefs,
+            )
             if (hydrateGen == settingsWriteGen) {
                 _ui.update { it.copy(lastRecalcSheet = sheet) }
             } else {
@@ -796,6 +882,13 @@ class SettingsViewModel(val container: AppContainer) : ViewModel() {
             .onEach { display ->
                 paintedHomeDisplay = display
                 _ui.value = _ui.value.copy(homeDisplay = display)
+            }
+            .launchIn(viewModelScope)
+
+        container.prefs.trackerPrefs
+            .onEach { prefs ->
+                paintedTrackerPrefs = prefs
+                _ui.value = _ui.value.withTrackerPrefs(prefs)
             }
             .launchIn(viewModelScope)
 

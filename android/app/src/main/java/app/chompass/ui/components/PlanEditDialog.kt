@@ -15,12 +15,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import app.chompass.R
 import app.chompass.models.CalorieSafety
 import app.chompass.models.EnergyFormat
 import app.chompass.ui.navigation.LocalEnergyUnit
 import app.chompass.ui.theme.AppColors
+import app.chompass.ui.theme.AppSpacing
 
 /** The four plan values a user can hand-edit (onboarding Plan Ready step and
  *  the Recalculate confirm sheet). */
@@ -80,7 +80,7 @@ internal fun PlanEditDialog(
         )
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+            horizontalArrangement = Arrangement.spacedBy(AppSpacing.Sm, Alignment.End),
         ) {
             if (onReset != null) {
                 TextButton(onClick = onReset) { Text(stringResource(R.string.action_reset)) }

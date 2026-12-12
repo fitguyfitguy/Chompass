@@ -5,6 +5,7 @@ import androidx.annotation.ArrayRes
 import androidx.annotation.StringRes
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ShowChart
+import androidx.compose.material.icons.outlined.BlurOn
 import androidx.compose.material.icons.outlined.Brightness6
 import androidx.compose.material.icons.outlined.Calculate
 import androidx.compose.material.icons.outlined.CalendarToday
@@ -15,6 +16,7 @@ import androidx.compose.material.icons.outlined.Equalizer
 import androidx.compose.material.icons.outlined.Favorite
 import androidx.compose.material.icons.outlined.FilterAlt
 import androidx.compose.material.icons.outlined.Flag
+import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Forum
 import androidx.compose.material.icons.outlined.Key
@@ -233,6 +235,8 @@ internal val SETTINGS_INDEX: List<SettingsIndexEntry> = listOf(
 
     SettingsIndexEntry(R.string.settings_group_app_display, R.string.settings_week_starts,
         R.array.settings_search_kw_week_starts, ChompassRoutes.CUSTOMIZE_PROGRESS, Icons.Outlined.CalendarToday),
+    SettingsIndexEntry(R.string.settings_group_app_display, R.string.settings_glass_blur,
+        R.array.settings_search_kw_glass_blur, ChompassRoutes.SETTINGS_APP, Icons.Outlined.BlurOn),
 
     // — Trackers & Reminders —
     SettingsIndexEntry(R.string.settings_group_trackers, R.string.settings_water_title,
@@ -277,6 +281,18 @@ internal val SETTINGS_INDEX: List<SettingsIndexEntry> = listOf(
         R.array.settings_search_kw_gemini_google_search, ChompassRoutes.SETTINGS_AI, Icons.Outlined.Search),
     SettingsIndexEntry(R.string.settings_group_ai, R.string.settings_section_fallback,
         R.array.settings_search_kw_section_fallback, ChompassRoutes.SETTINGS_AI, Icons.Outlined.SmartToy),
+    SettingsIndexEntry(R.string.settings_group_ai, R.string.settings_ai_profile,
+        R.array.settings_search_kw_ai_profile, ChompassRoutes.SETTINGS_AI, Icons.Outlined.Person),
+    SettingsIndexEntry(R.string.settings_group_ai, R.string.settings_ai_feature_routing,
+        R.array.settings_search_kw_ai_feature_routing, ChompassRoutes.SETTINGS_AI, Icons.Outlined.Tune),
+    SettingsIndexEntry(R.string.settings_group_ai, R.string.settings_goal_tier,
+        R.array.settings_search_kw_goal_tier, ChompassRoutes.SETTINGS_AI, Icons.Outlined.TrackChanges),
+    SettingsIndexEntry(R.string.settings_group_ai, R.string.settings_ai_reasoning_effort,
+        R.array.settings_search_kw_ai_reasoning_effort, ChompassRoutes.SETTINGS_AI, Icons.Outlined.Speed),
+    SettingsIndexEntry(R.string.settings_group_ai, R.string.settings_fill_missing_reminders,
+        R.array.settings_search_kw_fill_missing_reminders, ChompassRoutes.SETTINGS_AI, Icons.Outlined.Notifications),
+    SettingsIndexEntry(R.string.settings_group_ai, R.string.settings_fill_missing_row,
+        R.array.settings_search_kw_fill_missing_row, ChompassRoutes.SETTINGS_AI, Icons.Outlined.FilterAlt),
 
     // — Speech-to-Text —
     SettingsIndexEntry(R.string.settings_section_speech, R.string.settings_section_speech,
@@ -309,6 +325,8 @@ internal val SETTINGS_INDEX: List<SettingsIndexEntry> = listOf(
         R.array.settings_search_kw_sync, ChompassRoutes.syncRoute("search"), Icons.Outlined.Sync),
     SettingsIndexEntry(R.string.settings_group_data, R.string.settings_saved_foods,
         R.array.settings_search_kw_saved_foods, ChompassRoutes.SETTINGS_FOOD_LIBRARY, Icons.Outlined.Restaurant),
+    SettingsIndexEntry(R.string.settings_group_data, R.string.settings_local_backup_section,
+        R.array.settings_search_kw_local_backup, ChompassRoutes.SETTINGS_SYNC, Icons.Outlined.FolderOpen),
     SettingsIndexEntry(R.string.settings_danger_zone, R.string.settings_clear_food_log,
         R.array.settings_search_kw_clear_food_log, ChompassRoutes.SETTINGS_DATA, Icons.Outlined.DeleteForever),
     SettingsIndexEntry(R.string.settings_danger_zone, R.string.settings_reset_diary,
