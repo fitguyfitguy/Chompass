@@ -143,6 +143,8 @@ fun EditFoodEntrySheet(
     useSystemDateTimePickers: Boolean = false,
     dayEntries: List<FoodEntry> = emptyList(),
     mealTimesEnabled: Boolean = true,
+    /** Meal planning mode: shows the "Mark as meal prep" toggle (#204). */
+    planningMode: Boolean = false,
     /** #159: one-shot from a saved-food tap: open with the amount ready to type. */
     focusServingAmountOnOpen: Boolean = false,
     onReprocess: suspend (
@@ -312,6 +314,7 @@ fun EditFoodEntrySheet(
     val initialLoggedAt = remember(entry.id, entry.timestamp) { entry.timestamp.atZone(zone) }
     var loggedDate by remember(entry.id, entry.timestamp) { mutableStateOf(initialLoggedAt.toLocalDate()) }
     var loggedTime by remember(entry.id, entry.timestamp) { mutableStateOf(initialLoggedAt.toLocalTime().withSecond(0).withNano(0)) }
+    var mealPrep by remember(entry.id, entry.planned) { mutableStateOf(entry.planned) }
     var showDatePicker by remember { mutableStateOf(false) }
     var showTimePicker by remember { mutableStateOf(false) }
     var applyTimeToMeal by remember(entry.id) { mutableStateOf(false) }
@@ -382,6 +385,7 @@ fun EditFoodEntrySheet(
                     fat = saveMath.scaledMacro(editableFat),
                     timestamp = loggedDate.atTime(loggedTime).atZone(zone).toInstant(),
                     mealType = mealType,
+                    planned = mealPrep,
                     customNote = noteText.trim().takeIf { it.isNotEmpty() },
                     servingSizeGrams = ServingUnitOption.persistedServingGrams(recordedServing, servingTouched, servingGrams),
                     servingUnitOptions = servingUnitOptions,
@@ -759,6 +763,10 @@ fun EditFoodEntrySheet(
                             color = MaterialTheme.colorScheme.primary,
                             fontWeight = FontWeight.Medium
                         )
+                    }
+                    if (planningMode) {
+                        SheetHairline()
+                        MealPrepToggleRow(checked = mealPrep, onCheckedChange = { mealPrep = it })
                     }
                     if (siblingCount > 0 && timeChanged) {
                         SheetHairline()

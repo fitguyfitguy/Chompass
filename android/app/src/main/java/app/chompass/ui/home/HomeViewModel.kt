@@ -2859,6 +2859,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
         selectedServingQuantity: Double? = null,
         editedAnalysis: FoodAnalysis? = null,
         logTime: LocalTime? = null,
+        mealPrep: Boolean = false,
     ) {
         val pendingAnalysis = _ui.value.pendingAnalysis
         val analysis = editedAnalysis ?: pendingAnalysis ?: return
@@ -2939,7 +2940,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
                         microsCompositionSignature = app.chompass.models.microsCompositionSignature(constituents),
                         planned = plannedFor(
                             _ui.value.mealPlanningEnabled,
-                            planAction = false,
+                            planAction = mealPrep,
                             entryTimestamp = stamp,
                             now = stampNow,
                         ),
@@ -3209,6 +3210,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
         editedAnalysis: FoodAnalysis,
         resumeCapture: Boolean,
         logTime: LocalTime? = null,
+        mealPrep: Boolean = false,
     ) {
         val imageBytes = _ui.value.pendingImageBytes
         val source = _ui.value.pendingReviewSource?.source
@@ -3232,6 +3234,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
             mealType = existing?.mealType ?: mealType,
             items = (existing?.items ?: emptyList()) + item,
             logTime = logTime ?: existing?.logTime,
+            mealPrep = mealPrep || existing?.mealPrep == true,
         )
         val previousDraftImage = _ui.value.pendingDraftImageFilename
         _ui.update { it.copy(
@@ -3361,7 +3364,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
                     it.copy(
                         planned = plannedFor(
                             _ui.value.mealPlanningEnabled,
-                            planAction = false,
+                            planAction = draft.mealPrep,
                             entryTimestamp = timestamp,
                             now = stampNow,
                         )
@@ -4140,6 +4143,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
         selectedServingUnit: String? = null,
         selectedServingQuantity: Double? = null,
         logTime: LocalTime,
+        mealPrep: Boolean = false,
     ) {
         if (_ui.value.saving) return
         viewModelScope.launch {
@@ -4159,6 +4163,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
                     selectedServingUnit = selectedServingUnit,
                     selectedServingQuantity = selectedServingQuantity,
                     logTime = logTime,
+                    mealPrep = mealPrep,
                 )
                 // Health Connect mirroring is the slowest save step (IPC). Run it
                 // in the background so the sheet can dismiss as soon as the diary
@@ -4189,6 +4194,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
         selectedServingUnit: String? = null,
         selectedServingQuantity: Double? = null,
         logTime: LocalTime,
+        mealPrep: Boolean = false,
     ): FoodEntry {
         val entry = buildManualEntry(
             name = name,
@@ -4203,6 +4209,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
             selectedServingUnit = selectedServingUnit,
             selectedServingQuantity = selectedServingQuantity,
             logTime = logTime,
+            mealPrep = mealPrep,
             takenNames = container.foodRepository.existingFoodIdentityKeys().toMutableSet(),
         )
         container.foodRepository.addEntry(entry, writeHealth = false)
@@ -4229,6 +4236,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
         selectedServingUnit: String? = null,
         selectedServingQuantity: Double? = null,
         logTime: LocalTime,
+        mealPrep: Boolean = false,
         takenNames: MutableSet<String>,
     ): FoodEntry {
         val uniqueName = disambiguateFoodName(name, takenNames)
@@ -4256,7 +4264,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
                 selectedServingQuantity = if (servingUnitOptions.isEmpty()) null else selectedServingQuantity,
                 planned = plannedFor(
                     _ui.value.mealPlanningEnabled,
-                    planAction = false,
+                    planAction = mealPrep,
                     entryTimestamp = stamp,
                     now = stampNow,
                 ),
@@ -4282,6 +4290,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
         drafts: List<app.chompass.services.quickpaste.QuickPasteDraft>,
         mealType: String = MealType.currentMealId,
         logTime: LocalTime,
+        mealPrep: Boolean = false,
     ) {
         if (drafts.isEmpty() || _ui.value.saving) return
         viewModelScope.launch {
@@ -4299,6 +4308,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
                         micronutrients = MicronutrientValues(fiber = draft.fiberG),
                         mealType = mealType,
                         logTime = logTime,
+                        mealPrep = mealPrep,
                         takenNames = takenNames,
                     )
                 }

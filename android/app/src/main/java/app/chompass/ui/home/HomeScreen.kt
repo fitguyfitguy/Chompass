@@ -1919,11 +1919,12 @@ fun HomeScreen(
             initialTime = ui.logTimeOverride ?: LocalTime.now(),
             useSystemDateTimePickers = useSystemDateTimePickers,
             mealTimesEnabled = ui.mealTimesEnabled,
+            planningMode = ui.mealPlanningEnabled,
             onDismiss = {
                 showManual = false
                 returnToAddFoodGrid()
             },
-            onSave = { name, kcal, p, c, f, micros, meal, servingGrams, unitOptions, selUnit, selQty, logTime ->
+            onSave = { name, kcal, p, c, f, micros, meal, servingGrams, unitOptions, selUnit, selQty, logTime, mealPrep ->
                 if (!ui.saving) {
                     showManual = false
                     addFoodFlowActive = false
@@ -1931,6 +1932,7 @@ fun HomeScreen(
                         name, kcal, p, c, f, micros, meal,
                         servingGrams, unitOptions, selUnit, selQty,
                         logTime,
+                        mealPrep = mealPrep,
                     )
                 }
             }
@@ -1940,11 +1942,12 @@ fun HomeScreen(
     if (showQuickPaste) {
         QuickPasteSheet(
             isSaving = ui.saving,
+            planningMode = ui.mealPlanningEnabled,
             onDismiss = {
                 showQuickPaste = false
                 returnToAddFoodGrid()
             },
-            onSave = { drafts ->
+            onSave = { drafts, mealPrep ->
                 // Saving is explicit: diary rows are created only from this
                 // callback, never from the parse itself, and only once per
                 // opened sheet (QuickPasteState.requestSave gates the repeat).
@@ -1960,6 +1963,7 @@ fun HomeScreen(
                             ui.logTimeOverride ?: LocalTime.now(),
                         ),
                         logTime = ui.logTimeOverride ?: LocalTime.now(),
+                        mealPrep = mealPrep,
                     )
                 }
             },
@@ -2305,6 +2309,7 @@ fun HomeScreen(
             useSystemDateTimePickers = useSystemDateTimePickers,
             dayEntries = ui.todayEntries,
             mealTimesEnabled = ui.mealTimesEnabled,
+            planningMode = ui.mealPlanningEnabled,
             focusServingAmountOnOpen = focusServingOnEdit,
             onReprocess = { updatedNote, editedMix, onProgress ->
                 if (editedMix != null) vm.reestimateFoodEntry(editedMix, onProgress)
@@ -2497,6 +2502,7 @@ fun HomeScreen(
                 LocalTime.now(),
             ),
             mealTimesEnabled = ui.mealTimesEnabled,
+            planningMode = ui.mealPlanningEnabled,
             logTimeOverride = ui.logTimeOverride,
             useSystemDateTimePickers = useSystemDateTimePickers,
             onLogTimeOverride = vm::setLogTimeOverride,
@@ -2523,7 +2529,7 @@ fun HomeScreen(
             } else {
                 null
             },
-            onSave = { name, grams, scale, mealType, selectedServingUnit, selectedServingQuantity, editedAnalysis, logTime ->
+            onSave = { name, grams, scale, mealType, selectedServingUnit, selectedServingQuantity, editedAnalysis, logTime, mealPrep ->
                 vm.saveAnalysis(
                     name = name,
                     servingGrams = grams,
@@ -2533,6 +2539,7 @@ fun HomeScreen(
                     selectedServingQuantity = selectedServingQuantity,
                     editedAnalysis = editedAnalysis,
                     logTime = logTime,
+                    mealPrep = mealPrep,
                 )
             },
             // Fresh barcode or photo reviews only — a saved-meals relog
@@ -2593,7 +2600,7 @@ fun HomeScreen(
             ) {
                 null
             } else {
-                { name, grams, _, mealType, selectedServingUnit, selectedServingQuantity, editedAnalysis, resumeCapture, logTime ->
+                { name, grams, _, mealType, selectedServingUnit, selectedServingQuantity, editedAnalysis, resumeCapture, logTime, mealPrep ->
                     vm.addToProgressiveMeal(
                         name = name,
                         servingGrams = grams,
@@ -2603,6 +2610,7 @@ fun HomeScreen(
                         editedAnalysis = editedAnalysis,
                         resumeCapture = resumeCapture,
                         logTime = logTime,
+                        mealPrep = mealPrep,
                     )
                 }
             },
