@@ -125,4 +125,80 @@ class SyncRepositoryWipeTest {
         prefs.setFavoriteFoodEntries(emptyList())
         prefs.setRecipes(emptyList())
     }
+
+    @Test
+    fun `reset then importing the pre-reset doc keeps diary deleted and favorites live`() = runBlocking {
+        val foodId = UUID.randomUUID()
+        val favoriteId = UUID.randomUUID()
+        val recipeId = UUID.randomUUID()
+        val weightId = UUID.randomUUID()
+        val recipe = app.chompass.models.Recipe(
+            id = recipeId, name = "Stew", createdAt = java.time.Instant.parse("2026-08-01T12:00:00.000Z"),
+        )
+        prefs.replaceAllFoodEntries(
+            listOf(
+                app.chompass.models.FoodEntry(
+                    id = foodId, name = "Apple", calories = 100, protein = 10.0, carbs = 10.0, fat = 5.0,
+                    timestamp = java.time.Instant.parse("2026-08-01T12:00:00Z"),
+                    source = app.chompass.models.FoodSource.MANUAL,
+                    mealType = app.chompass.models.MealType.LUNCH.id,
+                )
+            )
+        )
+        prefs.setFavoriteFoodEntries(
+            listOf(
+                app.chompass.models.FoodEntry(
+                    id = favoriteId, name = "Soup", calories = 100, protein = 10.0, carbs = 10.0, fat = 5.0,
+                    timestamp = java.time.Instant.parse("2026-08-01T12:00:00Z"),
+                    source = app.chompass.models.FoodSource.MANUAL,
+                    mealType = app.chompass.models.MealType.LUNCH.id,
+                )
+            )
+        )
+        prefs.setRecipes(listOf(recipe))
+        prefs.setWeightEntries(
+            listOf(
+                app.chompass.models.WeightEntry(
+                    id = weightId, date = java.time.Instant.parse("2026-08-01T08:00:00Z"), weightKg = 80.0,
+                )
+            )
+        )
+        prefs.setGoalJournal(
+            listOf(
+                app.chompass.models.GoalJournalEntry(
+                    date = "2026-08-01", calories = 2000, proteinG = 100, carbsG = 200, fatG = 70,
+                )
+            )
+        )
+        repo.touch(foodId, "food")
+        repo.touch(favoriteId, "favorite")
+        repo.touch(weightId, "weight")
+        repo.touch(recipeId, "recipe")
+        val preResetDoc = repo.exportDocumentJson()
+
+        // The SettingsViewModel.resetDiary sequence, in order.
+        val foodRepo = app.chompass.data.FoodRepository(prefs, null, null, repo)
+        foodRepo.snapshotSavedFoodsIntoFavorites()
+        val revisions = repo.diaryResetRevisions(java.time.Instant.parse("2026-12-12T10:00:00Z"))
+        prefs.resetDiary()
+        foodRepo.clear()
+        repo.applyWipeTombstones(revisions)
+
+        // A peer's pre-reset document arriving after the reset must not
+        // resurrect diary rows, and favorites (kept + promoted) stay live.
+        val result = repo.importDocumentJson(preResetDoc)
+        org.junit.Assert.assertTrue(result is SyncRepository.SyncResult.Success)
+        org.junit.Assert.assertTrue(prefs.foodEntries.first().isEmpty())
+        org.junit.Assert.assertTrue(prefs.weightEntries.first().isEmpty())
+        org.junit.Assert.assertTrue(prefs.goalJournal.first().isEmpty())
+        val favorites = prefs.favoriteFoodEntries.first()
+        assertEquals(setOf("Soup", "Apple"), favorites.map { it.name }.toSet())
+        assertEquals(listOf(recipe), prefs.recipes.first())
+
+        prefs.replaceAllFoodEntries(emptyList())
+        prefs.setFavoriteFoodEntries(emptyList())
+        prefs.setRecipes(emptyList())
+        prefs.setWeightEntries(emptyList())
+        prefs.setGoalJournal(emptyList())
+    }
 }

@@ -6,6 +6,10 @@ Style: entries follow the release-text style guide (maintainer-local, not publis
 
 ## [Unreleased]
 
+### Added
+
+- **Reset diary keeps your foods** (Android and web app): Settings now has a Reset diary action next to Delete all data. It clears food entries, weights, body measurements, water, nicotine, caffeine, notes, and untracked days, so a new tracking cycle can start without re-entering custom foods. Your profile, goals, favorites, and recipes stay, and foods you never marked as favorites are saved into favorites first. Delete all data still wipes everything. Closes Codeberg [#207](https://codeberg.org/fitguy/Chompass/issues/207)
+
 ## [6.4.1] - 2026-12-11
 
 ### Added

@@ -8,7 +8,8 @@ import {
   pickNewer,
   partitionLiveAndDeleted,
 } from "../sync-merge.js";
-import { exportSyncDocument } from "../sync-format.js";
+import { exportSyncDocument, appendTombstones } from "../sync-format.js";
+import { goalJournalIdFor } from "../macro-plan.js";
 
 test("pickNewer prefers higher updated_at", () => {
   const a = { id: "1", updated_at: "2026-01-01T00:00:00Z", name: "a" };
@@ -351,4 +352,55 @@ test("goal journal merge collapses same-day to last-write-wins", () => {
   assert.equal(day24.calories, 2100);
   assert.equal(day24.source, "manual_switch");
   assert.ok(merged.goal_journal.some((r) => r.date === "2026-07-23"));
+});
+
+// #207 reset diary: the post-reset local doc (diary rows cleared and
+// tombstoned, saved foods snapshotted into favorites) merges with a peer
+// that still holds the pre-reset diary. Tombstones win, favorites stay live.
+test("reset diary round trip: tombstones delete diary rows, favorites stay live", () => {
+  const base = { calories: 100, proteinG: 10, carbsG: 10, fatG: 5, mealType: "lunch", date: "2026-01-01", time: "12:00", source: "manual" };
+  const apple = { ...base, id: "f1", name: "Apple" };
+  const soup = { ...base, id: "fav1", name: "Soup" };
+  const promotedApple = { ...base, id: "fav2", name: "Apple" };
+  const journalId = goalJournalIdFor("2026-01-01");
+  const before = { updatedAt: "2026-01-01T13:00:00Z", deletedAt: null };
+  const after = "2026-01-02T13:00:00Z";
+  const remote = exportSyncDocument({
+    foodEntries: [apple],
+    favorites: [soup],
+    weights: [{ id: "w1", date: "2026-01-01T08:00:00Z", weightKg: 80 }],
+    goalJournal: [{ date: "2026-01-01", calories: 2000, proteinG: 100, carbsG: 200, fatG: 70, updatedAtMillis: Date.parse("2026-01-01T00:00:00Z"), source: "PLAN" }],
+    revisions: { f1: before, fav1: before, w1: before, [journalId]: before },
+    generatedAt: "2026-01-01T13:05:00Z",
+  });
+  const localRevisions = {
+    f1: { updatedAt: after, deletedAt: after, kind: "food" },
+    w1: { updatedAt: after, deletedAt: after, kind: "weight" },
+    [journalId]: { updatedAt: after, deletedAt: after, kind: "goal_journal" },
+    fav1: before,
+    fav2: { updatedAt: after, deletedAt: null, kind: "favorite" },
+  };
+  const local = exportSyncDocument({
+    foodEntries: [],
+    favorites: [soup, promotedApple],
+    weights: [],
+    goalJournal: [],
+    revisions: localRevisions,
+    generatedAt: after,
+  });
+  appendTombstones(local, localRevisions);
+
+  const merged = mergeSyncDocuments(local, remote);
+  const food = partitionLiveAndDeleted(merged.food_entries ?? []);
+  assert.equal(food.live.length, 0);
+  assert.deepEqual(food.deletedIds, ["f1"]);
+  const weights = partitionLiveAndDeleted(merged.weights ?? []);
+  assert.equal(weights.live.length, 0);
+  assert.deepEqual(weights.deletedIds, ["w1"]);
+  const journal = partitionLiveAndDeleted(merged.goal_journal ?? []);
+  assert.equal(journal.live.length, 0);
+  assert.deepEqual(journal.deletedIds, [journalId]);
+  const favorites = partitionLiveAndDeleted(merged.favorites ?? []);
+  assert.deepEqual(favorites.live.map((r) => r.id).sort(), ["fav1", "fav2"]);
+  assert.deepEqual(favorites.deletedIds, []);
 });
