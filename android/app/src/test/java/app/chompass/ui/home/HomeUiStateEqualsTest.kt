@@ -1,5 +1,7 @@
 package app.chompass.ui.home
 
+import app.chompass.models.FoodEntry
+import app.chompass.models.FoodSource
 import app.chompass.services.ai.FoodAnalysis
 import java.time.LocalTime
 import org.junit.Assert.assertEquals
@@ -72,6 +74,22 @@ class HomeUiStateEqualsTest {
         val a = HomeUiState(logTimeOverride = LocalTime.of(8, 30))
         val b = a.copy(logTimeOverride = LocalTime.of(9, 0))
         assertNotEquals(a, b)
+    }
+
+    @Test
+    fun differingSavedFavoriteAckIsUnequal() {
+        val entry = FoodEntry(
+            name = "Oats",
+            calories = 150,
+            protein = 5.0,
+            carbs = 27.0,
+            fat = 3.0,
+            source = FoodSource.MANUAL,
+        )
+        val a = HomeUiState(savedFavoriteAck = SavedFavoriteAck(entry, inserted = true))
+        val b = a.copy(savedFavoriteAck = SavedFavoriteAck(entry, inserted = false))
+        assertNotEquals(a, b)
+        assertNotEquals(a.hashCode(), b.hashCode())
     }
 
     @Test
