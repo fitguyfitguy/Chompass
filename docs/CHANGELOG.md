@@ -6,6 +6,10 @@ Style: entries follow the release-text style guide (maintainer-local, not publis
 
 ## [Unreleased]
 
+### Added
+
+- **Any meal can be marked as meal prep** (Android): with meal planning on, the food logging screens gain a Mark as meal prep toggle next to the time setting. Turn it on and the entry saves as planned prep at any time of day, even a time that has already passed. It shows as planned and becomes eaten when you tap Log now. The toggle also appears when editing an existing entry, so a logged meal can be turned into prep and back. By DontBlameMe. Closes Codeberg [#204](https://codeberg.org/fitguy/Chompass/issues/204) by @cilgin
+
 ## [6.4.1] - 2026-12-11
 
 ### Added
