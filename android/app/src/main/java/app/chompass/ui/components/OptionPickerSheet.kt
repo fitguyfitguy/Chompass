@@ -34,6 +34,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.chompass.R
+import app.chompass.ui.theme.AppSpacing
 
 /**
  * Shared selection bottom sheet for Settings and Onboarding.
@@ -53,12 +54,12 @@ fun <T> OptionPickerSheet(
     onCustomSubmit: ((String) -> Unit)? = null,
 ) {
     ChompassBottomSheet(onDismiss = onDismiss) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = AppSpacing.Xl, vertical = AppSpacing.Sm)) {
             Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(AppSpacing.Md))
             LazyColumn(
                 Modifier.fillMaxWidth().heightIn(max = 420.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(AppSpacing.Sm),
             ) {
                 items(items) { item ->
                     OptionPickerRow(
@@ -71,7 +72,7 @@ fun <T> OptionPickerSheet(
             }
             if (onCustomSubmit != null) {
                 footer?.let {
-                    Spacer(Modifier.height(8.dp))
+                    Spacer(Modifier.height(AppSpacing.Sm))
                     Text(
                         it,
                         style = MaterialTheme.typography.bodySmall,
@@ -79,21 +80,21 @@ fun <T> OptionPickerSheet(
                     )
                 }
                 var custom by remember { mutableStateOf("") }
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(AppSpacing.Sm))
                 ChompassTextField(
                     value = custom,
                     onValueChange = { custom = it },
                     placeholder = customPlaceholder.orEmpty(),
                     modifier = Modifier.fillMaxWidth(),
                 )
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(AppSpacing.Sm))
                 ChompassPrimaryButton(
                     text = stringResource(R.string.action_save),
                     onClick = { if (custom.isNotBlank()) onCustomSubmit(custom.trim()) },
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(AppSpacing.Md))
         }
     }
 }
@@ -140,7 +141,7 @@ private fun OptionPickerRow(
             }
         }
         if (isSelected) {
-            Spacer(Modifier.width(8.dp))
+            Spacer(Modifier.width(AppSpacing.Sm))
             Icon(
                 Icons.Filled.Check,
                 contentDescription = stringResource(R.string.sheet_selected_a11y),

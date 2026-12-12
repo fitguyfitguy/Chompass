@@ -43,7 +43,7 @@ internal fun rememberSystemMotionPaused(): State<Boolean> {
     DisposableEffect(context) {
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(c: Context?, intent: Intent?) {
-                paused.value = context.isPowerSaveMode()
+                paused.value = context.isPowerSaveMode() || context.isAnimatorScaleOff()
             }
         }
         val filter = IntentFilter(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED)
@@ -54,7 +54,7 @@ internal fun rememberSystemMotionPaused(): State<Boolean> {
         }
         val animatorObserver = object : ContentObserver(Handler(Looper.getMainLooper())) {
             override fun onChange(selfChange: Boolean) {
-                paused.value = context.isAnimatorScaleOff()
+                paused.value = context.isPowerSaveMode() || context.isAnimatorScaleOff()
             }
         }
         context.contentResolver.registerContentObserver(

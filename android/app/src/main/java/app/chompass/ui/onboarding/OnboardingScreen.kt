@@ -1,5 +1,6 @@
 package app.chompass.ui.onboarding
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -20,6 +22,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -55,6 +58,10 @@ fun OnboardingScreen(container: AppContainer, onComplete: () -> Unit) {
     var showAiSkipDialog by remember { mutableStateOf(false) }
     var showMinorDialog by remember { mutableStateOf(false) }
 
+    // System back steps back through the wizard instead of leaving the app.
+    // DISCLAIMERS has no chevron but still returns to PLAN_READY.
+    BackHandler(enabled = ui.step != OnboardingStep.WELCOME) { vm.back() }
+
     Column(
         Modifier
             .fillMaxSize()
@@ -62,6 +69,7 @@ fun OnboardingScreen(container: AppContainer, onComplete: () -> Unit) {
             // Shrink for the keyboard so the API-key field (Provider step) and the
             // footer CTA stay reachable while typing instead of being covered.
             .imePadding()
+            .navigationBarsPadding()
             .background(MaterialTheme.colorScheme.background)
     ) {
         // iOS shows a chevron-left back button + a thin Capsule progress bar at
@@ -79,14 +87,14 @@ fun OnboardingScreen(container: AppContainer, onComplete: () -> Unit) {
                 horizontalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 if (ui.step != OnboardingStep.DISCLAIMERS) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = stringResource(R.string.onboarding_back),
-                        tint = MaterialTheme.colorScheme.onBackground,
-                        modifier = Modifier
-                            .size(28.dp)
-                            .clickable { vm.back() }
-                    )
+                    IconButton(onClick = vm::back, modifier = Modifier.size(48.dp)) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(R.string.onboarding_back),
+                            tint = MaterialTheme.colorScheme.onBackground,
+                            modifier = Modifier.size(28.dp),
+                        )
+                    }
                 }
                 val totalSteps = OnboardingStep.entries.size
                 val progress = ui.step.ordinal.toFloat() / (totalSteps - 1).toFloat()
@@ -271,7 +279,7 @@ fun OnboardingScreen(container: AppContainer, onComplete: () -> Unit) {
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        stringResource(R.string.action_get_started),
+                        stringResource(R.string.onboarding_finish),
                         color = MaterialTheme.colorScheme.onPrimary,
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold
@@ -314,31 +322,46 @@ fun OnboardingScreen(container: AppContainer, onComplete: () -> Unit) {
             }
             else -> {
                 // iOS continueButton: full-width inverse-coloured capsule.
-                Button(
-                    onClick = {
-                        app.chompass.ui.components.MagnitudeDrafts.commitAll()
-                        val age = Period.between(ui.birthday, LocalDate.now()).years
-                        if (ui.step == OnboardingStep.BIRTHDAY && age < CalorieSafety.ADULT_MIN_AGE) {
-                            showMinorDialog = true
-                        } else vm.next()
-                    },
-                    enabled = ui.canAdvance,
-                    shape = MaterialTheme.shapes.extraLarge,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.onBackground,
-                        contentColor = MaterialTheme.colorScheme.background
-                    ),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 24.dp)
-                        .padding(bottom = 36.dp)
-                        .height(54.dp)
+                Column(
+                    Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    Text(
-                        stringResource(R.string.action_continue),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold
-                    )
+                    // Optional steps: notifications, Health Connect, and the
+                    // home look can all be set up later in Settings.
+                    if (ui.step == OnboardingStep.NOTIFICATIONS ||
+                        ui.step == OnboardingStep.HEALTH_CONNECT ||
+                        ui.step == OnboardingStep.HOME_LOOK
+                    ) {
+                        TextButton(onClick = { vm.next() }) {
+                            Text(stringResource(R.string.onboarding_skip))
+                        }
+                    }
+                    Button(
+                        onClick = {
+                            app.chompass.ui.components.MagnitudeDrafts.commitAll()
+                            val age = Period.between(ui.birthday, LocalDate.now()).years
+                            if (ui.step == OnboardingStep.BIRTHDAY && age < CalorieSafety.ADULT_MIN_AGE) {
+                                showMinorDialog = true
+                            } else vm.next()
+                        },
+                        enabled = ui.canAdvance,
+                        shape = MaterialTheme.shapes.extraLarge,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.onBackground,
+                            contentColor = MaterialTheme.colorScheme.background
+                        ),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 24.dp)
+                            .padding(bottom = 36.dp)
+                            .height(54.dp)
+                    ) {
+                        Text(
+                            stringResource(R.string.action_continue),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
                 }
             }
         }

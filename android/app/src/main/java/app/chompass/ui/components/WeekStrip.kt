@@ -26,10 +26,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -107,7 +108,14 @@ fun WeekEnergyStrip(
     showMonth: Boolean = false,
 ) {
     val firstDow = remember(weekStartDay) { weekStartDay.javaDay }
-    val today = remember { LocalDate.now() }
+    // Re-read the clock every minute so the strip rolls over at midnight
+    // instead of freezing on the day the screen was first composed.
+    val today by produceState(initialValue = LocalDate.now()) {
+        while (true) {
+            value = LocalDate.now()
+            delay(60_000)
+        }
+    }
     val startOfCurrentWeek = remember(today, firstDow) {
         val daysBack = ((today.dayOfWeek.value - firstDow.value) + 7) % 7
         today.minusDays(daysBack.toLong())
@@ -258,7 +266,6 @@ private fun DayTile(
             fontWeight = FontWeight.Medium,
             color = if (isSelected) MaterialTheme.colorScheme.primary
                     else MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = if (untracked) Modifier.alpha(0.45f) else Modifier,
         )
 
         // Selection circle: fades/springs in on selection instead of snapping.
@@ -315,7 +322,6 @@ private fun DayTile(
                 fontSize = 16.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = numberColor,
-                modifier = if (untracked) Modifier.alpha(0.45f) else Modifier,
             )
         }
         // Marker lane under the day circle: solid type dot, hollow dash for

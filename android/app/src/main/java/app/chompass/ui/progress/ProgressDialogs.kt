@@ -35,6 +35,7 @@ import app.chompass.ui.components.DateWheelPicker
 import app.chompass.ui.components.DecimalWheelPicker
 import app.chompass.ui.components.parseTypedDate
 import app.chompass.ui.components.ChompassDialog
+import app.chompass.ui.components.ChompassDialogActions
 import app.chompass.ui.components.ChompassPrimaryButton
 import app.chompass.ui.components.ChompassTextButton
 import app.chompass.ui.components.ChompassTextField
@@ -354,5 +355,30 @@ internal fun AddBodyCompositionDialog(
                 modifier = Modifier.width(132.dp),
             )
         }
+    }
+}
+
+/**
+ * Shared destructive confirmation for history rows. Deleting a weigh-in,
+ * body-fat reading, or measurement used to be one unconfirmed tap on the
+ * trash icon, with no undo.
+ */
+@Composable
+internal fun ConfirmDeleteDialog(
+    title: String,
+    message: String,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    ChompassDialog(onDismissRequest = onDismiss) {
+        Text(title, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+        Text(message, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        ChompassDialogActions(
+            primaryText = stringResource(R.string.action_delete),
+            onPrimary = onConfirm,
+            dismissText = stringResource(R.string.action_cancel),
+            onDismiss = onDismiss,
+            destructive = true,
+        )
     }
 }

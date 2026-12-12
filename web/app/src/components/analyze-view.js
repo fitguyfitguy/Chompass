@@ -60,9 +60,7 @@ export class AnalyzeView extends HTMLElement {
     this.busy = false;
     this.error = "";
     this.phase = null;
-    this.pendingNote = params.get("prefill")
-      ? decodeURIComponent(params.get("prefill") || "")
-      : "";
+    this.pendingNote = params.get("prefill") || "";
     this.notePrefill = this.pendingNote;
 
     // Photo deep-link: hand off to in-app camera / multi-photo flow (Android

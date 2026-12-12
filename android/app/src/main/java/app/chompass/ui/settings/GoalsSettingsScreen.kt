@@ -261,11 +261,5 @@ private fun CalorieModePickerDialog(
                 }
             }
         }
-        ChompassDialogActions(
-            primaryText = stringResource(R.string.action_done),
-            onPrimary = onDismiss,
-            dismissText = stringResource(R.string.action_cancel),
-            onDismiss = onDismiss
-        )
     }
 }

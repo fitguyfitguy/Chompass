@@ -465,7 +465,7 @@ private fun LibraryRow(
             IconButton(onClick = onMenuToggle) {
                 Icon(
                     Icons.Outlined.MoreVert,
-                    contentDescription = null,
+                    contentDescription = stringResource(R.string.cd_more_actions),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }

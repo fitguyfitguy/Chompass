@@ -30,6 +30,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import app.chompass.ui.theme.AppColors
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -71,6 +72,8 @@ internal fun calorieOverlayData(
     useMetricWeight: Boolean,
     /** Resolved at composable scope (" kg" / " lbs") — no hardcoded units here. */
     weightUnitSuffix: String,
+    /** Theme-appropriate series palette; defaults to the dark-theme set. */
+    palette: List<Color> = AppColors.ChartSeries,
 ): CalorieOverlayData? {
     if (key == "off") return null
     val zone = ZoneId.systemDefault()
@@ -85,7 +88,7 @@ internal fun calorieOverlayData(
             CalorieOverlayData(
                 trend = downsampleTrend(trend.map { TrendPoint(dayMs(it.day), display(it.value)) }),
                 dots = downsampleTrend(daily.map { TrendPoint(dayMs(it.day), display(it.value)) }),
-                color = overlaySeriesColor(OVERLAY_KEY_WEIGHT),
+                color = overlaySeriesColor(OVERLAY_KEY_WEIGHT, palette),
                 unitSuffix = weightUnitSuffix,
                 valuesByDay = daily.associate { it.day to display(it.value) },
             )
@@ -98,7 +101,7 @@ internal fun calorieOverlayData(
             CalorieOverlayData(
                 trend = downsampleTrend(trend.map { TrendPoint(dayMs(it.day), it.value) }),
                 dots = downsampleTrend(daily.map { TrendPoint(dayMs(it.day), it.value) }),
-                color = overlaySeriesColor(OVERLAY_KEY_BODY_FAT),
+                color = overlaySeriesColor(OVERLAY_KEY_BODY_FAT, palette),
                 unitSuffix = "%",
                 valuesByDay = daily.associate { it.day to it.value },
             )
@@ -131,8 +134,9 @@ internal fun CalorieSection(
     var expanded by rememberSaveable { mutableStateOf(true) }
     val untrackedCount = calorieSlots.count { it.untracked }
     val weightSuffix = " " + stringResource(if (useMetricWeight) R.string.unit_kg else R.string.unit_lbs)
-    val overlay = remember(overlayKey, overlayWeights, overlayBodyFats, useMetricWeight, weightSuffix) {
-        calorieOverlayData(overlayKey, overlayWeights, overlayBodyFats, useMetricWeight, weightSuffix)
+    val seriesPalette = rememberChartSeriesPalette()
+    val overlay = remember(overlayKey, overlayWeights, overlayBodyFats, useMetricWeight, weightSuffix, seriesPalette) {
+        calorieOverlayData(overlayKey, overlayWeights, overlayBodyFats, useMetricWeight, weightSuffix, seriesPalette)
     }
     // A stored key whose series lost its in-range data reads as "off" so the
     // chips never claim an overlay the chart isn't drawing.

@@ -16,6 +16,7 @@ import androidx.compose.material.icons.filled.Bluetooth
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -138,6 +139,7 @@ internal fun CompositionSection(
                 if (onSyncScale != null) {
                     Row(
                         modifier = Modifier
+                            .minimumInteractiveComponentSize()
                             .clickable(onClick = onSyncScale)
                             .padding(end = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -159,7 +161,9 @@ internal fun CompositionSection(
                     }
                 }
                 Row(
-                    modifier = Modifier.clickable(onClick = onLog),
+                    modifier = Modifier
+                        .minimumInteractiveComponentSize()
+                        .clickable(onClick = onLog),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(

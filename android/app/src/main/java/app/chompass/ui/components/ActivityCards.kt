@@ -28,6 +28,7 @@ import app.chompass.models.LocaleFormat
 import app.chompass.models.EnergyFormat
 import app.chompass.ui.components.energyUnitLabel
 import app.chompass.ui.navigation.LocalEnergyUnit
+import app.chompass.ui.theme.AppSpacing
 @Composable
 fun StepsCard(
     steps: Long,
@@ -39,7 +40,7 @@ fun StepsCard(
         modifier = modifier
             .clip(MaterialTheme.shapes.large)
             .fillMaxWidth()
-            .padding(horizontal = 10.dp, vertical = 4.dp),
+            .padding(horizontal = 10.dp, vertical = AppSpacing.Xs),
         verticalArrangement = Arrangement.Center
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -57,7 +58,7 @@ fun StepsCard(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-        Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(AppSpacing.Xs))
         AnimatedNumberText(
             value = LocaleFormat.integer(steps),
             fontSize = 24.sp,
@@ -81,7 +82,7 @@ fun ActiveCaloriesCard(
     Column(
         modifier
             .fillMaxWidth()
-            .padding(horizontal = 4.dp, vertical = 8.dp),
+            .padding(horizontal = AppSpacing.Xs, vertical = AppSpacing.Sm),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {

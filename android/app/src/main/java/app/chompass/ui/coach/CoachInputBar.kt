@@ -97,6 +97,7 @@ private fun PromptChip(text: String, enabled: Boolean, onTap: (String) -> Unit) 
     val chipInteraction = remember { MutableInteractionSource() }
     Box(
         Modifier
+            .minimumInteractiveComponentSize()
             .clip(shape)
             .pressScale(chipInteraction, enabled = enabled)
             .background(MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.92f))
@@ -234,6 +235,9 @@ internal fun InputBar(
                 }
                 voice.phase == VoicePhase.Transcribing -> Unit
                 canSend -> SendButton(canSend = canSend, onClick = onSend)
+                // A send is in flight: no mic, so a second recording cannot
+                // start on top of it.
+                sending -> Unit
                 else -> CoachMicButton(voice)
             }
         }

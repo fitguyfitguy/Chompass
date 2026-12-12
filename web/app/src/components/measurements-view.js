@@ -2,6 +2,7 @@
 import { measurements, profile as profileStore, bodyFat } from "../lib/db.js";
 import { usNavyBodyFatPercent, relativeFatMassPercent, waistToHipRatio, waistToHeightRatio, estimatedSkeletalMuscleMassKg } from "../lib/chompass-core/formulas.js";
 import { t } from "../lib/i18n/index.js";
+import { openConfirm } from "../lib/ui/dialog.js";
 
 export class MeasurementsView extends HTMLElement {
   connectedCallback() {
@@ -49,31 +50,31 @@ export class MeasurementsView extends HTMLElement {
     }
 
     this.innerHTML = `
-      <h1 class="screen-title">Body measurements</h1>
+      <h1 class="screen-title">${t("measurements.title")}</h1>
       <p style="color:var(--muted);font-size:0.9rem;margin:0 0 1rem;">
         <a href="#/progress">← Progress</a>
       </p>
       <form class="entry-form card" id="m-form">
         <div class="field-row">
-          <div class="field"><label for="neckCm">Neck cm</label><input id="neckCm" name="neckCm" type="number" step="0.1" min="0" /></div>
-          <div class="field"><label for="waistCm">Waist cm</label><input id="waistCm" name="waistCm" type="number" step="0.1" min="0" required /></div>
-          <div class="field"><label for="hipsCm">Hips cm</label><input id="hipsCm" name="hipsCm" type="number" step="0.1" min="0" /></div>
+          <div class="field"><label for="neckCm">${t("measurements.neck_cm")}</label><input id="neckCm" name="neckCm" type="number" step="0.1" min="0" /></div>
+          <div class="field"><label for="waistCm">${t("measurements.waist_cm")}</label><input id="waistCm" name="waistCm" type="number" step="0.1" min="0" required /></div>
+          <div class="field"><label for="hipsCm">${t("measurements.hips_cm")}</label><input id="hipsCm" name="hipsCm" type="number" step="0.1" min="0" /></div>
         </div>
         <div class="field-row">
-          <div class="field"><label for="chestCm">Chest</label><input id="chestCm" name="chestCm" type="number" step="0.1" min="0" /></div>
-          <div class="field"><label for="upperArmCm">Upper arm</label><input id="upperArmCm" name="upperArmCm" type="number" step="0.1" min="0" /></div>
-          <div class="field"><label for="thighCm">Thigh</label><input id="thighCm" name="thighCm" type="number" step="0.1" min="0" /></div>
+          <div class="field"><label for="chestCm">${t("measurements.chest_cm")}</label><input id="chestCm" name="chestCm" type="number" step="0.1" min="0" /></div>
+          <div class="field"><label for="upperArmCm">${t("measurements.upper_arm_cm")}</label><input id="upperArmCm" name="upperArmCm" type="number" step="0.1" min="0" /></div>
+          <div class="field"><label for="thighCm">${t("measurements.thigh_cm")}</label><input id="thighCm" name="thighCm" type="number" step="0.1" min="0" /></div>
         </div>
         <div class="field-row field-row--2">
-          <div class="field"><label for="calfCm">Calf cm</label><input id="calfCm" name="calfCm" type="number" step="0.1" min="0" /></div>
-          <div class="field"><label for="wristCm">Wrist cm</label><input id="wristCm" name="wristCm" type="number" step="0.1" min="0" /></div>
+          <div class="field"><label for="calfCm">${t("measurements.calf_cm")}</label><input id="calfCm" name="calfCm" type="number" step="0.1" min="0" /></div>
+          <div class="field"><label for="wristCm">${t("measurements.wrist_cm")}</label><input id="wristCm" name="wristCm" type="number" step="0.1" min="0" /></div>
         </div>
-        <button type="submit" class="btn btn--primary">Save measurement</button>
+        <button type="submit" class="btn btn--primary">${t("measurements.save")}</button>
       </form>
       ${
         navy != null || rfm != null || whr != null || wth != null || smmKg != null
           ? `<div class="card">
-              <h2 class="chart-title">From latest</h2>
+              <h2 class="chart-title">${t("measurements.from_latest")}</h2>
               <div class="stat-badges">
                 ${navy != null ? `<div class="stat-badge"><strong>${navy.toFixed(0)}%</strong>${t("measurements.navy_bf")}</div>` : ""}
                 ${rfm != null ? `<div class="stat-badge"><strong>${rfm.toFixed(0)}%</strong>${t("measurements.rfm_bf")}</div>` : ""}
@@ -96,17 +97,17 @@ export class MeasurementsView extends HTMLElement {
           : ""
       }
       <div class="card">
-        <h2 class="chart-title">History</h2>
+        <h2 class="chart-title">${t("measurements.history")}</h2>
         ${
           sorted.length === 0
-            ? `<p class="empty-state" style="padding:1rem 0;">No measurements yet.</p>`
+            ? `<p class="empty-state" style="padding:1rem 0;">${t("measurements.empty")}</p>`
             : `<div class="history-list">
                 ${sorted
                   .map(
                     (m) => `
                   <div class="history-item">
                     <span>${shortDate(m.date)} · waist ${m.waistCm ?? "—"} · neck ${m.neckCm ?? "—"} · hips ${m.hipsCm ?? "—"}</span>
-                    <button type="button" data-del="${m.id}">Delete</button>
+                    <button type="button" data-del="${m.id}">${t("measurements.delete")}</button>
                   </div>`
                   )
                   .join("")}
@@ -151,6 +152,13 @@ export class MeasurementsView extends HTMLElement {
     });
     this.querySelectorAll("[data-del]").forEach((btn) => {
       btn.addEventListener("click", async () => {
+        const ok = await openConfirm({
+          title: t("measurements.delete_title"),
+          message: t("measurements.delete_message"),
+          confirmLabel: t("measurements.delete"),
+          danger: true,
+        });
+        if (!ok) return;
         await measurements.delete(btn.getAttribute("data-del"));
         this.render();
       });

@@ -1197,10 +1197,8 @@
     <string name="import_body_metrics_unsupported">असमर्थित फ़ाइल। समर्थित: Chompass JSON/CSV, openScale CSV, या सामान्य वज़न CSV।</string>
     <string name="import_diary_empty">इस फ़ाइल में आयात करने के लिए कोई डायरी प्रविष्टि नहीं है।</string>
     <string name="import_diary_failed">आयात विफल: %1$s</string>
-    <string name="import_diary_malformed">अमान्य JSON: %1$s</string>
     <string name="import_diary_success_count">%1$d खाद्य प्रविष्टियां आयात हुईं।</string>
     <string name="import_diary_title">खाद्य डायरी आयात करें (JSON)</string>
-    <string name="import_diary_unsupported">असमर्थित डायरी फ़ाइल: %1$s। Fud AI, NoFUD या Chompass का JSON संस्करण 1.0 या 1.1 उपयोग करें।</string>
     <string name="import_note">प्रेषक के सटीक पोषक तत्वों के साथ आपके लॉग में जोड़ा जाता है। कोई फोटो शामिल नहीं।</string>
     <string name="import_sync_failed">सिंक आयात विफल: %1$s</string>
     <string name="import_sync_success">सिंक दस्तावेज़ आयात हुआ।</string>

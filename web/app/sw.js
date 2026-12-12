@@ -2,7 +2,7 @@
 // injection, which fights the no-bundler decision for this app). Caches only
 // the static app shell, cache-first, versioned; never touches user data
 // (IndexedDB/Cache API stay cleanly separated).
-const CACHE_NAME = "chompass-shell-v33";
+const CACHE_NAME = "chompass-shell-v34";
 // Copied from src/lib/version.js (service workers cannot import ES modules
 // here; version-parity.test.js keeps the two strings equal).
 const APP_VERSION = "6.4.1";
@@ -64,6 +64,52 @@ const SHELL_ASSETS = [
   "./src/lib/ai/image.js",
   "./src/lib/ai/food-analyze.js",
   "./src/lib/ai/off-prompt-context.js",
+  // Modules the shell imports transitively. Without these an offline reload
+  // fails the module graph and the app shows the generic load-failed screen.
+  "./src/components/fill-gaps-view.js",
+  "./src/lib/i18n/index.js",
+  "./src/lib/i18n/locales.js",
+  "./src/lib/i18n/catalogs/index.js",
+  "./src/lib/i18n/catalogs/en.js",
+  "./src/lib/energy-format.js",
+  "./src/lib/date.js",
+  "./src/lib/icons.js",
+  "./src/lib/brand-mark.js",
+  "./src/lib/fill-gaps.js",
+  "./src/lib/goal-journal-store.js",
+  "./src/lib/sync.js",
+  "./src/lib/manual-active.js",
+  "./src/lib/meal-label.js",
+  "./src/lib/progressive-meal.js",
+  "./src/lib/ai/analysis-phase.js",
+  "./src/lib/ai/partial-json.js",
+  "./src/lib/ai/calculate-goals.js",
+  "./src/lib/ai/validate-key.js",
+  "./src/lib/ai/correct-diff.js",
+  "./src/lib/chompass-core/macro-plan.js",
+  "./src/lib/chompass-core/weight-trend.js",
+  "./src/lib/chompass-core/day-type-active.js",
+  "./src/lib/chompass-core/entry-gaps.js",
+  "./src/lib/chompass-core/goal-phase-edit.js",
+  "./src/lib/chompass-core/progress-tolerance.js",
+  "./src/lib/chompass-core/tracker-averages.js",
+  "./src/lib/chompass-core/goal-formula-reference.js",
+  "./src/lib/chompass-core/sync-format.js",
+  "./src/lib/chompass-core/sync-merge.js",
+  "./src/lib/chompass-core/macro-balance.js",
+  "./src/lib/chompass-core/macro-plan-edit.js",
+  "./src/lib/chompass-core/clamp-note.js",
+  "./src/lib/chompass-core/micros-composition.js",
+  "./src/lib/chompass-core/constituents.js",
+  "./src/lib/chompass-core/meal-catalog.js",
+  "./src/lib/chompass-core/serving-units.js",
+  "./src/lib/chompass-core/weak-model.js",
+  "./src/lib/chompass-core/fasting-state.js",
+  "./src/lib/chompass-core/barcode-code.js",
+  "./src/lib/ui/rerender.js",
+  "./src/lib/ui/toast.js",
+  "./src/lib/ui/html.js",
+  "./src/lib/ui/analyze-overlay.js",
   "./vendor/idb.js",
   // zxing wasm (946 KB) is deliberately not precached: the native
   // BarcodeDetector path never loads it. app.js fetches it on idle where
