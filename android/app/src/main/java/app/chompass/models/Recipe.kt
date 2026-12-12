@@ -236,6 +236,8 @@ data class Recipe(
      * measured values into the original ingredients without changing their
      * scales, and that measurement alone must not shift the override or the
      * source totals would be double counted. Null overrides stay null and
+     * Removing an original ingredient subtracts its stored base values,
+     * which for a previously filled ingredient are the filled ones.
      * keep falling back to the ingredient sums.
      */
     fun withIngredients(editedIngredients: List<RecipeIngredient>): Recipe {
