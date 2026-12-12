@@ -289,6 +289,36 @@ class NutritionHealthRetryTest {
         assertTrue(store.pending.value.isEmpty())
     }
 
+    @Test
+    fun `planned prep is never written to Health Connect`() = runBlocking {
+        val entry = foodEntry("Meal prep bowl").copy(planned = true)
+        val store = FakeNutritionSyncStore(entries = listOf(entry))
+        val health = FakeNutritionHealthSync()
+        val retry = NutritionHealthRetry(store, health)
+
+        retry.sync(entry, isUpdate = true)
+
+        assertTrue(health.writes.isEmpty())
+        assertTrue(health.updated.isEmpty())
+        assertTrue(store.pending.value.isEmpty())
+    }
+
+    @Test
+    fun `queued entry that became planned is dropped on retry`() = runBlocking {
+        val entry = foodEntry("Meal prep bowl").copy(planned = true)
+        val store = FakeNutritionSyncStore(
+            entries = listOf(entry),
+            pending = setOf(entry.id.toString()),
+        )
+        val health = FakeNutritionHealthSync()
+        val retry = NutritionHealthRetry(store, health)
+
+        retry.retryPending()
+
+        assertTrue(health.updated.isEmpty())
+        assertTrue(store.pending.value.isEmpty())
+    }
+
     private fun foodEntry(name: String) = FoodEntry(
         name = name,
         calories = 315,

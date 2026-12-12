@@ -143,6 +143,13 @@ class NutritionHealthRetry(
             // not worth writing at all.
             val currentEntry = store.foodEntryById(entry.id) ?: continue
 
+            // Planned prep is not eaten (meal planning): never write it to
+            // Health Connect. Clearing the queue key is the whole write.
+            if (currentEntry.planned) {
+                written += key
+                continue
+            }
+
             val ok = if (isUpdate) adapter.update(currentEntry) else adapter.write(currentEntry)
             when {
                 !isStillPending(key) -> undoWriteIfNeeded(adapter, entry.id, ok)
@@ -178,6 +185,7 @@ class NutritionHealthRetry(
             val id = runCatching { UUID.fromString(key) }.getOrNull() ?: continue
             if (!isStillPending(key)) continue
             val entry = store.foodEntryById(id) ?: continue
+            if (entry.planned) continue
 
             val ok = adapter.update(entry)
             when {
