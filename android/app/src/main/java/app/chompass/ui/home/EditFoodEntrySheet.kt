@@ -343,14 +343,20 @@ fun EditFoodEntrySheet(
 
     // Photo-picker → storeBytes (sampled decode + JPEG + 320px thumbnail). The
     // file is `${entry.id}.jpg`, so re-picking overwrites in place — no orphans.
-    val imageStore = remember { (context.applicationContext as app.chompass.ChompassApp).container.imageStore }
+    // Safe cast: previews and Robolectric tests run without ChompassApp; the
+    // picker then reports the failure instead of crashing the sheet.
+    val imageStore = remember { (context.applicationContext as? app.chompass.ChompassApp)?.container?.imageStore }
     val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) {
             scope.launch {
                 val bytes = runCatching {
                     context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
                 }.getOrNull()
-                val filename = if (bytes == null || bytes.isEmpty()) null else imageStore.storeBytes(bytes, entry.id)
+                val filename = if (bytes == null || bytes.isEmpty() || imageStore == null) {
+                    null
+                } else {
+                    imageStore.storeBytes(bytes, entry.id)
+                }
                 if (filename != null) {
                     editableImageFilename = filename
                     iconPickError = null

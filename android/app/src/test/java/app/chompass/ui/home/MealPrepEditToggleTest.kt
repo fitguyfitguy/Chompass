@@ -1,5 +1,6 @@
 package app.chompass.ui.home
 
+import android.app.Application
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -21,12 +22,12 @@ import java.time.Instant
 import java.util.UUID
 
 /**
- * #204 edit-sheet toggle. No application override on purpose: the sheet casts
- * the context to ChompassApp for its image store, so the manifest application
- * has to be the real one.
+ * #204 edit-sheet toggle. Plain Application: the sheet's image store is a safe
+ * cast, so the test does not need the real ChompassApp (whose debug seed opens
+ * the AndroidKeyStore, unavailable under Robolectric).
  */
 @RunWith(AndroidJUnit4::class)
-@Config(sdk = [34])
+@Config(sdk = [34], application = Application::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class MealPrepEditToggleTest {
     @get:Rule
