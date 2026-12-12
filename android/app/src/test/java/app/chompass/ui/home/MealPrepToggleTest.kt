@@ -2,6 +2,14 @@ package app.chompass.ui.home
 
 import android.app.Application
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -106,4 +114,38 @@ class MealPrepToggleTest {
         composeRule.onAllNodesWithText("Mark as meal prep").assertCountEquals(0)
     }
 
+    @Test
+    fun toggleRow_mergedSemantics_announcesOneToggle() {
+        composeRule.setContent {
+            var checked by remember { mutableStateOf(true) }
+            MealPrepToggleRow(checked = checked, onCheckedChange = { checked = it })
+        }
+        composeRule.onNodeWithText("Mark as meal prep").assertIsOn()
+        composeRule.onNodeWithText("Mark as meal prep").performClick()
+        composeRule.onNodeWithText("Mark as meal prep").assertIsOff()
+    }
+
+    @Test
+    fun foodResultSheet_toggleOn_savesMealPrep() {
+        var savedMealPrep: Boolean? = null
+        composeRule.setContent {
+            FoodResultSheet(
+                analysis = app.chompass.services.ai.FoodAnalysis(
+                    name = "Curry",
+                    calories = 400,
+                    protein = 20.0,
+                    carbs = 40.0,
+                    fat = 10.0,
+                    servingSizeGrams = 250.0,
+                ),
+                planningMode = true,
+                onSave = { _, _, _, _, _, _, _, _, mealPrep -> savedMealPrep = mealPrep },
+                onDismiss = {},
+            )
+        }
+        composeRule.onNode(hasScrollAction()).performScrollToNode(hasText("Mark as meal prep"))
+        composeRule.onNodeWithText("Mark as meal prep").performClick()
+        composeRule.onNodeWithText("Log").performClick()
+        assertEquals(true, savedMealPrep)
+    }
 }
