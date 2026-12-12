@@ -3275,6 +3275,10 @@ für dich ein</string>
 
     <string name="settings_serving_unit_heuristics">Regeln für die Portionsgröße</string>
 
+    <string name="settings_serving_wheel_step">Schrittweite des Gramm-Rads</string>
+
+    <string name="settings_serving_wheel_step_option">%1$d g</string>
+
     <string name="sheet_serving_unit_mode">Inferenz der Portionseinheit</string>
 
     <string name="sheet_serving_unit_heuristics">Heuristiken anpassen</string>
@@ -4235,6 +4239,12 @@ für dich ein</string>
         <item>Portion</item>
         <item>Regeln</item>
         <item>Erkennung</item>
+    </string-array>
+    <string-array name="settings_search_kw_serving_wheel_step">
+        <item>rad</item>
+        <item>schritt</item>
+        <item>gramm</item>
+        <item>granularität</item>
     </string-array>
     <string-array name="settings_search_kw_home_display">
         <item>Startseite</item>
