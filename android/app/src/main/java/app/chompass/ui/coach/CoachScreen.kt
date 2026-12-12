@@ -50,6 +50,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -117,12 +120,23 @@ fun CoachScreen(container: AppContainer) {
         keyboard?.hide()
     }
 
+    val imageScope = rememberCoroutineScope()
     val photoPicker = rememberLauncherForActivityResult(
         ActivityResultContracts.PickVisualMedia()
     ) { uri: Uri? ->
         if (uri != null) {
-            val bytes = ctx.contentResolver.openInputStream(uri)?.use { it.readBytes() }
-            if (bytes != null) attachedImageBytes = resizedJpeg(bytes, maxDimension = 1800, quality = 86) ?: bytes
+            // Decode + re-encode a camera-sized photo; both are heavy enough to
+            // drop frames if they run on the main thread.
+            imageScope.launch {
+                val bytes = withContext(Dispatchers.IO) {
+                    ctx.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                }
+                if (bytes != null) {
+                    attachedImageBytes = withContext(Dispatchers.IO) {
+                        resizedJpeg(bytes, maxDimension = 1800, quality = 86) ?: bytes
+                    }
+                }
+            }
         }
     }
 
@@ -145,12 +159,23 @@ fun CoachScreen(container: AppContainer) {
         val trimmed = (textOverride ?: input).trim()
         if (trimmed.isEmpty() && image == null) return
         if (ui.sending) return
-        val imageForAi = image?.let { resizedJpeg(it, maxDimension = 1600, quality = 78) ?: it }
-        val thumbnail = image?.let { resizedJpeg(it, maxDimension = 700, quality = 68) ?: it }
         hideKeyboard()
         input = ""
         attachedImageBytes = null
-        vm.send(trimmed, imageBytes = imageForAi, thumbnailBytes = thumbnail)
+        if (image == null) {
+            vm.send(trimmed)
+            return
+        }
+        // Two JPEG re-encodes of a camera-sized photo; keep them off the main
+        // thread so the send does not jank the list.
+        imageScope.launch {
+            val (imageForAi, thumbnail) = withContext(Dispatchers.IO) {
+                val ai = resizedJpeg(image, maxDimension = 1600, quality = 78) ?: image
+                val thumb = resizedJpeg(image, maxDimension = 700, quality = 68) ?: image
+                ai to thumb
+            }
+            vm.send(trimmed, imageBytes = imageForAi, thumbnailBytes = thumbnail)
+        }
     }
 
     // Inline (WhatsApp-style) voice recorder — records with whatever STT provider
@@ -259,7 +284,9 @@ fun CoachScreen(container: AppContainer) {
                         sending = ui.sending,
                         error = resolvedError,
                         listState = listState,
-                        modifier = Modifier.fillMaxSize()
+                        modifier = Modifier.fillMaxSize(),
+                        onRetry = vm::retryLast,
+                        onDismissError = vm::dismissError,
                     )
                 }
             }

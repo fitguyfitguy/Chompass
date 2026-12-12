@@ -62,6 +62,7 @@ import app.chompass.ui.theme.AppThemeColor
 import app.chompass.ui.theme.BrandPalette
 import app.chompass.ui.theme.ChompassTheme
 import app.chompass.ui.theme.ChompassTraitsDefaults
+import app.chompass.ui.theme.AppSpacing
 import kotlinx.coroutines.launch
 
 /**
@@ -467,7 +468,7 @@ fun ChompassWordmark(
 fun ChompassBrandHeader(modifier: Modifier = Modifier) {
     Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         ChompassMark(modifier = Modifier.size(64.dp), idleSway = true)
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(AppSpacing.Sm))
         ChompassWordmark(fontSize = 26.sp)
         Spacer(Modifier.height(6.dp))
         Text(

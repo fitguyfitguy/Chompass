@@ -361,6 +361,9 @@
     <string name="onboarding_notifications_subtitle">Get gentle reminders at meal times\nso you don\'t forget to track.</string>
     <string name="onboarding_notifications_enabled">Reminders enabled</string>
     <string name="onboarding_notifications_allow">Allow Notifications</string>
+    <string name="onboarding_notifications_open_settings">Open settings</string>
+    <string name="onboarding_skip">Skip for now</string>
+    <string name="onboarding_finish">Start tracking</string>
     <string name="onboarding_notifications_change_anytime">You can change this anytime in Settings.</string>
 
     <string name="onboarding_health_title">Connect to\nHealth Connect</string>
@@ -463,7 +466,7 @@
     <string name="home_menu_barcode">Barcode</string>
     <string name="home_menu_grounded">Grounded</string>
     <string name="food_search_sheet_title">Search food databases</string>
-    <string name="food_search_placeholder">e.g. Greek yogurt, Milch, quark</string>
+    <string name="food_search_placeholder">e.g. Greek yogurt, milk, quark</string>
     <string name="food_search_source_off">Open Food Facts</string>
     <string name="add_food_off_unreachable">Open Food Facts is unreachable right now. Saved and offline results still show.</string>
     <string name="add_food_off_no_match">Open Food Facts returned no matches for this search.</string>
@@ -721,7 +724,7 @@
     <string name="text_input_title">Describe your food</string>
     <string name="home_kcal_of_format">of %1$s %2$s</string>
     <string name="home_kcal_left_format">%1$s left</string>
-    <string name="home_view_more">View More</string>
+    <string name="home_view_more">More ways</string>
     <string name="home_todays_food">Today\'s Food</string>
     <string name="home_no_foods_logged">No foods logged</string>
     <string name="home_no_foods_planned">No meals planned</string>
@@ -775,6 +778,7 @@
     <string name="entry_analysis_status_helper">Checking barcodes in the photo, then asking your AI provider for nutrition.</string>
     <string name="entry_analysis_busy_analyzing">Analyzing…</string>
     <string name="entry_analysis_busy_filling">Filling in nutrition…</string>
+    <string name="entry_analysis_saving">Saving…</string>
     <string name="entry_analysis_busy_units">Calculating serving units…</string>
     <string name="entry_analysis_ready">Ready to review</string>
     <string name="entry_analysis_tip_cta">Add tip for AI (optional)</string>
@@ -932,6 +936,7 @@
     <string name="voice_transcribing_format">Transcribing via %1$s...</string>
     <string name="voice_transcribing">Transcribing…</string>
     <string name="voice_mic_permission_denied">Microphone permission denied.</string>
+    <string name="voice_unavailable">Voice input is not available on this device.</string>
     <string name="voice_mic_start_failed">Couldn\'t start the mic. Check permissions.</string>
     <string name="voice_native_unavailable">No usable speech recognition service in this profile. Choose a cloud speech engine in Settings (Whisper, Groq, Gemini, …), or install a speech-to-text app that provides Android RecognitionService here.</string>
     <string name="voice_transcription_failed">Transcription failed</string>
@@ -1035,6 +1040,8 @@
 
     <!-- Coach -->
     <string name="coach_title">Coach</string>
+    <string name="coach_retry">Retry</string>
+    <string name="coach_dismiss">Dismiss</string>
     <string name="coach_reset_chat_a11y">Reset chat</string>
     <string name="coach_send_a11y">Send</string>
     <string name="coach_input_voice_a11y">Voice input</string>
@@ -1158,7 +1165,7 @@
 
     <!-- Settings -->
     <string name="settings_section_personal">Personal Info</string>
-    <string name="settings_section_goals">Goals &amp; Nutrition</string>
+    <string name="settings_section_goals">Goals &amp; Activity</string>
     <string name="settings_section_nutrition_targets">Calories &amp; Macros</string>
     <string name="settings_section_nutrition_targets_summary">Calories, macros, energy goals</string>
     <string name="settings_section_ai">AI Provider</string>
@@ -1699,6 +1706,46 @@
         <item>library</item>
         <item>food library</item>
         <item>hidden</item>
+    </string-array>
+    <string-array name="settings_search_kw_local_backup">
+        <item>local backup</item>
+        <item>backup</item>
+        <item>folder</item>
+    </string-array>
+    <string-array name="settings_search_kw_glass_blur">
+        <item>frosted glass</item>
+        <item>glass</item>
+        <item>blur</item>
+        <item>frost</item>
+    </string-array>
+    <string-array name="settings_search_kw_ai_profile">
+        <item>ai profile</item>
+        <item>profile</item>
+    </string-array>
+    <string-array name="settings_search_kw_ai_feature_routing">
+        <item>per-feature ai routing</item>
+        <item>routing</item>
+        <item>feature</item>
+        <item>model</item>
+    </string-array>
+    <string-array name="settings_search_kw_goal_tier">
+        <item>goal recalc prompt</item>
+        <item>tier</item>
+    </string-array>
+    <string-array name="settings_search_kw_ai_reasoning_effort">
+        <item>reasoning effort</item>
+        <item>reasoning</item>
+        <item>effort</item>
+    </string-array>
+    <string-array name="settings_search_kw_fill_missing_reminders">
+        <item>missing-value reminders</item>
+        <item>fill missing</item>
+        <item>reminders</item>
+    </string-array>
+    <string-array name="settings_search_kw_fill_missing_row">
+        <item>fill missing data</item>
+        <item>fill missing</item>
+        <item>gaps</item>
     </string-array>
     <string-array name="settings_search_kw_clear_food_log">
         <item>delete</item>
@@ -2365,8 +2412,13 @@
     <string name="import_diary_title">Import Food Diary JSON</string>
     <string name="import_diary_success_count">Imported %1$d food entries.</string>
     <string name="import_diary_empty">This file has no diary entries to import.</string>
-    <string name="import_diary_unsupported">Unsupported diary file: %1$s. Use JSON format 1.0 or 1.1 from Fud AI, NoFUD, or Chompass.</string>
-    <string name="import_diary_malformed">Invalid JSON: %1$s</string>
+    <string name="import_diary_unsupported">Use a Chompass diary export (JSON) or a compatible export from a supported app.</string>
+    <string name="import_diary_malformed">This file isn\'t a valid Chompass diary export.</string>
+    <string name="import_confirm_title">Import this file?</string>
+    <string name="import_confirm_message">%1$d entries from %2$s to %3$s.</string>
+    <string name="import_confirm_message_no_range">%1$d entries.</string>
+    <string name="import_confirm_action">Import</string>
+    <string name="settings_local_backup_pick_folder_first">Choose a folder first.</string>
     <string name="import_diary_failed">Import failed: %1$s</string>
     <string name="export_range">Range</string>
     <string name="export_format">Format</string>
@@ -2441,7 +2493,7 @@
     <string name="home_day_type_chip_a11y">Today’s day type: %1$s. Tap to switch.</string>
     <!-- Untracked days (#106). -->
     <string name="home_untracked_chip">Not tracked</string>
-    <string name="home_mark_untracked_chip">Mark day</string>
+    <string name="home_mark_untracked_chip">Mark untracked</string>
     <string name="home_untracked_chip_a11y">This day is marked not tracked. Tap to change.</string>
     <string name="home_mark_untracked_chip_a11y">Mark this day as not tracked.</string>
     <string name="untracked_sheet_title">Not tracked</string>
@@ -2696,6 +2748,13 @@
     <string name="edit_ai_mode_reanalyze">Reanalyze</string>
     <string name="edit_ai_mode_recalculate">Recalculate</string>
     <string name="edit_ai_missing_line">Missing: %1$s</string>
+    <string name="edit_ai_missing_more">%1$s and %2$d more</string>
+    <string name="home_calories_over">%1$s over</string>
+    <string name="home_macro_status_legend">− under · + over · ✓ met</string>
+    <string name="saved_meal_logged">Meal logged</string>
+    <string name="photo_discard_title">Discard photos?</string>
+    <string name="photo_discard_keep">Keep</string>
+    <string name="cd_clear_search">Clear search</string>
     <plurals name="edit_ai_missing_values">
         <item quantity="one">%1$d value missing</item>
         <item quantity="other">%1$d values missing</item>
@@ -3084,6 +3143,8 @@
     <string name="progress_sync_scale_metrics">Sync from scale</string>
     <string name="progress_sync_scale_rationale">Chompass needs the nearby-devices permission to talk to your scale.</string>
     <string name="progress_sync_scale_grant">Grant</string>
+    <string name="scale_sync_permission_denied">Nearby-devices permission is required to sync the scale.</string>
+    <string name="body_measurements_intro">Optional. Chompass turns these into waist-to-hip, waist-to-height, body-fat %, and frame size, and reads them when it recalculates your goals and in Coach.</string>
     <string name="progress_sync_scale_scanning">Looking for your scale… step on it</string>
     <string name="progress_sync_scale_reading">Reading from %1$s…</string>
     <string name="progress_sync_scale_done">Imported %1$d new weigh-ins</string>
@@ -3103,4 +3164,7 @@
     <string name="notif_scale_sync_reading">Syncing with %1$s…</string>
     <string name="notif_scale_sync_awaiting_user">Pick the profile slot on your phone</string>
     <string name="notif_scale_sync_awaiting_consent">Enter the scale\'s 4-digit code on your phone</string>
-    </resources>
+        <string name="cd_more_actions">More actions</string>
+    <string name="progress_delete_entry_title">Delete entry?</string>
+    <string name="progress_delete_entry_message">This cannot be undone.</string>
+</resources>

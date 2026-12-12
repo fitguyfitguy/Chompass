@@ -1070,10 +1070,16 @@ fun EditFoodEntrySheet(
                             },
                         )
                         if (FillGapsFeature.ENABLED && entryGapReport.hasGaps) {
-                            val missingLabels = (
-                                entryGapReport.missingMacros.map { stringResource(it.labelRes) } +
-                                    entryGapReport.missingMicros.map { stringResource(it.labelRes) }
-                                ).joinToString(", ")
+                            val missing = entryGapReport.missingMacros.map { stringResource(it.labelRes) } +
+                                entryGapReport.missingMicros.map { stringResource(it.labelRes) }
+                            // Five names is the most that fits two lines; the
+                            // rest collapse into a count.
+                            val shown = missing.take(5).joinToString(", ")
+                            val missingLabels = if (missing.size > 5) {
+                                stringResource(R.string.edit_ai_missing_more, shown, missing.size - 5)
+                            } else {
+                                shown
+                            }
                             Text(
                                 stringResource(R.string.edit_ai_missing_line, missingLabels),
                                 fontSize = 13.sp,

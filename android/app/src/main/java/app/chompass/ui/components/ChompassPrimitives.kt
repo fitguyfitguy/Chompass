@@ -59,6 +59,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.chompass.R
 import app.chompass.ui.theme.AppMotion
+import app.chompass.ui.theme.AppSpacing
 
 /** Scrim alpha of the remove-photo X badge shown over image thumbnails. */
 const val PhotoRemoveBadgeScrimAlpha = 0.62f
@@ -70,7 +71,7 @@ fun isDarkTheme(): Boolean = MaterialTheme.colorScheme.background.luminance() < 
 fun ChompassSurface(
     modifier: Modifier = Modifier,
     cornerRadius: Dp = 16.dp,
-    padding: Dp = 16.dp,
+    padding: Dp = AppSpacing.Lg,
     contentAlignment: Alignment = Alignment.TopStart,
     elevated: Boolean = true,
     content: @Composable BoxScope.() -> Unit,
@@ -100,7 +101,7 @@ fun ChompassSurface(
 fun ChompassSurfaceColumn(
     modifier: Modifier = Modifier,
     cornerRadius: Dp = 16.dp,
-    padding: Dp = 16.dp,
+    padding: Dp = AppSpacing.Lg,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     ChompassSurface(
@@ -224,14 +225,14 @@ fun ChompassDialog(
             modifier = Modifier
                 .fillMaxWidth()
                 .widthIn(max = 560.dp)
-                .padding(horizontal = 24.dp),
+                .padding(horizontal = AppSpacing.Xxl),
             shape = MaterialTheme.shapes.extraLarge,
             color = glassDialogColor(MaterialTheme.colorScheme.surfaceContainerHigh),
         ) {
             BoxWithConstraints(Modifier.fillMaxWidth()) {
                 Column(
                     modifier = Modifier
-                        .padding(24.dp)
+                        .padding(AppSpacing.Xxl)
                         .then(
                             if (scrollable) {
                                 Modifier
@@ -241,7 +242,7 @@ fun ChompassDialog(
                                 Modifier
                             }
                         ),
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(AppSpacing.Lg),
                     content = content,
                 )
             }
@@ -287,7 +288,7 @@ fun ChompassPrimaryButton(
             content != null -> content()
             icon != null -> {
                 Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp))
-                Spacer(Modifier.width(8.dp))
+                Spacer(Modifier.width(AppSpacing.Sm))
                 Text(label, style = MaterialTheme.typography.labelLarge)
             }
             else -> Text(label, style = MaterialTheme.typography.labelLarge)
@@ -335,7 +336,7 @@ fun ChompassDialogActions(
     FlowRow(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.End),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+        verticalArrangement = Arrangement.spacedBy(AppSpacing.Xs),
         itemVerticalAlignment = Alignment.CenterVertically,
     ) {
         if (dismissText != null && onDismiss != null) {

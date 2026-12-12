@@ -10,6 +10,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -881,12 +882,29 @@ internal fun OverlayChartCanvas(
                         }
                     }
                     if (s.showsDots && tailAlpha > 0f) {
+                        // Shape encodes the series too, so the chart is not
+                        // color-only for color-blind readers.
+                        val shape = model.series.indexOf(s) % 3
                         s.points.forEach { p ->
-                            drawCircle(
-                                s.color.copy(alpha = 0.55f * tailAlpha),
-                                radius = 3.dp.toPx(),
-                                center = offsetOf(s, p),
-                            )
+                            val c = offsetOf(s, p)
+                            val ink = s.color.copy(alpha = 0.55f * tailAlpha)
+                            when (shape) {
+                                0 -> drawCircle(ink, radius = 3.dp.toPx(), center = c)
+                                1 -> drawRect(
+                                    ink,
+                                    topLeft = Offset(c.x - 2.dp.toPx(), c.y - 2.dp.toPx()),
+                                    size = Size(4.dp.toPx(), 4.dp.toPx()),
+                                )
+                                else -> drawPath(
+                                    Path().apply {
+                                        moveTo(c.x, c.y - 3.dp.toPx())
+                                        lineTo(c.x + 3.dp.toPx(), c.y + 2.dp.toPx())
+                                        lineTo(c.x - 3.dp.toPx(), c.y + 2.dp.toPx())
+                                        close()
+                                    },
+                                    ink,
+                                )
+                            }
                         }
                     }
                 }
@@ -1151,7 +1169,11 @@ internal fun MeasurementChartCanvas(
                 Text(
                     formatTick(tick),
                     fontSize = 11.sp,
-                    color = secondaryColor
+                    color = secondaryColor,
+                    maxLines = 1,
+                    softWrap = false,
+                    // The 36dp gutter must survive 200% font scale.
+                    autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = 11.sp),
                 )
             }
         }
@@ -1208,7 +1230,6 @@ internal fun CalorieBarChart(
     // Over-goal bars are flat error (no gradient — restyle D1/D10).
     val overColor = MaterialTheme.colorScheme.error.copy(alpha = 0.85f)
     val dashColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
-    val goalColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)
     val bandColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)
     val gridColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f)
     val secondaryColor = MaterialTheme.colorScheme.onSurfaceVariant
@@ -1331,13 +1352,6 @@ internal fun CalorieBarChart(
                             pathEffect = PathEffect.dashPathEffect(floatArrayOf(4f, 6f))
                         )
                     }
-                    val goalY = pxH - ((goal / yTop).toFloat() * pxH)
-                    drawLine(
-                        color = goalColor,
-                        start = Offset(0f, goalY), end = Offset(pxW, goalY),
-                        strokeWidth = 2f,
-                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 6f))
-                    )
                     // ±10% band around each day's goal, behind the bars (#206).
                     slots.forEachIndexed { i, slot ->
                         val dayGoal = dailyGoals[slot.day] ?: goal
@@ -1380,8 +1394,23 @@ internal fun CalorieBarChart(
                             }
                         }
                     }
-                    // Metric combo (plan §4): per-day goal step-line over the
-                    // slots, then the normalized body trend on the same span.
+                    // Per-day goal step-line: the same target the bar colors
+                    // read, so the visible line and the over/under coloring
+                    // never disagree. Drawn with or without an overlay series.
+                    slots.forEachIndexed { i, slot ->
+                        val target = dailyGoals[slot.day] ?: goal
+                        val y = pxH - ((target / yTop).toFloat() * pxH)
+                        val x0 = startX + i * (barWidth + gap)
+                        drawLine(
+                            color = goalStepColor,
+                            start = Offset(x0, y),
+                            end = Offset(x0 + barWidth, y),
+                            strokeWidth = 1f,
+                            pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 4f)),
+                        )
+                    }
+                    // Metric combo (plan §4): the normalized body trend on the
+                    // same span.
                     overlayDraw?.let { (data, startMs, endMs) ->
                         val scale = OverlayScale.of(
                             values = data.trend.map { it.value } + data.dots.map { it.value },
@@ -1391,18 +1420,6 @@ internal fun CalorieBarChart(
                             timeMs, startMs, endMs, slots.size, startX, barWidth + gap, barWidth,
                         )
                         fun oY(value: Double): Float = pxH - (scale.fraction(value) * pxH)
-                        slots.forEachIndexed { i, slot ->
-                            val target = dailyGoals[slot.day] ?: goal
-                            val y = pxH - ((target / yTop).toFloat() * pxH)
-                            val x0 = startX + i * (barWidth + gap)
-                            drawLine(
-                                color = goalStepColor,
-                                start = Offset(x0, y),
-                                end = Offset(x0 + barWidth, y),
-                                strokeWidth = 1f,
-                                pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 4f)),
-                            )
-                        }
                         clipRect {
                             val offsets = data.trend.map { Offset(oX(it.timeMs), oY(it.value)) }
                             if (offsets.isNotEmpty()) {
@@ -1444,7 +1461,15 @@ internal fun CalorieBarChart(
                 verticalArrangement = Arrangement.SpaceBetween
             ) {
                 ticks.reversed().forEach { tick ->
-                    Text(formatTick(EnergyFormat.quantity(tick.toInt(), LocalEnergyUnit.current).toDouble()), fontSize = 11.sp, color = secondaryColor)
+                    Text(
+                        formatTick(EnergyFormat.quantity(tick.toInt(), LocalEnergyUnit.current).toDouble()),
+                        fontSize = 11.sp,
+                        color = secondaryColor,
+                        maxLines = 1,
+                        softWrap = false,
+                        // The 44dp gutter must survive 200% font scale.
+                        autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = 11.sp),
+                    )
                 }
             }
         }

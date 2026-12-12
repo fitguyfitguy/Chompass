@@ -61,7 +61,8 @@ object DiaryImporter {
         val root = try {
             parser.parseToJsonElement(jsonText).jsonObject
         } catch (t: Throwable) {
-            return DiaryImportResult.Malformed(t.localizedMessage ?: "Invalid JSON")
+            // The UI copy is generic; a parser message leaks JSON internals.
+            return DiaryImportResult.Malformed("invalid JSON")
         }
 
         val export = root["export"]?.asObjectOrNull()
