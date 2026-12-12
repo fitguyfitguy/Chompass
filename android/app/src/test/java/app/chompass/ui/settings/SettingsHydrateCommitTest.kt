@@ -1,15 +1,20 @@
 package app.chompass.ui.settings
 
+import androidx.datastore.preferences.core.emptyPreferences
+import app.chompass.data.toTrackerPrefs
 import app.chompass.models.AIProvider
 import app.chompass.models.AiProfile
 import app.chompass.models.UserProfile
 import java.time.Instant
 import java.util.UUID
+import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SettingsHydrateCommitTest {
+    private val json = Json { ignoreUnknownKeys = true }
+
     @Test
     fun writeGenUnchanged_takesIncomingWholesale() {
         val current = SettingsUiState(waterCupSizeMl = 300)
@@ -140,5 +145,58 @@ class SettingsHydrateCommitTest {
 
         val result = commitSettingsHydrate(current, incoming, writeGenAtStart = 0, writeGenNow = 0)
         assertEquals(stored, result.profile)
+    }
+
+    /**
+     * Codeberg #203: a wholesale settings hydration (e.g. a WebDAV sync apply)
+     * commits from a snapshot read before the write, so the Trackers hub kept
+     * the stale toggles for the life of the activity-scoped VM. Once the
+     * tracker store collector has painted, its value must win, like home
+     * display.
+     */
+    @Test
+    fun wholesaleHydration_keepsStorePaintedTrackerPrefsOverStaleSnapshot() {
+        val painted = emptyPreferences().toTrackerPrefs(json).copy(
+            notificationsEnabled = true,
+            waterTrackingEnabled = true,
+            waterDailyGoalMl = 2_500,
+        )
+        val current = SettingsUiState(
+            notificationsEnabled = true,
+            waterTrackingEnabled = true,
+            waterDailyGoalMl = 2_500,
+        )
+        // Snapshot read before the toggle: the persisted write is not in it.
+        val incoming = SettingsUiState(
+            notificationsEnabled = false,
+            waterTrackingEnabled = false,
+            waterDailyGoalMl = 2_000,
+        )
+
+        val result = commitSettingsHydrate(
+            current,
+            incoming,
+            writeGenAtStart = 0,
+            writeGenNow = 0,
+            storePaintedTrackerPrefs = painted,
+        )
+        assertTrue(result.notificationsEnabled)
+        assertTrue(result.waterTrackingEnabled)
+        assertEquals(2_500, result.waterDailyGoalMl)
+    }
+
+    /** Cold start: before the collector's first paint the snapshot still paints the tracker slice. */
+    @Test
+    fun wholesaleHydration_beforeFirstStorePaint_paintsSnapshotTrackerPrefs() {
+        val stored = emptyPreferences().toTrackerPrefs(json).copy(
+            notificationsEnabled = true,
+            waterDailyGoalMl = 2_500,
+        )
+        val current = SettingsUiState() // unpainted defaults
+        val incoming = SettingsUiState().withTrackerPrefs(stored)
+
+        val result = commitSettingsHydrate(current, incoming, writeGenAtStart = 0, writeGenNow = 0)
+        assertTrue(result.notificationsEnabled)
+        assertEquals(2_500, result.waterDailyGoalMl)
     }
 }
