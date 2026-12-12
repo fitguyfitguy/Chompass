@@ -538,5 +538,5 @@ Builds:
 
 AutoUpdateMode: Version
 UpdateCheckMode: Tags ^v[0-9.]+$
-CurrentVersion: 6.4.1
-CurrentVersionCode: 126
+CurrentVersion: 6.5.0
+CurrentVersionCode: 127
