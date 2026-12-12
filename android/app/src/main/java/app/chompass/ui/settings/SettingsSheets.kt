@@ -660,7 +660,6 @@ internal fun SettingsSheets(
                     title = stringResource(R.string.settings_serving_wheel_step),
                     items = app.chompass.models.ServingWheelStep.entries,
                     label = { stringResource(R.string.settings_serving_wheel_step_option, it.grams) },
-                    subtitle = { stringResource(R.string.settings_serving_wheel_step_subtitle) },
                     selected = { it == ui.servingWheelStep },
                     onSelect = { vm.setServingWheelStep(it); onDismiss() }
                 )

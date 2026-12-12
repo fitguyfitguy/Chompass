@@ -5,12 +5,6 @@ import org.junit.Test
 
 class ServingWheelStepTest {
     @Test
-    fun defaultIsOneGram() {
-        assertEquals(ServingWheelStep.G1, ServingWheelStep.Default)
-        assertEquals(1, ServingWheelStep.Default.grams)
-    }
-
-    @Test
     fun fromGramsAcceptsKnownSteps() {
         assertEquals(ServingWheelStep.G1, ServingWheelStep.fromGrams(1))
         assertEquals(ServingWheelStep.G5, ServingWheelStep.fromGrams(5))

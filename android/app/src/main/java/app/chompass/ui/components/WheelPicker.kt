@@ -536,9 +536,6 @@ fun NumericWheelPicker(
     step: Int = 1
 ) {
     val clamped = value.coerceIn(min, max)
-    val items = remember(min, max, step, clamped) {
-        steppedWheelItems(min, max, step, clamped)
-    }
     val (typed, setTyped) = rememberMagnitudePickerMode()
     val sep = remember { LocaleFormat.decimalSeparator() }
     val typeCd = stringResource(R.string.picker_type_value)
@@ -560,6 +557,12 @@ fun NumericWheelPicker(
         )
         return
     }
+    // Freeze the stepped rows for one wheel session, keyed on entry into wheel mode.
+    // Keying on the current value instead would delete the off-grid start row mid-flick
+    // and shift every index above it under the wheel's index-pinned list state (#139).
+    var wheelSession by remember { mutableStateOf(0) }
+    LaunchedEffect(typed) { if (!typed) wheelSession++ }
+    val items = remember(min, max, step, wheelSession) { steppedWheelItems(min, max, step, clamped) }
     MagnitudeWheelChrome(showHint = false, onType = { setTyped(true) }, modifier = modifier) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -639,7 +642,6 @@ fun SplitDecimalWheelPicker(
     initialTyped: Boolean = false,
 ) {
     val (intPart, tenthsPart) = splitDecimalParts(value, min, max)
-    val ints = remember(min, max, intStep, intPart) { steppedWheelItems(min, max, intStep, intPart) }
     val tenths = remember { (0..9).toList() }
     val decimalSeparator = remember { LocaleFormat.decimalSeparator() }
     val (typed, setTyped) = rememberMagnitudePickerMode(initialTyped)
@@ -667,6 +669,12 @@ fun SplitDecimalWheelPicker(
         )
         return
     }
+    // Freeze the stepped rows for one wheel session, keyed on entry into wheel mode.
+    // Keying on the current value instead would delete the off-grid start row mid-flick
+    // and shift every index above it under the wheel's index-pinned list state (#139).
+    var wheelSession by remember { mutableStateOf(0) }
+    LaunchedEffect(typed) { if (!typed) wheelSession++ }
+    val ints = remember(min, max, intStep, wheelSession) { steppedWheelItems(min, max, intStep, intPart) }
     MagnitudeWheelChrome(showHint = false, onType = { setTyped(true) }, modifier = modifier) {
         Row(
             modifier = Modifier.fillMaxWidth(),

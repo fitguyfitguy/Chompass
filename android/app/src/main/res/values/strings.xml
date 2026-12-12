@@ -2759,7 +2759,6 @@
     <string name="settings_serving_unit_heuristics">Serving size rules</string>
     <string name="settings_serving_wheel_step">Serving wheel step</string>
     <string name="settings_serving_wheel_step_option">%1$d g</string>
-    <string name="settings_serving_wheel_step_subtitle">How far the grams wheel moves per step. Tap the value to type an exact amount.</string>
     <string name="sheet_serving_unit_mode">Serving unit inference</string>
     <string name="sheet_serving_unit_heuristics">Customize heuristics</string>
     <string name="serving_unit_mode_grams_only">Grams only</string>
