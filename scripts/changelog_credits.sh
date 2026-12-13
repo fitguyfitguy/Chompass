@@ -7,8 +7,8 @@
 # current version's section.
 #
 # Usage:
-#   ./scripts/changelog_credits.sh                 # list PRs closed since the last tag
-#   ./scripts/changelog_credits.sh --since v6.5.0  # explicit range
+#   ./scripts/changelog_credits.sh                 # audit every external PR against the changelog
+#   ./scripts/changelog_credits.sh --since v6.5.0  # narrow to PRs closed since a tag
 #   ./scripts/changelog_credits.sh --check         # offline gate (no network)
 #
 # Credit forms accepted on a line that links a pull request:
@@ -89,44 +89,43 @@ if [ "$MODE" = "check" ]; then
   exit 0
 fi
 
-# --- listing mode: external PRs closed since the previous release -----------
+# --- listing mode: external PRs and their changelog credit -------------------
 # Advisory, not a gate: the forge records these as closed, not merged (the
 # maintainer merges locally), so "closed" cannot prove "shipped". The enforced
 # rule is --check above; this list is what the maintainer reviews when writing
 # the section.
-if [ -z "$SINCE" ]; then
-  SINCE="$(git -C "$ROOT" describe --tags --abbrev=0 2>/dev/null || true)"
-fi
-if [ -z "$SINCE" ]; then
-  echo "No release tag found; pass --since <tag> to bound the range." >&2
-  exit 1
-fi
-
-SINCE_DATE="$(git -C "$ROOT" log -1 --format=%cI "$SINCE" 2>/dev/null || true)"
-[ -n "$SINCE_DATE" ] || { echo "ERROR: unknown tag ${SINCE}" >&2; exit 1; }
-
-echo "External pull requests closed since ${SINCE} (${SINCE_DATE})"
+#
+# No date window by default: a PR is often closed days before its work lands in
+# a release, so "closed since the last tag" misses exactly the ones that slip.
+# The external set is small, so audit all of it; --since narrows on request.
+echo "External pull requests and their changelog credit"
 echo "Changelog section under review: ${VERSION}"
+if [ -n "$SINCE" ]; then
+  SINCE_DATE="$(git -C "$ROOT" log -1 --format=%cI "$SINCE" 2>/dev/null || true)"
+  [ -n "$SINCE_DATE" ] || { echo "ERROR: unknown tag ${SINCE}" >&2; exit 1; }
+  echo "Window: closed since ${SINCE} (${SINCE_DATE})"
+fi
 echo ""
 
 json="$(curl -fsS --max-time 30 \
   "${API_BASE}/repos/${REPO}/pulls?state=closed&sort=recentupdate&limit=50")" \
   || { echo "ERROR: could not reach ${API_BASE}" >&2; exit 1; }
 
-rows="$(printf '%s' "$json" | jq -r --arg since "$SINCE_DATE" --arg me "$MAINTAINER_LOGIN" '
+rows="$(printf '%s' "$json" | jq -r --arg since "${SINCE_DATE:-}" --arg me "$MAINTAINER_LOGIN" '
   .[]
-  | select(.closed_at != null and .closed_at > $since)
+  | select(.closed_at != null)
   | select(.user.login != $me)
-  | "\(.number)\t\(.user.login)\t\(.title)"
+  | select($since == "" or .closed_at > $since)
+  | "\(.number)\t\(.user.login)\t\(.closed_at[0:10])\t\(.title)"
 ')"
 
 if [ -z "$rows" ]; then
-  echo "No external pull requests closed in this range."
+  echo "No external pull requests in this range."
   exit 0
 fi
 
 needs=0
-while IFS=$'\t' read -r number author title; do
+while IFS=$'\t' read -r number author closed title; do
   [ -n "$number" ] || continue
   if printf '%s' "$SECTION" | grep -qE "pulls/${number}([^0-9]|$)"; then
     if printf '%s' "$SECTION" | grep -E "pulls/${number}([^0-9]|$)" | grep -qE "$CREDIT_RE"; then
@@ -138,10 +137,17 @@ while IFS=$'\t' read -r number author title; do
   elif grep -qE "pulls/${number}([^0-9]|$)" "$CHANGELOG"; then
     mark="credited (earlier section)"
   else
-    mark="not in changelog"
+    # Not linked: the entry may still name the author without the PR number
+    # (the quick-paste entry credits @friskchen against the issue instead), so
+    # this is a review item, not a verdict.
+    if grep -qiE "@${author}\b" "$CHANGELOG"; then
+      mark="not linked (handle seen)"
+    else
+      mark="not linked"
+    fi
     needs=$((needs + 1))
   fi
-  printf '  #%-4s %-18s %-26s %s\n' "$number" "@${author}" "$mark" "${title:0:56}"
+  printf '  #%-4s %-18s %-10s %-26s %s\n' "$number" "@${author}" "$closed" "$mark" "${title:0:44}"
 done <<< "$rows"
 
 echo ""
@@ -149,5 +155,5 @@ if [ "$needs" -gt 0 ]; then
   echo "${needs} pull request(s) need a decision: credit the author, or confirm it did not ship."
   echo "Credit form: by [@handle](https://codeberg.org/handle)"
 else
-  echo "Every external pull request in this range is credited."
+  echo "Every external pull request is credited."
 fi
