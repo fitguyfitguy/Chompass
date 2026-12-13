@@ -56,6 +56,7 @@ Codeberg uploads **universal only** (`Chompass-fdroid-<version>.apk` + `SHA256SU
 
 1. Bump `versionCode` / `versionName` in `android/app/build.gradle.kts`
 2. Update `docs/CHANGELOG.md` (`## [Unreleased]` → new `## [X.Y.Z] - YYYY-MM-DD` section) and add `metadata/en-US/changelogs/<versionCode>.txt` (F-Droid `checkupdates` copies this; without it the version ships with no store changelog)
+   - **Credit every pull-request author.** Run `./scripts/changelog_credits.sh` (or `devenv tasks run release:check-credits`) to list the external PRs closed since the last tag and which ones the section already credits. Add `by [@handle](https://codeberg.org/handle)` to the entry that ships their work. `release:check-metadata` fails when an entry links a `pulls/N` without a credit.
 3. **Update design-doc status lines** for features shipping in this release: `Status: shipped in <x.y.z> (date)` in the affected design docs (`docs/*_DESIGN.md`) (convention documented in [`docs/README.md`](README.md))
 4. Bump `website/hugo.toml` `params.version` (same as `versionName`)
 5. Bump `web/app/src/lib/version.js` `APP_VERSION` and its copy in `web/app/sw.js` (About + update toast read it); bump `CACHE_NAME` in `sw.js` whenever shell assets changed

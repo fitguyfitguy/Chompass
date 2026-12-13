@@ -113,6 +113,19 @@ def mutate_fdroid_pin_pending(tmp: Path) -> None:
     p.write_text(new, encoding="utf-8")
 
 
+def mutate_uncredited_pr(tmp: Path) -> None:
+    p = tmp / "docs/CHANGELOG.md"
+    text = p.read_text(encoding="utf-8")
+    marker = "### Fixed\n\n"
+    if marker not in text:
+        raise RuntimeError("no Fixed section to probe")
+    probe = (
+        "- **Probe entry** (Android): links a pull request with no credit. "
+        "Follows Codeberg [#999](https://codeberg.org/fitguy/Chompass/pulls/999)\n"
+    )
+    p.write_text(text.replace(marker, marker + probe, 1), encoding="utf-8")
+
+
 def mutate_missing_changelog_txt(tmp: Path) -> None:
     for p in (tmp / "metadata/en-US/changelogs").glob("*.txt"):
         p.unlink()
@@ -128,6 +141,7 @@ ANDROID_STRINGS_INPUTS = [
 RELEASE_METADATA_INPUTS = [
     *ANDROID_STRINGS_INPUTS,
     "scripts/check_android_strings.py",
+    "scripts/changelog_credits.sh",
     "android/app/build.gradle.kts",
     "docs/CHANGELOG.md",
     "docs/fdroid/app.chompass.yml",
@@ -207,6 +221,18 @@ CASES: list[dict] = [
         "inputs": RELEASE_METADATA_INPUTS,
         "mutate": mutate_missing_changelog_txt,
         "expect": "is missing",
+        "shell": True,
+    },
+    {
+        "gate": "changelog_credits.sh",
+        "args": ["--check"],
+        "inputs": [
+            "scripts/changelog_credits.sh",
+            "android/app/build.gradle.kts",
+            "docs/CHANGELOG.md",
+        ],
+        "mutate": mutate_uncredited_pr,
+        "expect": "without a contributor credit",
         "shell": True,
     },
     {

@@ -99,6 +99,10 @@ if [[ "$HUGO_VERSION" != "$VERSION_NAME" ]]; then
   exit 1
 fi
 
+# Contributor credits: a changelog entry that links a pull request must credit
+# its author, so a contributor's work never ships anonymously.
+"$ROOT/scripts/changelog_credits.sh" --check
+
 # Compact-label gate (UI string-fit rule): fixed-width chips/tabs/status lines/
 # buttons must stay within the budget in every locale. Warnings in the normal
 # parity run; the release checklist fails on violations.

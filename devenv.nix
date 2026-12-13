@@ -103,6 +103,11 @@
     description = "Verify version consistency across build.gradle.kts, docs/CHANGELOG.md, website/hugo.toml, and docs/fdroid metadata";
   };
 
+  tasks."release:check-credits" = {
+    exec = "./scripts/changelog_credits.sh";
+    description = "List external pull requests closed since the last tag and flag the ones the changelog does not credit";
+  };
+
   tasks."release:publish" = {
     exec = ''
       set -euo pipefail
