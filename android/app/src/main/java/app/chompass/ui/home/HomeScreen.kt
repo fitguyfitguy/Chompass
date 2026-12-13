@@ -472,7 +472,7 @@ fun HomeScreen(
         }
     }
 
-    val today = LocalDate.now()
+    val today = ui.today
     val selectedDate = ui.date
     val isToday = selectedDate == today
     val isDark = isDarkTheme()
@@ -483,7 +483,7 @@ fun HomeScreen(
     // MacroPlanResolver on EVERY getter access, dayTypeActiveStats merges
     // two maps and computes per profile. Remember them per state change
     // instead of paying that per composable frame.
-    val resolvedTargets = remember(ui.profile, ui.date, ui.goalJournal) { ui.resolvedDayTargets }
+    val resolvedTargets = remember(ui.profile, ui.date, ui.goalJournal, ui.today) { ui.resolvedDayTargets }
     val dayTypeStats = remember(ui.goalJournal, ui.healthEnergyActiveByDay, ui.manualActiveByDay, ui.date) {
         ui.dayTypeActiveStats
     }
@@ -1071,7 +1071,7 @@ fun HomeScreen(
                                     },
                                     onToggleFavorite = { vm.toggleFavorite(entry) },
                                     planningMode = ui.mealPlanningEnabled,
-                                    onLogNow = { vm.logPlannedEntryNow(it) },
+                                    onLogNow = { scope.launch { vm.logPlannedEntryNow(it) } },
                                 )
                             }
                             if (index != group.entries.lastIndex) Divider()
@@ -2407,6 +2407,9 @@ fun HomeScreen(
         }
     }
     editingEntry?.let { entry ->
+        // Hoisted out of the save lambdas: a LocalContext resource query inside
+        // a coroutine is a lint error (LocalContextGetResourceValueCall).
+        val saveFailedMessage = stringResource(R.string.error_title)
         EditFoodEntrySheet(
             entry = entry,
             optionalGoals = ui.optionalNutrientGoals,
