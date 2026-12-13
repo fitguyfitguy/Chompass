@@ -877,10 +877,16 @@ class FoodRepository(
      * entries keep pure disambiguation (different food, same name → suffix).
      */
     suspend fun savedOrDisambiguatedName(rawName: String, barcode: String?): String {
-        if (savedTemplateFor(rawName, barcode) != null) {
+        // One read of each store for both legs: the template collapse and the
+        // identity-key set come from the same snapshot (A17).
+        val entries = prefs.foodEntries.first()
+        val favorites = prefs.favoriteFoodEntries.first()
+        if (savedFoodTemplateFor(savedFoodTemplates(entries, favorites), rawName, barcode) != null) {
             return rawName.trim().ifEmpty { rawName }
         }
-        return disambiguateFoodName(rawName, existingFoodIdentityKeys())
+        val keys = entries.mapNotNull { it.favoriteKey.takeIf(String::isNotEmpty) }.toSet() +
+            favorites.mapNotNull { it.favoriteKey.takeIf(String::isNotEmpty) }
+        return disambiguateFoodName(rawName, keys)
     }
 
     /**
