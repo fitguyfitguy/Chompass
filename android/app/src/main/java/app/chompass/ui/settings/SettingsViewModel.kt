@@ -439,6 +439,17 @@ internal fun SettingsUiState.withTrackerPrefs(prefs: TrackerPrefs): SettingsUiSt
     healthConnectEnabled = prefs.healthConnectEnabled,
 )
 
+/**
+ * A failed settings write must undo its optimistic paint, but only when
+ * nothing else has repainted the state since — a store collector or a second
+ * write that landed in between owns the newer value (A19).
+ */
+internal fun revertIfUnchanged(
+    current: SettingsUiState,
+    optimistic: SettingsUiState,
+    before: SettingsUiState,
+): SettingsUiState = if (current == optimistic) before else current
+
 internal fun commitSettingsHydrate(
     current: SettingsUiState,
     incoming: SettingsUiState,
@@ -2981,12 +2992,15 @@ class SettingsViewModel(val container: AppContainer) : ViewModel() {
         crossinline reduce: SettingsUiState.() -> SettingsUiState,
     ) {
         viewModelScope.launch {
-            _ui.value = _ui.value.reduce()
+            val before = _ui.value
+            val optimistic = before.reduce()
+            _ui.value = optimistic
             settingsWriteGen++
             try {
                 persist()
             } catch (t: Throwable) {
                 android.util.Log.w("Chompass", "settings persist failed", t)
+                _ui.value = revertIfUnchanged(_ui.value, optimistic, before)
             }
         }
     }
