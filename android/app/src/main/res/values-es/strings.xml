@@ -443,6 +443,7 @@
     <plurals name="untracked_days_excluded">
         <item quantity="one">Se excluye %1$d día sin registrar</item>
         <item quantity="other">Se excluyen %1$d días sin registrar</item>
+        <item quantity="many">Se excluyen %1$d días sin registrar</item>
     </plurals>
 
     <string name="progress_macro_averages">Promedios de macros</string>
@@ -1030,6 +1031,7 @@
     <plurals name="copy_foods_to">
         <item quantity="one">Copiar %1$d alimento a %2$s</item>
         <item quantity="other">Copiar %1$d alimentos a %2$s</item>
+        <item quantity="many">Copiar %1$d alimentos a %2$s</item>
     </plurals>
     <string name="copy_meal_format">Copiar %1$s</string>
     <string name="copy_no_foods_on_day">No hay alimentos registrados este día</string>
@@ -1066,6 +1068,7 @@
     <plurals name="edit_ai_missing_values">
         <item quantity="one">Falta %1$d valor</item>
         <item quantity="other">Faltan %1$d valores</item>
+        <item quantity="many">Faltan %1$d valores</item>
     </plurals>
     <string name="edit_ai_missing_action">Rellenar</string>
     <string name="edit_note_section">Nota</string>
@@ -1236,6 +1239,7 @@
     <plurals name="import_add_meals_title">
         <item quantity="one">Añadir comida compartida</item>
         <item quantity="other">Añadir %1$d comidas compartidas</item>
+        <item quantity="many">Añadir %1$d comidas compartidas</item>
     </plurals>
     <string name="import_body_metrics_empty">Este archivo no tiene entradas de peso o datos corporales para importar.</string>
     <string name="import_body_metrics_malformed">No se pudo leer el archivo: %1$s</string>
@@ -1471,6 +1475,7 @@
     <plurals name="recipe_builder_fill_missing">
         <item quantity="one">A un ingrediente le faltan valores nutricionales</item>
         <item quantity="other">A %1$d ingredientes les faltan valores nutricionales</item>
+        <item quantity="many">A %1$d ingredientes les faltan valores nutricionales</item>
     </plurals>
     <string name="recipe_builder_filling">Rellenando %1$d de %2$d…</string>
     <string name="recipe_builder_remove_ingredient">Quitar ingrediente</string>
@@ -1652,7 +1657,7 @@
     <string name="settings_meal_times_help">Cada comida dura hasta que empieza la siguiente. El snack nocturno dura toda la noche hasta que empieza el desayuno. Aún puedes cambiar la comida manualmente antes de registrar.</string>
     <string name="settings_needs_water_tracking">Requiere seguimiento de agua</string>
     <string name="settings_not_medical_advice">No es consejo médico</string>
-    <string name="settings_not_medical_body">Chompass es una herramienta de estimación, no un instrumento clínico. Las estimaciones por fórmula pueden fallar (a menudo alrededor de ±10 % en el BMR). Consulta a un dietista titulado, médico o profesional de la medicina deportiva antes de hacer cambios importantes en la dieta, especialmente si tienes una condición médica, estás embarazada o amamantando, eres menor de 18 años o estás tratando un trastorno alimentario.</string>
+    <string name="settings_not_medical_body" formatted="false">Chompass es una herramienta de estimación, no un instrumento clínico. Las estimaciones por fórmula pueden fallar (a menudo alrededor de ±10 % en el BMR). Consulta a un dietista titulado, médico o profesional de la medicina deportiva antes de hacer cambios importantes en la dieta, especialmente si tienes una condición médica, estás embarazada o amamantando, eres menor de 18 años o estás tratando un trastorno alimentario.</string>
     <string name="settings_not_medical_title">No es consejo médico</string>
     <string name="settings_not_synced">Aún no sincronizado</string>
     <string name="settings_notif_app_updates">Actualizaciones de la app</string>
@@ -2266,6 +2271,7 @@ macros reequilibradas al nuevo total calórico</string>
     <plurals name="home_fill_gaps_banner">
         <item quantity="one">Falta información nutricional de 1 comida</item>
         <item quantity="other">Falta información nutricional de %1$d comidas</item>
+        <item quantity="many">Falta información nutricional de %1$d comidas</item>
     </plurals>
     <string name="cd_dismiss_fill_gaps_banner">Ocultar banner</string>
     <string name="fill_gaps_title">Rellenar datos que faltan</string>
@@ -2278,18 +2284,22 @@ macros reequilibradas al nuevo total calórico</string>
     <plurals name="fill_gaps_confirm_remote">
         <item quantity="one">¿Ejecutar 1 solicitud de IA?</item>
         <item quantity="other">¿Ejecutar %1$d solicitudes de IA?</item>
+        <item quantity="many">¿Ejecutar %1$d solicitudes de IA?</item>
     </plurals>
     <plurals name="fill_gaps_confirm_ondevice">
         <item quantity="one">¿Rellenar 1 comida en el dispositivo?</item>
         <item quantity="other">¿Rellenar %1$d comidas en el dispositivo?</item>
+        <item quantity="many">¿Rellenar %1$d comidas en el dispositivo?</item>
     </plurals>
     <plurals name="fill_gaps_cascade">
         <item quantity="one">También actualizar 1 registro de hoy</item>
         <item quantity="other">También actualizar %1$d registros de hoy</item>
+        <item quantity="many">También actualizar %1$d registros de hoy</item>
     </plurals>
     <plurals name="fill_gaps_snackbar">
         <item quantity="one">1 registro rellenado</item>
         <item quantity="other">%1$d registros rellenados</item>
+        <item quantity="many">%1$d registros rellenados</item>
     </plurals>
     <string name="fill_gaps_empty">Ahora mismo no falta nada</string>
     <string name="settings_fill_missing_row">Rellenar datos que faltan</string>

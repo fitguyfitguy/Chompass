@@ -441,6 +441,7 @@
     <plurals name="untracked_days_excluded">
         <item quantity="one">%1$d giorno non tracciato escluso</item>
         <item quantity="other">%1$d giorni non tracciati esclusi</item>
+        <item quantity="many">%1$d giorni non tracciati esclusi</item>
     </plurals>
 
     <string name="progress_macro_averages">Medie macro</string>
@@ -986,6 +987,7 @@
     <plurals name="edit_ai_missing_values">
         <item quantity="one">%1$d valore mancante</item>
         <item quantity="other">%1$d valori mancanti</item>
+        <item quantity="many">%1$d valori mancanti</item>
     </plurals>
     <string name="edit_ai_missing_action">Completa</string>
     <string name="edit_reprocess_section">Chiedi all\'IA di correggere</string>
@@ -1368,6 +1370,7 @@
     <plurals name="recipe_builder_fill_missing">
         <item quantity="one">A un ingrediente mancano i valori nutrizionali</item>
         <item quantity="other">A %1$d ingredienti mancano i valori nutrizionali</item>
+        <item quantity="many">A %1$d ingredienti mancano i valori nutrizionali</item>
     </plurals>
     <string name="recipe_builder_filling">Compilazione di %1$d su %2$d…</string>
     <string name="recipe_builder_remove_ingredient">Rimuovi ingrediente</string>
@@ -1416,7 +1419,7 @@
     <string name="settings_calc_adaptive_name">Obiettivi adattivi (settimanali)</string>
     <string name="settings_calc_adaptive_used">Quando attiva, Chompass confronta il trend del peso osservato con il ritmo settimanale scelto e regola le calorie fino a ±150 kcal/giorno (minimo 25 kcal). Limite di sicurezza: max(BMR, 1200 kcal). Tetto di sicurezza: 125%% del mantenimento misurato o da formula. Richiede almeno 4 giorni con registrazioni alimentari e 3 pesate, oppure dati energetici da Health Connect.</string>
     <string name="settings_calc_body_formula">Vita/fianchi = vita ÷ fianchi\nVita/altezza = vita ÷ altezza\n%BF US Navy: equazioni logaritmiche per sesso (collo, vita, fianchi, altezza)</string>
-    <string name="settings_calc_rfm_name">% grasso RFM</string>
+    <string name="settings_calc_rfm_name" formatted="false">% grasso RFM</string>
     <string name="settings_calc_rfm_used">Mostrato da vita e altezza quando sono registrate. Non scrive il grasso corporeo finché non confermi Usa come il mio grasso. Il genere altro usa il coefficiente maschile, come Navy.</string>
     <string name="settings_calc_rfm_formula" formatted="false">%BF = 64 − 20 × (altezza ÷ vita) + 12 × sex\nsex = 0 maschio, 1 femmina. Rifiutato fuori da 2–65%.</string>
     <string name="settings_calc_body_name">Metriche derivate da misure</string>
@@ -1882,10 +1885,12 @@
     <plurals name="copy_foods_to">
         <item quantity="one">Copia %1$d alimento in %2$s</item>
         <item quantity="other">Copia %1$d alimenti in %2$s</item>
+        <item quantity="many">Copia %1$d alimenti in %2$s</item>
     </plurals>
     <plurals name="import_add_meals_title">
         <item quantity="one">Aggiungi pasto condiviso</item>
         <item quantity="other">Aggiungi %1$d pasti condivisi</item>
+        <item quantity="many">Aggiungi %1$d pasti condivisi</item>
     </plurals>
     <string name="camera_flash_auto">Flash auto</string>
     <string name="camera_flash_off">Flash spento</string>
@@ -2241,6 +2246,7 @@ macro riequilibrate al nuovo totale calorico</string>
     <plurals name="home_fill_gaps_banner">
         <item quantity="one">1 pasto senza dati nutrizionali</item>
         <item quantity="other">%1$d pasti senza dati nutrizionali</item>
+        <item quantity="many">%1$d pasti senza dati nutrizionali</item>
     </plurals>
     <string name="cd_dismiss_fill_gaps_banner">Nascondi banner</string>
     <string name="fill_gaps_title">Compila i dati mancanti</string>
@@ -2253,18 +2259,22 @@ macro riequilibrate al nuovo totale calorico</string>
     <plurals name="fill_gaps_confirm_remote">
         <item quantity="one">Eseguire 1 richiesta AI?</item>
         <item quantity="other">Eseguire %1$d richieste AI?</item>
+        <item quantity="many">Eseguire %1$d richieste AI?</item>
     </plurals>
     <plurals name="fill_gaps_confirm_ondevice">
         <item quantity="one">Compilare 1 pasto sul dispositivo?</item>
         <item quantity="other">Compilare %1$d pasti sul dispositivo?</item>
+        <item quantity="many">Compilare %1$d pasti sul dispositivo?</item>
     </plurals>
     <plurals name="fill_gaps_cascade">
         <item quantity="one">Aggiorna anche 1 voce di oggi</item>
         <item quantity="other">Aggiorna anche %1$d voci di oggi</item>
+        <item quantity="many">Aggiorna anche %1$d voci di oggi</item>
     </plurals>
     <plurals name="fill_gaps_snackbar">
         <item quantity="one">1 voce compilata</item>
         <item quantity="other">%1$d voci compilate</item>
+        <item quantity="many">%1$d voci compilate</item>
     </plurals>
     <string name="fill_gaps_empty">Al momento non manca nulla</string>
     <string name="settings_fill_missing_row">Compila i dati mancanti</string>

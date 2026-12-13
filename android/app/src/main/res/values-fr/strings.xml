@@ -417,6 +417,7 @@
     <plurals name="untracked_days_excluded">
         <item quantity="one">%1$d jour non suivi exclu</item>
         <item quantity="other">%1$d jours non suivis exclus</item>
+        <item quantity="many">%1$d jours non suivis exclus</item>
     </plurals>
 
     <string name="progress_macro_averages">Moyennes des macros</string>
@@ -792,7 +793,7 @@
     <string name="progress_weight_trend_legend">Tendance sur 7 jours</string>
     <string name="progress_weight_trend_need_more">La tendance sur 7 jours nécessite au moins 2 jours de pesée</string>
     <string name="protein_target_g_per_kg_format">%1$.1f g/kg · %2$d g/jour</string>
-    <string name="protein_target_lbm_missing_hint">Pas de % de masse grasse défini. Poids total utilisé jusqu\'à ce que BF% soit enregistré.</string>
+    <string name="protein_target_lbm_missing_hint" formatted="false">Pas de % de masse grasse défini. Poids total utilisé jusqu\'à ce que BF% soit enregistré.</string>
     <string name="protein_target_mode_g_per_kg_lbm">g/kg masse maigre</string>
     <string name="protein_target_mode_g_per_kg_total">g/kg poids corporel</string>
     <string name="protein_target_mode_grams">Grammes par jour</string>
@@ -1027,6 +1028,7 @@
     <plurals name="copy_foods_to">
         <item quantity="one">Copier %1$d aliment vers %2$s</item>
         <item quantity="other">Copier %1$d aliments vers %2$s</item>
+        <item quantity="many">Copier %1$d aliments vers %2$s</item>
     </plurals>
     <string name="copy_meal_format">Copier %1$s</string>
     <string name="copy_no_foods_on_day">Aucun aliment enregistré ce jour</string>
@@ -1063,6 +1065,7 @@
     <plurals name="edit_ai_missing_values">
         <item quantity="one">%1$d valeur manquante</item>
         <item quantity="other">%1$d valeurs manquantes</item>
+        <item quantity="many">%1$d valeurs manquantes</item>
     </plurals>
     <string name="edit_ai_missing_action">Compléter</string>
     <string name="edit_note_section">Note</string>
@@ -1229,6 +1232,7 @@
     <plurals name="import_add_meals_title">
         <item quantity="one">Ajouter un repas partagé</item>
         <item quantity="other">Ajouter %1$d repas partagés</item>
+        <item quantity="many">Ajouter %1$d repas partagés</item>
     </plurals>
     <string name="import_body_metrics_empty">Ce fichier ne contient aucune entrée de poids ou de données corporelles à importer.</string>
     <string name="import_body_metrics_malformed">Impossible de lire le fichier : %1$s</string>
@@ -1467,6 +1471,7 @@
     <plurals name="recipe_builder_fill_missing">
         <item quantity="one">Il manque des valeurs nutritionnelles à un ingrédient</item>
         <item quantity="other">Il manque des valeurs nutritionnelles à %1$d ingrédients</item>
+        <item quantity="many">Il manque des valeurs nutritionnelles à %1$d ingrédients</item>
     </plurals>
     <string name="recipe_builder_filling">Remplissage %1$d sur %2$d…</string>
     <string name="recipe_builder_remove_ingredient">Retirer l\'ingrédient</string>
@@ -2268,6 +2273,7 @@ macros rééquilibrées au nouveau total calorique</string>
     <plurals name="home_fill_gaps_banner">
         <item quantity="one">1 repas manque de données nutritionnelles</item>
         <item quantity="other">%1$d repas manquent de données nutritionnelles</item>
+        <item quantity="many">%1$d repas manquent de données nutritionnelles</item>
     </plurals>
     <string name="cd_dismiss_fill_gaps_banner">Masquer la bannière</string>
     <string name="fill_gaps_title">Remplir les données manquantes</string>
@@ -2280,18 +2286,22 @@ macros rééquilibrées au nouveau total calorique</string>
     <plurals name="fill_gaps_confirm_remote">
         <item quantity="one">Lancer 1 requête IA ?</item>
         <item quantity="other">Lancer %1$d requêtes IA ?</item>
+        <item quantity="many">Lancer %1$d requêtes IA ?</item>
     </plurals>
     <plurals name="fill_gaps_confirm_ondevice">
         <item quantity="one">Remplir 1 repas sur l\'appareil ?</item>
         <item quantity="other">Remplir %1$d repas sur l\'appareil ?</item>
+        <item quantity="many">Remplir %1$d repas sur l\'appareil ?</item>
     </plurals>
     <plurals name="fill_gaps_cascade">
         <item quantity="one">Mettre à jour aussi 1 entrée du jour</item>
         <item quantity="other">Mettre à jour aussi %1$d entrées du jour</item>
+        <item quantity="many">Mettre à jour aussi %1$d entrées du jour</item>
     </plurals>
     <plurals name="fill_gaps_snackbar">
         <item quantity="one">1 entrée remplie</item>
         <item quantity="other">%1$d entrées remplies</item>
+        <item quantity="many">%1$d entrées remplies</item>
     </plurals>
     <string name="fill_gaps_empty">Rien ne manque pour le moment</string>
     <string name="settings_fill_missing_row">Remplir les données manquantes</string>

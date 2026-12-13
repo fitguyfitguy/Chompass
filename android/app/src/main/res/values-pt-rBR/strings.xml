@@ -754,7 +754,7 @@
     <string name="progress_weight_trend_legend">Tendência de 7 dias</string>
     <string name="progress_weight_trend_need_more">A tendência de 7 dias precisa de pelo menos 2 dias com pesagem</string>
     <string name="protein_target_g_per_kg_format">%1$.1f g/kg · %2$d g/dia</string>
-    <string name="protein_target_lbm_missing_hint">Sem % de gordura corporal definido. Usando peso total até BF% ser registrado.</string>
+    <string name="protein_target_lbm_missing_hint" formatted="false">Sem % de gordura corporal definido. Usando peso total até BF% ser registrado.</string>
     <string name="protein_target_mode_g_per_kg_lbm">g/kg de massa magra</string>
     <string name="protein_target_mode_g_per_kg_total">g/kg de peso corporal</string>
     <string name="protein_target_mode_grams">Gramas por dia</string>
@@ -979,6 +979,7 @@
     <plurals name="edit_ai_missing_values">
         <item quantity="one">Falta %1$d valor</item>
         <item quantity="other">Faltam %1$d valores</item>
+        <item quantity="many">Faltam %1$d valores</item>
     </plurals>
     <string name="edit_ai_missing_action">Preencher</string>
     <string name="edit_reprocess_section">Pedir à IA para corrigir</string>
@@ -1384,6 +1385,7 @@
     <plurals name="recipe_builder_fill_missing">
         <item quantity="one">Faltam valores nutricionais em um ingrediente</item>
         <item quantity="other">Faltam valores nutricionais em %1$d ingredientes</item>
+        <item quantity="many">Faltam valores nutricionais em %1$d ingredientes</item>
     </plurals>
     <string name="recipe_builder_filling">Preenchendo %1$d de %2$d…</string>
     <string name="recipe_builder_remove_ingredient">Remover ingrediente</string>
@@ -1942,10 +1944,12 @@
     <plurals name="copy_foods_to">
         <item quantity="one">Copiar %1$d alimento para %2$s</item>
         <item quantity="other">Copiar %1$d alimentos para %2$s</item>
+        <item quantity="many">Copiar %1$d alimentos para %2$s</item>
     </plurals>
     <plurals name="import_add_meals_title">
         <item quantity="one">Adicionar refeição compartilhada</item>
         <item quantity="other">Adicionar %1$d refeições compartilhadas</item>
+        <item quantity="many">Adicionar %1$d refeições compartilhadas</item>
     </plurals>
     <string name="ai_provider_ollama">Ollama (local)</string>
     <string name="ai_provider_ollama_cloud">Ollama Cloud</string>
@@ -2243,6 +2247,7 @@ macros reequilibradas ao novo total calórico</string>
     <plurals name="home_fill_gaps_banner">
         <item quantity="one">1 refeição sem dados nutricionais</item>
         <item quantity="other">%1$d refeições sem dados nutricionais</item>
+        <item quantity="many">%1$d refeições sem dados nutricionais</item>
     </plurals>
     <string name="cd_dismiss_fill_gaps_banner">Dispensar banner</string>
     <string name="fill_gaps_title">Preencher dados que faltam</string>
@@ -2255,18 +2260,22 @@ macros reequilibradas ao novo total calórico</string>
     <plurals name="fill_gaps_confirm_remote">
         <item quantity="one">Executar 1 solicitação de IA?</item>
         <item quantity="other">Executar %1$d solicitações de IA?</item>
+        <item quantity="many">Executar %1$d solicitações de IA?</item>
     </plurals>
     <plurals name="fill_gaps_confirm_ondevice">
         <item quantity="one">Preencher 1 refeição no dispositivo?</item>
         <item quantity="other">Preencher %1$d refeições no dispositivo?</item>
+        <item quantity="many">Preencher %1$d refeições no dispositivo?</item>
     </plurals>
     <plurals name="fill_gaps_cascade">
         <item quantity="one">Também atualizar 1 registro de hoje</item>
         <item quantity="other">Também atualizar %1$d registros de hoje</item>
+        <item quantity="many">Também atualizar %1$d registros de hoje</item>
     </plurals>
     <plurals name="fill_gaps_snackbar">
         <item quantity="one">1 registro preenchido</item>
         <item quantity="other">%1$d registros preenchidos</item>
+        <item quantity="many">%1$d registros preenchidos</item>
     </plurals>
     <string name="fill_gaps_empty">Nada está faltando agora</string>
     <string name="settings_fill_missing_row">Preencher dados que faltam</string>

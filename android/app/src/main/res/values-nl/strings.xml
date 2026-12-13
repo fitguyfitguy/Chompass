@@ -1436,7 +1436,7 @@
     <string name="settings_calc_rfm_used">Getoond uit taille en lengte als die zijn gelogd. Schrijft lichaamsvet pas na bevestiging van Gebruik als mijn lichaamsvet. Geslacht overig gebruikt de mannelijke coëfficiënt, zoals Navy.</string>
     <string name="settings_calc_rfm_formula" formatted="false">%BF = 64 − 20 × (lengte ÷ taille) + 12 × sex\nsex = 0 man, 1 vrouw. Afgewezen buiten 2–65%.</string>
     <string name="settings_calc_body_name">Afgeleide maten van meetlint</string>
-    <string name="settings_calc_body_used">Optionele omtrekken kunnen taille/heup, taille/lengte, US Navy-lichaamsvet-% en polsomvang afleiden. Dit zijn ruwe meetlint-schattingen. Ze overschrijven BMR niet, tenzij je apart een lichaamsvetpercentage in je profiel invult.</string>
+    <string name="settings_calc_body_used" formatted="false">Optionele omtrekken kunnen taille/heup, taille/lengte, US Navy-lichaamsvet-% en polsomvang afleiden. Dit zijn ruwe meetlint-schattingen. Ze overschrijven BMR niet, tenzij je apart een lichaamsvetpercentage in je profiel invult.</string>
     <string name="settings_calc_calorie_target">Caloriedoel voor doelstelling</string>
     <string name="settings_calc_forecast_formula">voorspeld kg/week = (gemiddelde dagelijkse calorieën − TDEE) × 7 ÷ 7700\nwaargenomen kg/week = Theil–Sen-helling × 7\nschaarse logging: gemiddelde inname ÷ kalenderdagen wanneer gelogde dagen &lt; 50%% van het venster</string>
     <string name="settings_calc_forecast_name">Energiebalansprognose</string>
@@ -1447,7 +1447,7 @@
     <string name="settings_calc_intro">Je dagelijkse calorie- en macrodoelen worden door AI ingesteld. Wanneer je op «Doelen herberekenen» tikt, of automatisch ongeveer één keer per week als adaptieve doelen aan staan, stuurt Chompass je profiel, de referentieformules hieronder, je recent gelogde voedsel en je gewichtstrend naar je AI-provider. Het start vanuit deze peer-reviewed formules en past ze dan aan je gegevens aan om je onderhoud en doelen te schatten.</string>
     <string name="settings_calc_katch_formula">BMR = 370 + 21,6 × LBM(kg)\nLBM = gewicht × (1 − %lichaamsvet)</string>
     <string name="settings_calc_katch_name">Katch-McArdle-vergelijking</string>
-    <string name="settings_calc_katch_used">Automatisch gebruikt wanneer je een lichaamsvet-% hebt ingevoerd. Nauwkeuriger voor slanke en sportieve gebruikers omdat het BMR afleidt uit vetvrije massa in plaats van totaal gewicht. Metingen ouder dan 90 dagen vallen terug op Mifflin-St Jeor. Een recente meting van vetvrije massa van de weegschaal bepaalt de BMR op dezelfde manier en gaat voor op lichaamsvet.</string>
+    <string name="settings_calc_katch_used" formatted="false">Automatisch gebruikt wanneer je een lichaamsvet-% hebt ingevoerd. Nauwkeuriger voor slanke en sportieve gebruikers omdat het BMR afleidt uit vetvrije massa in plaats van totaal gewicht. Metingen ouder dan 90 dagen vallen terug op Mifflin-St Jeor. Een recente meting van vetvrije massa van de weegschaal bepaalt de BMR op dezelfde manier en gaat voor op lichaamsvet.</string>
     <string name="settings_calc_macro_split">Macronutriëntenverdeling</string>
     <string name="settings_calc_maintenance">Onderhoud en doelaanpassing</string>
     <string name="settings_calc_methods">Berekeningsmethoden</string>
@@ -1456,7 +1456,7 @@
     <string name="settings_calc_micro_values">Micronutriëntwaarden</string>
     <string name="settings_calc_mifflin_formula">Mannen: 10×gewicht(kg) + 6,25×lengte(cm) − 5×leeftijd + 5\nVrouwen: 10×gewicht(kg) + 6,25×lengte(cm) − 5×leeftijd − 161</string>
     <string name="settings_calc_mifflin_name">Mifflin-St Jeor-vergelijking</string>
-    <string name="settings_calc_mifflin_used">Standaardformule voor rustmetabolisme. Gebruikt wanneer je geen lichaamsvet-% hebt ingevoerd.</string>
+    <string name="settings_calc_mifflin_used" formatted="false">Standaardformule voor rustmetabolisme. Gebruikt wanneer je geen lichaamsvet-% hebt ingevoerd.</string>
     <string name="settings_calc_sec_bmr">Rustmetabolisme (BMR)</string>
     <string name="settings_calc_sec_body">Samenstellingsschattingen van het lichaam</string>
     <string name="settings_calc_sec_forecast">Gewichtstrend en adaptieve doelen</string>
