@@ -2428,14 +2428,28 @@ fun HomeScreen(
                 vm.fillFoodEntry(entry, onProgress)
             },
             onSave = { updated, applyTimeToMeal ->
-                vm.updateEntry(entry, updated, applyTimeToMeal)
-                editingEntry = null
-                focusServingOnEdit = false
+                scope.launch {
+                    runCatching { vm.updateEntry(entry, updated, applyTimeToMeal) }
+                        .onSuccess {
+                            editingEntry = null
+                            focusServingOnEdit = false
+                        }
+                        .onFailure {
+                            snackbarHostState.showSnackbar(saveFailedMessage)
+                        }
+                }
             },
             onLogNow = { updated ->
-                vm.logPlannedEntryNow(updated)
-                editingEntry = null
-                focusServingOnEdit = false
+                scope.launch {
+                    runCatching { vm.logPlannedEntryNow(updated) }
+                        .onSuccess {
+                            editingEntry = null
+                            focusServingOnEdit = false
+                        }
+                        .onFailure {
+                            snackbarHostState.showSnackbar(saveFailedMessage)
+                        }
+                }
             },
             onDismiss = { editingEntry = null; focusServingOnEdit = false }
         )
