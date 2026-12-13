@@ -9,6 +9,6 @@
   ],
   "source": "Swiss Food Composition Database (naehrwertdaten.ch)",
   "vitamin_a_source": "naehrwertdaten.ch XLSX v7.1 (2026-07), Vitamin A activity RAE",
-  "omega3_source": "naehrwertdaten.ch XLSX v7.1 (2026-07), omega-3 = ALA + EPA + DHA (g); DPA not published",
-  "sha256": "ab131b79e98bcc694f711beff07fc107aa7309f9ed04512f35406eb930d4af78"
+  "omega3_source": "naehrwertdaten.ch XLSX v7.1 (2026-07), omega-3 = sum of published ALA/EPA/DHA components (g); DPA not published",
+  "sha256": "e3e00586412d4aff42072088430378e45889a50a3c4aeb3a5ec2100271225677"
 }

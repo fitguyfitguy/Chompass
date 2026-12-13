@@ -74,7 +74,7 @@ See [`docs/benchmarks/food_accuracy/manifest/schema.md`](benchmarks/food_accurac
 
 ## Metrics
 
-Scored on **calories, protein_g, carbs_g, fat_g**, plus 21 micronutrients where
+Scored on **calories, protein_g, carbs_g, fat_g**, plus 22 micronutrients where
 ground truth exists (`schema.MICRO_FIELDS`). Micronutrient GT is currently
 populated **only for FNDDS text** (`build_fndds_manifest.py` pulls it from
 USDA `food_nutrient.csv`); JFB and Nutrition5k images have no micronutrient

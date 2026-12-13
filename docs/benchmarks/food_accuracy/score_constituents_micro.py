@@ -149,7 +149,7 @@ def match_fndds(name: str, lookup: dict[str, dict]) -> tuple[str | None, float]:
 class MicroConstituentStats:
     n_samples: int
     n_constituents: int
-    micro_presence_rate: float | None  # constituents with all 21 micros non-null
+    micro_presence_rate: float | None  # constituents with all 22 micros non-null
     micros_reconcile_rate: float | None  # per-micro sum-vs-meal within ±20%
     fndds_match_coverage: float | None  # constituents matched to FNDDS
     fndds_micro_wmape: float | None  # blended micro WMAPE on matched constituents
@@ -258,7 +258,7 @@ def main() -> None:
         print(f"  constituents        presence {macro.constituents_presence_rate:.0%}  min-comp {macro.min_components_rate:.0%}  cov {macro.expected_coverage_mean:.0%}" if macro.expected_coverage_mean is not None else f"  constituents        presence {macro.constituents_presence_rate:.0%}  min-comp {macro.min_components_rate:.0%}")
         print(f"  reconcile           grams {macro.grams_reconcile_rate:.0%}" if macro.grams_reconcile_rate is not None else "  reconcile           grams n/a", end="")
         print(f"  macros {macro.macros_reconcile_rate:.0%}  (n={len([s for s in macro.samples if s['has_constituents']])})" if macro.macros_reconcile_rate is not None else f"  macros n/a  (n={len([s for s in macro.samples if s['has_constituents']])})")
-        print(f"  micro presence      {micro.micro_presence_rate:.0%} of {micro.n_constituents} constituents carry all 21 micros" if micro.micro_presence_rate is not None else f"  micro presence      n/a ({micro.n_constituents} constituents)")
+        print(f"  micro presence      {micro.micro_presence_rate:.0%} of {micro.n_constituents} constituents carry all 22 micros" if micro.micro_presence_rate is not None else f"  micro presence      n/a ({micro.n_constituents} constituents)")
         print(f"  micros reconcile    {micro.micros_reconcile_rate:.0%} of per-micro sums within ±{MICRO_SUM_TOL:.0%} of meal" if micro.micros_reconcile_rate is not None else "  micros reconcile    n/a")
         print(f"  FNDDS micro GT      match {micro.fndds_match_coverage:.0%} | blended wmape {micro.fndds_micro_wmape:.1%}" if micro.fndds_micro_wmape is not None else "  FNDDS micro GT      n/a")
         rows.append((name, macro, micro))

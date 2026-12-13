@@ -57,8 +57,8 @@ DATASET_VERSION = "swiss-sfdc-2026-12"
 SOURCE_LABEL = "Swiss Food Composition Database (naehrwertdaten.ch)"
 VITAMIN_A_SOURCE = "naehrwertdaten.ch XLSX v7.1 (2026-07), Vitamin A activity RAE"
 OMEGA3_SOURCE = (
-    "naehrwertdaten.ch XLSX v7.1 (2026-07), omega-3 = ALA + EPA + DHA (g); "
-    "DPA not published"
+    "naehrwertdaten.ch XLSX v7.1 (2026-07), omega-3 = sum of published "
+    "ALA/EPA/DHA components (g); DPA not published"
 )
 
 # Official XLSX downloads (one per language). The Food You mirror drops the
@@ -233,10 +233,10 @@ def load_official_nutrients(lang: str, cache_dir: Path) -> dict[str, dict[str, f
             vitamin_a = _as_float(row[va_idx])
             if vitamin_a is not None:
                 values.setdefault("vitamin_a", vitamin_a)
-            # Total omega-3 is only filled when every published component is
-            # numeric; a partial sum would understate the total.
+            # Total omega-3 sums whichever published components are numeric;
+            # a row with none of them stays empty rather than reporting 0.
             omega3 = [_as_float(row[i]) for i in (ala_idx, epa_idx, dha_idx)]
-            if all(v is not None for v in omega3):
+            if any(v is not None for v in omega3):
                 values.setdefault("omega3", sum(v for v in omega3 if v is not None))
     finally:
         wb.close()
