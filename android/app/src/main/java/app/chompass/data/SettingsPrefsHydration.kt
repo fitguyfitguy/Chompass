@@ -199,6 +199,7 @@ internal data class TrackerPrefs(
     val waterCupSizeMl: Int,
     val goalReachedNotificationsEnabled: Boolean,
     val appUpdateNotificationsEnabled: Boolean,
+    val healthConnectEnabled: Boolean,
 )
 
 internal fun Preferences.toTrackerPrefs(json: Json): TrackerPrefs = TrackerPrefs(
@@ -255,6 +256,7 @@ internal fun Preferences.toTrackerPrefs(json: Json): TrackerPrefs = TrackerPrefs
     waterCupSizeMl = this[Keys.WATER_CUP_SIZE_ML] ?: WaterGoalCalculator.DEFAULT_CUP_SIZE_ML,
     goalReachedNotificationsEnabled = this[Keys.GOAL_REACHED_NOTIFICATIONS_ENABLED] ?: true,
     appUpdateNotificationsEnabled = this[Keys.APP_UPDATE_NOTIFICATIONS_ENABLED] ?: true,
+    healthConnectEnabled = this[Keys.HEALTH_CONNECT_ENABLED] ?: false,
 )
 
 internal suspend fun PreferencesStore.readSettingsHydration(): SettingsPrefsHydration =

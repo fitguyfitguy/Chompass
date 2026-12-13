@@ -160,6 +160,7 @@ class SettingsHydrateCommitTest {
             notificationsEnabled = true,
             waterTrackingEnabled = true,
             waterDailyGoalMl = 2_500,
+            healthConnectEnabled = true,
         )
         val current = SettingsUiState(
             notificationsEnabled = true,
@@ -171,6 +172,7 @@ class SettingsHydrateCommitTest {
             notificationsEnabled = false,
             waterTrackingEnabled = false,
             waterDailyGoalMl = 2_000,
+            healthConnectEnabled = false,
         )
 
         val result = commitSettingsHydrate(
@@ -183,6 +185,7 @@ class SettingsHydrateCommitTest {
         assertTrue(result.notificationsEnabled)
         assertTrue(result.waterTrackingEnabled)
         assertEquals(2_500, result.waterDailyGoalMl)
+        assertTrue(result.healthConnectEnabled)
     }
 
     /** Cold start: before the collector's first paint the snapshot still paints the tracker slice. */

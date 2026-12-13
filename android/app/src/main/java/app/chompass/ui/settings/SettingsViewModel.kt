@@ -436,6 +436,7 @@ internal fun SettingsUiState.withTrackerPrefs(prefs: TrackerPrefs): SettingsUiSt
     waterCupSizeMl = prefs.waterCupSizeMl,
     goalReachedNotificationsEnabled = prefs.goalReachedNotificationsEnabled,
     appUpdateNotificationsEnabled = prefs.appUpdateNotificationsEnabled,
+    healthConnectEnabled = prefs.healthConnectEnabled,
 )
 
 internal fun commitSettingsHydrate(
