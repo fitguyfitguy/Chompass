@@ -176,7 +176,14 @@ fun HomeScreen(
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_START) vm.refreshActivitySnapshot()
+            when (event) {
+                Lifecycle.Event.ON_START -> {
+                    vm.setForeground(true)
+                    vm.refreshActivitySnapshot()
+                }
+                Lifecycle.Event.ON_STOP -> vm.setForeground(false)
+                else -> Unit
+            }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
