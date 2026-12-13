@@ -76,7 +76,7 @@ Contributor credits: an entry that ships someone's pull request names them as `b
 
 - **Later today can be planned, not eaten** (Android): with meal planning on, logging or pasting a meal for a time later today now shows it as planned instead of already eaten. The meal becomes eaten when you tap Log now. By DontBlameMe. Follows Codeberg [#204](https://codeberg.org/fitguy/Chompass/issues/204) by @cilgin
 
-- **Typed entries take less space** (Android): typing a calorie, macro, weight, limit, date or time value no longer leaves a tall empty gap around the input.
+- **Typed entries take less space** (Android): typing a calorie, macro, weight, limit, date or time value no longer leaves a tall empty gap around the input. From Codeberg PR [#196](https://codeberg.org/fitguy/Chompass/pulls/196) by [@PhilipWhiteside](https://codeberg.org/PhilipWhiteside).
 
 - **Settings keeps your targets on screen** (Android): the Calories & macros rows now follow the stored profile instead of a one-time snapshot, so a slow or failed profile read no longer leaves the section empty for the rest of the session.
 
@@ -572,7 +572,7 @@ Thanks to @DontBlameMe for the twelve PRs in this release.
 
 - **The web Home loads again after the 5.2.0 update** (web): installs that had opened the app before the untracked-days feature threw a database error and rendered an empty Home screen; Progress, Coach, and Settings kept working. The database upgrade now creates the store the feature expects, so Home and the diary render again with all data intact. Fixes Codeberg [#112](https://codeberg.org/fitguy/Chompass/issues/112) by [@sbandoalleciance](https://codeberg.org/sbandoalleciance).
 - **Fat shows G in Brazilian Portuguese** (Android + web): the quick macro letters are initials, and F for fat read as fiber where fat is Gordura. The letters now follow the app language, so Brazilian Portuguese shows G for fat while the other languages keep their initials. Follows Codeberg [#111](https://codeberg.org/fitguy/Chompass/issues/111) by [@lucasmz](https://codeberg.org/lucasmz).
-- **Typed descriptions carry into photo notes** (Android): text entered in Add Food now appears in the photo note when you add a photo.
+- **Typed descriptions carry into photo notes** (Android): text entered in Add Food now appears in the photo note when you add a photo. From Codeberg PR [#110](https://codeberg.org/fitguy/Chompass/pulls/110) by [@NuperSu](https://codeberg.org/NuperSu).
 
 ## [5.2.0] - 2026-09-24
 
