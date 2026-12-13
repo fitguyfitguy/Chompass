@@ -12,7 +12,6 @@ from __future__ import annotations
 import hashlib
 import json
 import sqlite3
-from datetime import datetime, timezone
 from pathlib import Path
 
 import re as _re
@@ -151,13 +150,15 @@ def emit_barcode_pack(
 
     out_dir.mkdir(parents=True, exist_ok=True)
     gz_path = out_dir / f"{pack_id}-{version}.sqlite.gz"
-    with db_path.open("rb") as src, gzip.open(gz_path, "wb") as dst:
-        for chunk in iter(lambda: src.read(1 << 20), b""):
-            dst.write(chunk)
+    # Deterministic: no filename in the header and mtime 0, so the same SQLite
+    # bytes always produce the same .gz (and the same sha256 in the manifest).
+    with db_path.open("rb") as src, gz_path.open("wb") as raw:
+        with gzip.GzipFile(filename="", mode="wb", fileobj=raw, mtime=0) as dst:
+            for chunk in iter(lambda: src.read(1 << 20), b""):
+                dst.write(chunk)
     manifest = {
         "id": pack_id,
         "version": version,
-        "generatedAt": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "rows": rows,
         "sha256": sha256(gz_path),
         "bytes": gz_path.stat().st_size,

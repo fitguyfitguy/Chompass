@@ -54,7 +54,7 @@ NUTRIENT_MAP = {
     "1004": "fat",
     "1079": "fiber",
     "2000": "sugar",
-    "1235": "added_sugar",
+    "1018": "alcohol",  # g; Atwater only, not a stored column
     "1258": "saturated_fat",
     "1292": "monounsaturated_fat",
     "1293": "polyunsaturated_fat",
@@ -73,9 +73,10 @@ NUTRIENT_MAP = {
     "1109": "vitamin_e",  # mg
     "1185": "vitamin_k",  # mcg
     "1177": "folate",  # mcg DFE
-    # Omega-3 fatty acids (g) — EPA + DHA when present; ALA as fallback.
+    # Omega-3 fatty acids (g) — ALA + EPA + DHA summed.
     "1278": "omega_3",  # EPA
     "1280": "omega_3_dha",  # DHA (merged below)
+    "1279": "omega_3_dpa",  # DPA (merged below)
     "1404": "omega_3_ala",  # ALA (merged below)
 }
 
@@ -86,7 +87,6 @@ NUTRIENT_COLUMNS = [
     "fat",
     "fiber",
     "sugar",
-    "added_sugar",
     "saturated_fat",
     "monounsaturated_fat",
     "polyunsaturated_fat",
@@ -297,19 +297,34 @@ FIXTURE_FOODS = [
 
 
 def atwater_kcal(
-    protein: float | None, carbs: float | None, fat: float | None
+    protein: float | None,
+    carbs: float | None,
+    fat: float | None,
+    fiber: float | None = None,
+    alcohol: float | None = None,
 ) -> float | None:
-    """Fill missing energy from macros using classic Atwater factors (4/4/9)."""
+    """Fill missing energy from macros using classic Atwater factors.
+
+    Fiber is counted at 2 kcal/g and excluded from the carbohydrate term;
+    alcohol at 7 kcal/g.
+    """
     if protein is None and carbs is None and fat is None:
         return None
-    return 4.0 * (protein or 0.0) + 4.0 * (carbs or 0.0) + 9.0 * (fat or 0.0)
+    return (
+        4.0 * (protein or 0.0)
+        + 4.0 * max((carbs or 0.0) - (fiber or 0.0), 0.0)
+        + 2.0 * (fiber or 0.0)
+        + 9.0 * (fat or 0.0)
+        + 7.0 * (alcohol or 0.0)
+    )
 
 
 def merge_omega3(nuts: dict[str, float]) -> None:
     epa = nuts.pop("omega_3", None)
     dha = nuts.pop("omega_3_dha", None)
+    dpa = nuts.pop("omega_3_dpa", None)
     ala = nuts.pop("omega_3_ala", None)
-    total = sum(v for v in (epa, dha, ala) if v is not None)
+    total = sum(v for v in (epa, dha, dpa, ala) if v is not None)
     if total > 0:
         nuts["omega_3"] = total
 
@@ -397,7 +412,7 @@ def write_fixture(db_path: Path) -> int:
         set_meta(conn, "dataset_version", DATASET_VERSION + "-fixture")
         set_meta(conn, "source", "USDA FoodData Central (fixture subset)")
         set_meta(conn, "license", "CC0 / public domain")
-        set_meta(conn, "features", "fts5,portions,atwater_fill,wweia_category")
+        set_meta(conn, "features", "fts5,portions,atwater_fill")
         conn.commit()
         return len(FIXTURE_FOODS)
     finally:
@@ -455,21 +470,6 @@ def build_from_zip(zip_path: Path, db_path: Path) -> int:
         r["id"]: r.get("description") or r.get("code") or ""
         for r in (read_zip_csv_dicts(zip_path, "food_category.csv") if "food_category.csv" in member_names else [])
     }
-    # WWEIA category code → description for survey foods when present.
-    wweia_cats: dict[str, str] = {}
-    if "wweia_food_category.csv" in member_names:
-        for r in read_zip_csv_dicts(zip_path, "wweia_food_category.csv"):
-            code = (
-                r.get("wweia_food_category")
-                or r.get("wweia_food_category_code")
-                or r.get("code")
-            )
-            desc = (
-                r.get("wweia_food_category_description") or r.get("description") or ""
-            )
-            if code:
-                wweia_cats[str(code)] = desc
-
     # nutrient_id in food_nutrient may be the row id in nutrient.csv — map to nutrient_nbr.
     nutrient_id_to_nbr: dict[str, str] = {}
     if "nutrient.csv" in member_names:
@@ -533,17 +533,6 @@ def build_from_zip(zip_path: Path, db_path: Path) -> int:
                 continue
             portions[fid].append((unit[:48], grams))
 
-    # Optional survey food → WWEIA category via food.csv wweia_category_code when present.
-    survey_wweia: dict[int, str] = {}
-    for fid, meta in foods.items():
-        code = (
-            meta.get("wweia_category_code")
-            or meta.get("wweia_food_category_code")
-            or ""
-        )
-        if code and str(code) in wweia_cats:
-            survey_wweia[fid] = wweia_cats[str(code)]
-
     if db_path.exists():
         db_path.unlink()
     db_path.parent.mkdir(parents=True, exist_ok=True)
@@ -603,14 +592,18 @@ def build_from_zip(zip_path: Path, db_path: Path) -> int:
             merge_omega3(nuts)
             if "calories" not in nuts:
                 filled = atwater_kcal(
-                    nuts.get("protein"), nuts.get("carbs"), nuts.get("fat")
+                    nuts.get("protein"),
+                    nuts.get("carbs"),
+                    nuts.get("fat"),
+                    nuts.get("fiber"),
+                    nuts.get("alcohol"),
                 )
                 if filled is not None and filled > 0:
                     nuts["calories"] = round(filled, 1)
             if "calories" not in nuts and "protein" not in nuts:
                 continue
             cat_id = meta.get("food_category_id") or ""
-            food_category = survey_wweia.get(fid) or categories.get(cat_id) or None
+            food_category = categories.get(cat_id) or None
             food_portions = portions.get(fid) or []
             unit, grams = food_portions[0] if food_portions else (None, None)
             description = meta.get("description") or f"FDC {fid}"
@@ -664,7 +657,7 @@ def build_manifest(food_count: int, fixture: bool) -> dict:
 
 def download_zip(url: str, dest: Path) -> Path:
     dest.parent.mkdir(parents=True, exist_ok=True)
-    if dest.exists() and dest.stat().st_size > 1_000_000:
+    if dest.exists() and dest.stat().st_size > 1_000_000 and zipfile.is_zipfile(dest):
         print(f"Using cached zip: {dest}", file=sys.stderr)
         return dest
     print(f"Downloading {url} …", file=sys.stderr)

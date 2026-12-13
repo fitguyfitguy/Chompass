@@ -221,7 +221,6 @@ def build_from_zip(zip_path: Path, db_path: Path, dataset_version: str) -> int:
         insert_barcode_pack_meta(conn, {
             "pack_id": PACK_ID,
             "dataset_version": dataset_version,
-            "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
             "row_count": str(len(by_code)),
             "license": LICENSE_TEXT,
             "source": DEFAULT_ZIP_URL,

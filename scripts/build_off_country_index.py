@@ -36,6 +36,7 @@ from __future__ import annotations
 import argparse
 import sqlite3
 import sys
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -257,7 +258,6 @@ def build_from_parquet(
         insert_barcode_pack_meta(conn, {
             "pack_id": PACK_ID,
             "dataset_version": dataset_version,
-            "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
             "row_count": str(len(by_code)),
             "license": LICENSE_TEXT,
             "source": source,
@@ -300,7 +300,12 @@ def main() -> None:
     url = f"{DATASET_BASE}/{args.revision}/food.parquet"
     CACHE_DIR.mkdir(parents=True, exist_ok=True)
     parquet_path = CACHE_DIR / f"food-{args.revision}.parquet"
-    if not parquet_path.exists():
+    # "main" moves daily, so a cached copy goes stale; a pinned revision never
+    # changes, so it stays cached forever.
+    stale = not parquet_path.exists() or (
+        args.revision == "main" and time.time() - parquet_path.stat().st_mtime > 86_400
+    )
+    if stale:
         print(f"Downloading {url} (~8 GB) -> {parquet_path}")
         urllib.request.urlretrieve(url, parquet_path)
 
