@@ -110,12 +110,17 @@ class ChompassApp : Application() {
         com.health.openscale.core.utils.LogManager.init(this, enableLoggingToFile = false)
         container = AppContainer(this)
         // API < 33: notification/widget/receiver contexts localize through the
-        // cached legacy tag. One small DataStore read at cold start; the first
-        // activity attaches after this, so the cache is warm (PerfLog watches
-        // for cold-start regressions).
+        // cached legacy tag. The SharedPreferences mirror answers it without
+        // touching the DataStore; only the first launch after the upgrade
+        // blocks on one read, then the cache carries it (A21).
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
-            LocaleHelper.legacyTag = runBlocking { container.prefs.appLanguage.first() }
-                .takeIf { it.isNotBlank() }
+            LocaleHelper.legacyTag = if (LocaleHelper.hasCachedLegacyTag(this)) {
+                LocaleHelper.cachedLegacyTag(this)
+            } else {
+                runBlocking { container.prefs.appLanguage.first() }
+                    .takeIf { it.isNotBlank() }
+                    .also { LocaleHelper.cacheLegacyTag(this, it) }
+            }
         }
         seedDebugGeminiKeyIfNeeded()
         container.notifications.createChannels()

@@ -91,4 +91,30 @@ class LocaleHelperTest {
             LocaleHelper.legacyTag = null
         }
     }
+
+    /** A21: the legacy tag is mirrored into SharedPreferences for the next cold start. */
+    @Test
+    fun apply_cachesTheLegacyTag() {
+        val app = RuntimeEnvironment.getApplication()
+        try {
+            LocaleHelper.apply(app, "de")
+            assertTrue(LocaleHelper.hasCachedLegacyTag(app))
+            assertEquals("de", LocaleHelper.cachedLegacyTag(app))
+        } finally {
+            LocaleHelper.legacyTag = null
+        }
+    }
+
+    /** A21: following the system caches "no tag" instead of leaving the cache empty. */
+    @Test
+    fun apply_blankTag_cachesNoTag() {
+        val app = RuntimeEnvironment.getApplication()
+        try {
+            LocaleHelper.apply(app, "")
+            assertTrue(LocaleHelper.hasCachedLegacyTag(app))
+            assertNull(LocaleHelper.cachedLegacyTag(app))
+        } finally {
+            LocaleHelper.legacyTag = null
+        }
+    }
 }

@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.res.Configuration
 import android.os.Build
 import android.os.LocaleList
+import androidx.core.content.edit
 import java.util.Locale
 
 /**
@@ -23,6 +24,31 @@ object LocaleHelper {
     @Volatile
     var legacyTag: String? = null
 
+    private const val PREFS = "chompass_locale"
+    private const val KEY = "legacy_tag"
+
+    private fun prefs(context: Context) =
+        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+    /**
+     * Mirror the selected tag into a synchronous store so the next cold start
+     * does not block on the DataStore read (A21). `commit()` on purpose: the
+     * value must be on disk before the process can die. A null tag is stored
+     * as an empty string — `putString(key, null)` would remove the key and
+     * lose the "cache written" signal.
+     */
+    @SuppressLint("ApplySharedPref")
+    fun cacheLegacyTag(context: Context, tag: String?) {
+        prefs(context).edit(commit = true) { putString(KEY, tag ?: "") }
+    }
+
+    /** True once [cacheLegacyTag] has written the cache. */
+    fun hasCachedLegacyTag(context: Context): Boolean = prefs(context).contains(KEY)
+
+    /** The cached legacy tag; null when absent or when the app follows the system. */
+    fun cachedLegacyTag(context: Context): String? =
+        prefs(context).getString(KEY, null)?.takeIf { it.isNotBlank() }
+
     /**
      * Apply the selected app language.
      * @param context Application context
@@ -37,6 +63,7 @@ object LocaleHelper {
             // Activities re-create and re-attach with the new tag; services,
             // receivers, and widgets pick it up on their next wrap.
             legacyTag = languageTag.takeIf { it.isNotBlank() }
+            cacheLegacyTag(context, legacyTag)
         }
     }
 
