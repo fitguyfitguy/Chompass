@@ -253,6 +253,45 @@ class SyncDocumentTest {
     }
 
     @Test
+    fun dateOnlyTrackerRowsParseInTheLocalZone() {
+        // A15: water/nicotine/caffeine carry a date-only `date`. Parsing it as
+        // UTC midnight shifted the row a day in a negative-offset zone.
+        val utc = ZoneOffset.UTC
+        val newYork = ZoneId.of("America/New_York")
+        val stamp = Instant.parse("2026-08-15T23:00:00Z")
+        val json = SyncDocument.buildJson(
+            foodEntries = emptyList(),
+            favorites = emptyList(),
+            weights = emptyList(),
+            bodyFats = emptyList(),
+            measurements = emptyList(),
+            water = listOf(WaterEntry(date = stamp, milliliters = 250)),
+            nicotine = listOf(NicotineEntry(date = stamp, count = 1)),
+            caffeine = listOf(CaffeineEntry(date = stamp, mg = 95.0)),
+            recipes = emptyList(),
+            zone = utc,
+        )
+        val root = Json.parseToJsonElement(json).jsonObject
+        assertEquals("2026-08-15", root["water"]!!.jsonArray.single().jsonObject["date"]!!.jsonPrimitive.content)
+        assertEquals(
+            "2026-08-15",
+            root["nicotine_entries"]!!.jsonArray.single().jsonObject["date"]!!.jsonPrimitive.content,
+        )
+        assertEquals(
+            "2026-08-15",
+            root["caffeine_entries"]!!.jsonArray.single().jsonObject["date"]!!.jsonPrimitive.content,
+        )
+
+        val result = SyncDocument.parse(json, newYork)
+        assertTrue("expected Success but was $result", result is SyncDocument.ParseResult.Success)
+        val parsed = (result as SyncDocument.ParseResult.Success).parsed
+        val written = LocalDate.of(2026, 8, 15)
+        assertEquals(written, parsed.water.single().entry!!.date.atZone(newYork).toLocalDate())
+        assertEquals(written, parsed.nicotine.single().entry!!.date.atZone(newYork).toLocalDate())
+        assertEquals(written, parsed.caffeine.single().entry!!.date.atZone(newYork).toLocalDate())
+    }
+
+    @Test
     fun buildWritesTimestampInstantBesideWallClock() {
         // #122: food rows carry an additive UTC instant, authoritative for
         // entry time; date/time stay as the writing device's zone rendering

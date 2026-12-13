@@ -38,7 +38,6 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
-import java.time.ZoneOffset
 import java.util.UUID
 
 /**
@@ -202,10 +201,10 @@ object SyncDocument {
                     bodyFats = arr("body_fat").mapNotNull { parseBodyFatWire(it) },
                     measurements = arr("measurements").mapNotNull { parseMeasurementWire(it) },
                     compositions = arr("body_composition").mapNotNull { parseCompositionWire(it) },
-                    water = arr("water").mapNotNull { parseWaterWire(it) },
+                    water = arr("water").mapNotNull { parseWaterWire(it, zone) },
                     dailyNotes = arr("daily_notes").mapNotNull { parseDailyNoteWire(it) },
-                    nicotine = arr("nicotine_entries").mapNotNull { parseNicotineWire(it) },
-                    caffeine = arr("caffeine_entries").mapNotNull { parseCaffeineWire(it) },
+                    nicotine = arr("nicotine_entries").mapNotNull { parseNicotineWire(it, zone) },
+                    caffeine = arr("caffeine_entries").mapNotNull { parseCaffeineWire(it, zone) },
                     recipes = arr("recipes").mapNotNull { parseRecipeWire(it) },
                     goalJournal = arr("goal_journal").mapNotNull { parseGoalJournalWire(it) },
                     profile = parseSingleton(root["profile"]),
@@ -975,7 +974,7 @@ object SyncDocument {
         return CompositionWire(id, updatedAt, null, entry)
     }
 
-    private fun parseWaterWire(el: JsonElement): WaterWire? {
+    private fun parseWaterWire(el: JsonElement, zone: ZoneId): WaterWire? {
         val o = el.asObjectOrNull() ?: return null
         val id = o["id"]?.asString()?.takeIf { it.isNotBlank() } ?: return null
         val updatedAt = o["updated_at"]?.asString() ?: return null
@@ -983,7 +982,7 @@ object SyncDocument {
         if (!deletedAt.isNullOrBlank()) return WaterWire(id, updatedAt, deletedAt, null)
         val dateRaw = o["date"]?.asString() ?: return WaterWire(id, updatedAt, null, null)
         val instant = parseInstant(dateRaw)
-            ?: runCatching { LocalDate.parse(dateRaw.take(10)).atStartOfDay().toInstant(ZoneOffset.UTC) }.getOrNull()
+            ?: runCatching { LocalDate.parse(dateRaw.take(10)).atStartOfDay(zone).toInstant() }.getOrNull()
             ?: return WaterWire(id, updatedAt, null, null)
         val entry = WaterEntry(
             id = runCatching { UUID.fromString(id) }.getOrElse { UUID.nameUUIDFromBytes(id.toByteArray()) },
@@ -1011,7 +1010,7 @@ object SyncDocument {
         return DailyNoteWire(id, updatedAt, null, entry)
     }
 
-    private fun parseNicotineWire(el: JsonElement): NicotineWire? {
+    private fun parseNicotineWire(el: JsonElement, zone: ZoneId): NicotineWire? {
         val o = el.asObjectOrNull() ?: return null
         val id = o["id"]?.asString()?.takeIf { it.isNotBlank() } ?: return null
         val updatedAt = o["updated_at"]?.asString() ?: return null
@@ -1019,7 +1018,7 @@ object SyncDocument {
         if (!deletedAt.isNullOrBlank()) return NicotineWire(id, updatedAt, deletedAt, null)
         val dateRaw = o["date"]?.asString() ?: return NicotineWire(id, updatedAt, null, null)
         val instant = parseInstant(dateRaw)
-            ?: runCatching { LocalDate.parse(dateRaw.take(10)).atStartOfDay().toInstant(ZoneOffset.UTC) }.getOrNull()
+            ?: runCatching { LocalDate.parse(dateRaw.take(10)).atStartOfDay(zone).toInstant() }.getOrNull()
             ?: return NicotineWire(id, updatedAt, null, null)
         val entry = NicotineEntry(
             id = runCatching { UUID.fromString(id) }.getOrElse { UUID.nameUUIDFromBytes(id.toByteArray()) },
@@ -1033,7 +1032,7 @@ object SyncDocument {
         return NicotineWire(id, updatedAt, null, entry)
     }
 
-    private fun parseCaffeineWire(el: JsonElement): CaffeineWire? {
+    private fun parseCaffeineWire(el: JsonElement, zone: ZoneId): CaffeineWire? {
         val o = el.asObjectOrNull() ?: return null
         val id = o["id"]?.asString()?.takeIf { it.isNotBlank() } ?: return null
         val updatedAt = o["updated_at"]?.asString() ?: return null
@@ -1041,7 +1040,7 @@ object SyncDocument {
         if (!deletedAt.isNullOrBlank()) return CaffeineWire(id, updatedAt, deletedAt, null)
         val dateRaw = o["date"]?.asString() ?: return CaffeineWire(id, updatedAt, null, null)
         val instant = parseInstant(dateRaw)
-            ?: runCatching { LocalDate.parse(dateRaw.take(10)).atStartOfDay().toInstant(ZoneOffset.UTC) }.getOrNull()
+            ?: runCatching { LocalDate.parse(dateRaw.take(10)).atStartOfDay(zone).toInstant() }.getOrNull()
             ?: return CaffeineWire(id, updatedAt, null, null)
         val mg = o["mg"]?.takeIf { it !is JsonNull }?.asDouble()
         if (mg == null || mg <= 0) return CaffeineWire(id, updatedAt, null, null)
