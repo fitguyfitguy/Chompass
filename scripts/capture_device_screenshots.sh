@@ -482,7 +482,7 @@ open_add_food() {
 
 open_note_entry() {
   open_add_food
-  tap_text "View More"
+  tap_text "More ways"
   sleep 0.5
   tap_text "Note"
   wait_text "Describe your food" 20
