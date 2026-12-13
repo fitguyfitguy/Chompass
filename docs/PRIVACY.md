@@ -50,7 +50,6 @@ Chompass may contact external services only when you use a feature that requires
 | Voice entry (cloud STT providers) | The recorded audio clip, only when you select Whisper / Gemini / Deepgram / AssemblyAI in Settings | Your configured STT provider. **Default voice input is on-device and sends nothing.** |
 | Health Connect | Nutrition, weight, body fat, height (write); bone mass, body water, lean body mass, sleep, resting heart rate, hydration, steps, energy (read) if you enable sync | Google Health Connect **on-device** (Android 14+: system module; Android 13 and lower: optional Play Store APK). No Chompass cloud. |
 | User-hosted sync | Sync document (diary, metrics, water, favorites, recipes; not API keys; food photos only when you enable photo sync) | WebDAV URL you configure |
-| Android Auto Backup | Diary, profile, photos and Coach chat, when the platform backup is enabled | Your device backup provider (Google or the OS vendor) |
 | Recipe import (Android, optional) | The host and API token you enter, sent only to that host to list and fetch recipes and meal plans. Nothing is sent until you enter both and tap Test connection or Import. The token is stored encrypted on device, excluded from sync and backups, and never logged | Mealie or Tandoor instance you configure |
 | App update check | Nothing app-specific: one anonymous request for the latest release tag, compared locally. Runs at app start and when you open Settings → About | Codeberg releases API |
 
