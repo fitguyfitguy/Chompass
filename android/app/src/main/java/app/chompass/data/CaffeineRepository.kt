@@ -54,12 +54,29 @@ class CaffeineRepository(
         sync?.tombstone(id, "caffeine")
     }
 
-    /** Food-delete path: drop the sidecar link, keep the caffeine log. */
-    suspend fun clearLinkedFood(foodId: UUID) {
+    /** Food-delete path: drop the sidecar link, keep the caffeine log. Returns the cleared ids. */
+    suspend fun clearLinkedFood(foodId: UUID): List<UUID> {
         val hits = prefs.caffeineEntries.first().filter { it.linkedFoodEntryId == foodId }
-        if (hits.isEmpty()) return
+        if (hits.isEmpty()) return emptyList()
         val byMonth = hits.groupBy { it.month() }.mapValues { (_, list) ->
             list.map { it.copy(linkedFoodEntryId = null) }
+        }
+        prefs.applyCaffeineBucketChanges(upsertsByMonth = byMonth)
+        sync?.touchMany(hits.map { it.id to "caffeine" })
+        return hits.map { it.id }
+    }
+
+    /**
+     * Undo path for [clearLinkedFood]: re-attach the milk sidecar to the food
+     * row that was just restored. Ids that no longer exist are skipped.
+     */
+    suspend fun relinkFood(caffeineIds: Collection<UUID>, foodId: UUID) {
+        if (caffeineIds.isEmpty()) return
+        val ids = caffeineIds.toSet()
+        val hits = prefs.caffeineEntries.first().filter { it.id in ids }
+        if (hits.isEmpty()) return
+        val byMonth = hits.groupBy { it.month() }.mapValues { (_, list) ->
+            list.map { it.copy(linkedFoodEntryId = foodId) }
         }
         prefs.applyCaffeineBucketChanges(upsertsByMonth = byMonth)
         sync?.touchMany(hits.map { it.id to "caffeine" })

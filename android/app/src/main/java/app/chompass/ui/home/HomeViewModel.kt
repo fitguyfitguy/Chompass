@@ -94,9 +94,11 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.flatMapLatest
@@ -176,6 +178,14 @@ data class SavedFavoriteAck(
 
 data class HomeUiState(
     val date: LocalDate = LocalDate.now(),
+    /**
+     * The wall clock, frozen at construction and refreshed by the minute
+     * ticker (A24). Getters read these instead of calling now() per read, so
+     * one composition sees one instant and [equals] stays stable between
+     * ticks.
+     */
+    val today: LocalDate = LocalDate.now(),
+    val nowMinuteOfDay: Int = LocalTime.now().let { it.hour * 60 + it.minute },
     val profile: UserProfile? = null,
     /** Per-day goal journal (#60): frozen past targets behind [resolvedDayTargets]. */
     val goalJournal: List<GoalJournalEntry> = emptyList(),
@@ -448,7 +458,7 @@ data class HomeUiState(
         val p = profile
             ?: return ResolvedDayTargets(DayTargets(2000, 150, 220, 70), null, null)
         val day = date
-        if (day.isBefore(LocalDate.now())) {
+        if (day.isBefore(today)) {
             val key = day.toString()
             val entry = goalJournal.firstOrNull { it.date == key }
             if (entry != null) {
@@ -468,7 +478,7 @@ data class HomeUiState(
      * switch sheet only edits today).
      */
     val dayTypeLabel: String? get() =
-        if (date == LocalDate.now()) resolvedDayTargets.profileName else null
+        if (date == today) resolvedDayTargets.profileName else null
     val viewedDayUntracked: Boolean get() = date.toString() in untrackedDays
     val viewedDayUntrackedKcal: Int? get() = untrackedKcalByDay[date.toString()]
     val resolvedActiveBurn: ResolvedActiveBurn? get() {
@@ -510,7 +520,7 @@ data class HomeUiState(
             manual = manualActiveKcal,
             typical = activeBurnTypical,
             projectedActive = classification.projectedActive,
-            classifying = date == LocalDate.now() && classification.projectedActive > 0,
+            classifying = date == today && classification.projectedActive > 0,
         )
     }
     val gaugeBaseCalorieGoal: Int get() = gaugeBudget.base
@@ -559,7 +569,6 @@ data class HomeUiState(
      * slides toward a same-hour guess.
      */
     val budgetClassification: app.chompass.models.ActiveDayClassifier.ActiveDayClassification get() {
-        val today = LocalDate.now()
         val viewingToday = date == today
         val blended = measuredActiveAverageCalories.takeIf { it > 0 }
             ?: profile?.estimatedDailyActiveCalories
@@ -571,12 +580,7 @@ data class HomeUiState(
         } else {
             emptySet()
         }
-        val minute = if (viewingToday) {
-            val now = java.time.LocalTime.now()
-            now.hour * 60 + now.minute
-        } else {
-            0
-        }
+        val minute = if (viewingToday) nowMinuteOfDay else 0
         return app.chompass.models.ActiveDayClassifier.classify(
             today = today,
             minuteOfDay = minute,
@@ -599,7 +603,7 @@ data class HomeUiState(
      * The ring stays on the day-type average; this only asks for a switch.
      */
     val dayTypePrompt: app.chompass.models.ActiveDayClassifier.DayTypeDivergence? get() {
-        if (date != LocalDate.now()) return null
+        if (date != today) return null
         if (dayTypePromptDismissedDay == date.toString()) return null
         if (!activitySnapshot.energyLive) return null
         val profileId = resolvedDayTargets.profileId ?: return null
@@ -617,10 +621,9 @@ data class HomeUiState(
                     dates = rows.map { it.date }.toSet(),
                 )
             }
-        val now = java.time.LocalTime.now()
         return app.chompass.models.ActiveDayClassifier.divergence(
-            today = LocalDate.now(),
-            minuteOfDay = now.hour * 60 + now.minute,
+            today = today,
+            minuteOfDay = nowMinuteOfDay,
             liveActive = activitySnapshot.activeCalories.coerceAtLeast(0),
             currentName = name,
             currentDates = currentDates,
@@ -709,7 +712,7 @@ data class HomeUiState(
         return when {
             s.totalCalories != null -> (s.totalCalories - s.activeCalories).coerceAtLeast(0)
             hasLiveBurn && profile != null ->
-                (profile.bmr * elapsedDayFraction(date)).roundToInt()
+                (profile.bmr * elapsedDayFraction(date, today, nowMinuteOfDay)).roundToInt()
             else -> null
         }
     }
@@ -725,6 +728,8 @@ data class HomeUiState(
         if (this === other) return true
         if (other !is HomeUiState) return false
         return date == other.date &&
+            today == other.today &&
+            nowMinuteOfDay == other.nowMinuteOfDay &&
             profile == other.profile &&
             goalJournal == other.goalJournal &&
             todayEntries == other.todayEntries &&
@@ -939,6 +944,8 @@ data class HomeUiState(
         result = 31 * result + showProgressiveMealSheet.hashCode()
         result = 31 * result + manualActiveKcal
         result = 31 * result + manualActiveTodayEntries.hashCode()
+        result = 31 * result + today.hashCode()
+        result = 31 * result + nowMinuteOfDay
         result = 31 * result + (logTimeOverride?.hashCode() ?: 0)
         result = 31 * result + copiedEntries.hashCode()
         result = 31 * result + (plannedAck?.hashCode() ?: 0)
@@ -951,9 +958,9 @@ data class HomeUiState(
     }
 }
 
-private fun elapsedDayFraction(day: LocalDate): Float {
-    if (!day.isEqual(LocalDate.now())) return 1f
-    return (LocalTime.now().toSecondOfDay() / 86_400f).coerceIn(0f, 1f)
+private fun elapsedDayFraction(day: LocalDate, today: LocalDate, nowMinuteOfDay: Int): Float {
+    if (!day.isEqual(today)) return 1f
+    return (nowMinuteOfDay / 1_440f).coerceIn(0f, 1f)
 }
 
 /**
@@ -1012,6 +1019,22 @@ internal class AnalysisRunGate {
 class HomeViewModel(private val container: AppContainer) : ViewModel() {
     private val _ui = MutableStateFlow(HomeUiState())
     val ui: StateFlow<HomeUiState> = _ui.asStateFlow()
+    /**
+     * Whether the Home screen is started. The minute ticker only runs while
+     * true, so a backgrounded app stops re-reading the store every minute
+     * (A18). Starts true so a VM created without a lifecycle callback (tests,
+     * previews) still ticks.
+     */
+    private val foreground = MutableStateFlow(true)
+
+    /** Called from the screen's lifecycle observer (ON_START / ON_STOP). */
+    fun setForeground(value: Boolean) {
+        foreground.value = value
+        if (value) {
+            refreshWaterPlan()
+            refreshFastingTick()
+        }
+    }
     private val _selectedDate = MutableStateFlow(LocalDate.now())
     // Fill-missing Home banner: once-per-day gate + session latch (see init).
     private var fillGapsBannerShownToday = false
@@ -1831,10 +1854,10 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
         // A fired reminder (or simply time passing) changes the next fire
         // without any pref/entry emission — roll the caption over each minute
         // (one in-memory DataStore read, same cost as the reminder chain's own
-        // fire-time recompute). Also ticks the fasting elapsed label.
+        // fire-time recompute). Also ticks the fasting elapsed label. Paused
+        // while the screen is stopped (A18).
         viewModelScope.launch {
-            while (true) {
-                delay(60_000)
+            runMinuteTicker(foreground) {
                 refreshWaterPlan()
                 refreshFastingTick()
             }
@@ -1877,6 +1900,13 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
             daySwitchStartedAtNs = System.nanoTime()
         }
         _selectedDate.value = date
+        refreshClock()
+    }
+
+    /** Re-freeze the wall clock the [HomeUiState] getters read (A24). */
+    private fun refreshClock() {
+        val now = LocalTime.now()
+        _ui.update { it.copy(today = LocalDate.now(), nowMinuteOfDay = now.hour * 60 + now.minute) }
     }
 
     /** Codeberg #77 part 3: session clock for new food logs. Null = now. */
@@ -2051,8 +2081,11 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
             } else {
                 0L
             }
+            val clock = LocalTime.now()
             _ui.update {
                 it.copy(
+                    today = LocalDate.now(),
+                    nowMinuteOfDay = clock.hour * 60 + clock.minute,
                     fastingPhase = phase,
                     fastingElapsedMillis = s.elapsedMillis(now),
                     fastingNowMillis = now,
@@ -3926,16 +3959,25 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
         }
     }
 
+    /**
+     * Caffeine sidecar ids cleared by the last delete of each food row, so an
+     * undo can re-attach them (A16). Keyed by the deleted entry's id.
+     */
+    private val pendingCaffeineRelinks = mutableMapOf<UUID, List<UUID>>()
+
     fun deleteEntry(entry: FoodEntry) {
         launchSafe {
             container.foodRepository.deleteEntry(entry)
-            container.caffeineRepository.clearLinkedFood(entry.id)
+            val cleared = container.caffeineRepository.clearLinkedFood(entry.id)
+            if (cleared.isNotEmpty()) pendingCaffeineRelinks[entry.id] = cleared
         }
     }
 
     fun restoreEntry(entry: FoodEntry) {
         launchSafe {
             container.foodRepository.addEntry(entry)
+            val cleared = pendingCaffeineRelinks.remove(entry.id)
+            if (!cleared.isNullOrEmpty()) container.caffeineRepository.relinkFood(cleared, entry.id)
         }
     }
 
@@ -3955,43 +3997,39 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
         }
     }
 
-    fun updateEntry(
+    suspend fun updateEntry(
         original: FoodEntry,
         updated: FoodEntry,
         applyTimeToMeal: Boolean = false,
     ) {
-        viewModelScope.launch {
-            val zone = ZoneId.systemDefault()
-            val siblings = if (applyTimeToMeal && original.timestamp != updated.timestamp) {
-                siblingEntriesForTimeApply(_ui.value.todayEntries, original, zone)
-            } else {
-                emptyList()
-            }
-            container.foodRepository.updateEntry(original, updated)
-            for (sibling in siblings) {
-                container.foodRepository.updateEntry(
-                    sibling,
-                    sibling.copy(timestamp = updated.timestamp),
-                )
-            }
+        val zone = ZoneId.systemDefault()
+        val siblings = if (applyTimeToMeal && original.timestamp != updated.timestamp) {
+            siblingEntriesForTimeApply(_ui.value.todayEntries, original, zone)
+        } else {
+            emptyList()
+        }
+        container.foodRepository.updateEntry(original, updated)
+        for (sibling in siblings) {
+            container.foodRepository.updateEntry(
+                sibling,
+                sibling.copy(timestamp = updated.timestamp),
+            )
         }
     }
 
     /** One-tap "Log now" on a planned diary row (meal planning mode). */
-    fun logPlannedEntryNow(entry: FoodEntry) {
-        viewModelScope.launch {
-            val updated = confirmPlannedEntry(
-                entry,
-                LocalDate.now(),
-                Instant.now(),
-                ZoneId.systemDefault(),
-                _ui.value.mealTimesEnabled,
-                CurrentMealCatalog.value,
-            )
-            container.foodRepository.updateEntry(entry, updated)
-            // The row's stamp is now (≤ now), so the mirror passes the HC guard.
-            if (!container.foodRepository.mirrorEntryToHealth(updated)) markHealthSyncFailed()
-        }
+    suspend fun logPlannedEntryNow(entry: FoodEntry) {
+        val updated = confirmPlannedEntry(
+            entry,
+            LocalDate.now(),
+            Instant.now(),
+            ZoneId.systemDefault(),
+            _ui.value.mealTimesEnabled,
+            CurrentMealCatalog.value,
+        )
+        container.foodRepository.updateEntry(entry, updated)
+        // The row's stamp is now (≤ now), so the mirror passes the HC guard.
+        if (!container.foodRepository.mirrorEntryToHealth(updated)) markHealthSyncFailed()
     }
 
     /** Re-log a saved meal (from Saved Meals sheet) as a new entry timestamped to the selected day. */
@@ -4967,3 +5005,24 @@ private data class WaterWindowPrefs(
     val endHour: Int,
     val endMinute: Int,
 )
+
+/**
+ * Runs [tick] once a minute while [foreground] is true, and stops the clock
+ * entirely while it is false (A18). Extracted from the ViewModel so the
+ * pause/resume behaviour is testable without a full container.
+ */
+internal suspend fun runMinuteTicker(
+    foreground: Flow<Boolean>,
+    tick: suspend () -> Unit,
+) {
+    // collectLatest cancels the running loop on every emission, so the `false`
+    // that stops the clock must reach it — a `filter` would swallow it and the
+    // loop would keep ticking in the background.
+    foreground.collectLatest { active ->
+        if (!active) return@collectLatest
+        while (true) {
+            delay(60_000)
+            tick()
+        }
+    }
+}

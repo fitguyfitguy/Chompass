@@ -1,6 +1,7 @@
 package app.chompass.data
 
 import android.graphics.Bitmap
+import app.chompass.models.CaffeineEntry
 import app.chompass.models.FoodEntry
 import app.chompass.models.FoodSource
 import app.chompass.models.MealType
@@ -8,7 +9,9 @@ import app.chompass.services.FoodImageStore
 import java.io.ByteArrayOutputStream
 import java.time.Instant
 import java.util.UUID
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Rule
@@ -72,5 +75,31 @@ class FoodRepositoryDeleteUndoImageTest {
         repo.deleteEntry(entry)
         repo.pruneOrphanedImages()
         assertNull("prune must remove the orphaned JPEG", store.load(filename))
+    }
+
+    /**
+     * A16: deleting a food row clears the caffeine sidecar's link; the undo
+     * must put it back, or the milk log loses its food row for good.
+     */
+    @Test
+    fun `undo restores the linked caffeine sidecar`() = runBlocking {
+        val context = RuntimeEnvironment.getApplication()
+        val prefs = PreferencesStore(context)
+        val caffeine = CaffeineRepository(prefs)
+        val foodId = UUID.randomUUID()
+        val log = CaffeineEntry(
+            date = Instant.parse("2026-08-01T12:00:00Z"),
+            mg = 95.0,
+            linkedFoodEntryId = foodId,
+        )
+        caffeine.add(log)
+        assertEquals(foodId, caffeine.entries.first().single().linkedFoodEntryId)
+
+        val cleared = caffeine.clearLinkedFood(foodId)
+        assertEquals(listOf(log.id), cleared)
+        assertNull(caffeine.entries.first().single().linkedFoodEntryId)
+
+        caffeine.relinkFood(cleared, foodId)
+        assertEquals(foodId, caffeine.entries.first().single().linkedFoodEntryId)
     }
 }
