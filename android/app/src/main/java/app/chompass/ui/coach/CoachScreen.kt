@@ -45,7 +45,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -65,6 +64,7 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import java.io.ByteArrayOutputStream
 import app.chompass.AppContainer
@@ -94,7 +94,7 @@ import app.chompass.ui.navigation.BottomNavDockedControlPadding
 @Composable
 fun CoachScreen(container: AppContainer) {
     val vm: CoachViewModel = viewModel(factory = CoachViewModel.Factory(container))
-    val ui by vm.ui.collectAsState()
+    val ui by vm.ui.collectAsStateWithLifecycle()
     var input by remember { mutableStateOf("") }
     var attachedImageBytes by remember { mutableStateOf<ByteArray?>(null) }
     var showCameraCapture by remember { mutableStateOf(false) }
@@ -182,9 +182,9 @@ fun CoachScreen(container: AppContainer) {
     // the user has configured and drops the transcript straight into the send path.
     val voiceScope = rememberCoroutineScope()
     val voiceProvider by container.prefs.selectedSpeechProvider
-        .collectAsState(initial = SpeechProvider.NATIVE)
+        .collectAsStateWithLifecycle(initialValue = SpeechProvider.NATIVE)
     val voiceLanguage by container.prefs.selectedSpeechLanguage(voiceProvider)
-        .collectAsState(initial = SpeechLanguage.defaultFor(voiceProvider))
+        .collectAsStateWithLifecycle(initialValue = SpeechLanguage.defaultFor(voiceProvider))
     val voice = remember {
         CoachVoiceController(
             ctx,

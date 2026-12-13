@@ -28,7 +28,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -42,6 +41,7 @@ import androidx.core.view.WindowCompat
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import app.chompass.models.FoodEntry
 import app.chompass.models.AIProvider
@@ -484,19 +484,19 @@ open class MainActivity : ComponentActivity() {
 
         setContent {
             val resolvedStartOnboarding = startOnboarding ?: return@setContent
-            val appearance by container.prefs.appearanceMode.collectAsState(initial = initialAppearance)
-            val glassBlur by container.prefs.glassBlurEnabled.collectAsState(initial = true)
-            val ambientMotion by container.prefs.ambientMotionEnabled.collectAsState(initial = true)
-            val ambientIntensity by container.prefs.ambientIntensity.collectAsState(initial = "")
-            val ambientContrast by container.prefs.ambientContrast.collectAsState(initial = "")
-            val ambientSaturation by container.prefs.ambientSaturation.collectAsState(initial = "")
-            val ambientSpeed by container.prefs.ambientSpeed.collectAsState(initial = "")
-            val ambientPalette by container.prefs.ambientPalette.collectAsState(initial = "")
-            val ambientTiltEnabled by container.prefs.ambientTiltEnabled.collectAsState(initial = true)
-            val glassStrength by container.prefs.glassStrength.collectAsState(initial = "")
-            val themeColorKey by container.prefs.appThemeColor.collectAsState(initial = initialThemeColorKey)
+            val appearance by container.prefs.appearanceMode.collectAsStateWithLifecycle(initialValue = initialAppearance)
+            val glassBlur by container.prefs.glassBlurEnabled.collectAsStateWithLifecycle(initialValue = true)
+            val ambientMotion by container.prefs.ambientMotionEnabled.collectAsStateWithLifecycle(initialValue = true)
+            val ambientIntensity by container.prefs.ambientIntensity.collectAsStateWithLifecycle(initialValue = "")
+            val ambientContrast by container.prefs.ambientContrast.collectAsStateWithLifecycle(initialValue = "")
+            val ambientSaturation by container.prefs.ambientSaturation.collectAsStateWithLifecycle(initialValue = "")
+            val ambientSpeed by container.prefs.ambientSpeed.collectAsStateWithLifecycle(initialValue = "")
+            val ambientPalette by container.prefs.ambientPalette.collectAsStateWithLifecycle(initialValue = "")
+            val ambientTiltEnabled by container.prefs.ambientTiltEnabled.collectAsStateWithLifecycle(initialValue = true)
+            val glassStrength by container.prefs.glassStrength.collectAsStateWithLifecycle(initialValue = "")
+            val themeColorKey by container.prefs.appThemeColor.collectAsStateWithLifecycle(initialValue = initialThemeColorKey)
             val themeColor = AppThemeColor.fromKey(themeColorKey)
-            val appLanguage by container.prefs.appLanguage.collectAsState(initial = appliedAppLanguage)
+            val appLanguage by container.prefs.appLanguage.collectAsStateWithLifecycle(initialValue = appliedAppLanguage)
             // Apply per-app language when preference changes. The activity field
             // guard prevents an infinite recreate loop: after the system (or legacy
             // recreate) relaunches us, the flow re-emits the same tag which now

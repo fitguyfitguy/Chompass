@@ -27,7 +27,6 @@ import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -57,6 +56,7 @@ import app.chompass.R
 import app.chompass.models.ServingWheelStep
 import kotlinx.coroutines.launch
 import app.chompass.ui.theme.AppSpacing
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 internal const val PICKER_MODE_WHEEL = "wheel"
 internal const val PICKER_MODE_TYPED = "typed"
@@ -80,7 +80,7 @@ internal fun rememberMagnitudePickerMode(
     val app = LocalContext.current.applicationContext as? ChompassApp
     val prefs = app?.container?.prefs
     val stored by (prefs?.numericPickerEntry ?: kotlinx.coroutines.flow.flowOf(PICKER_MODE_WHEEL))
-        .collectAsState(initial = PICKER_MODE_WHEEL)
+        .collectAsStateWithLifecycle(initialValue = PICKER_MODE_WHEEL)
     // One-shot focus does not write the user's numeric-picker preference.
     var override by remember {
         mutableStateOf<String?>(if (initialTyped) PICKER_MODE_TYPED else null)
@@ -100,7 +100,7 @@ internal fun rememberServingWheelStepGrams(): Int {
     val app = LocalContext.current.applicationContext as? ChompassApp
     val prefs = app?.container?.prefs
     val stored by (prefs?.servingWheelStep ?: kotlinx.coroutines.flow.flowOf(1))
-        .collectAsState(initial = 1)
+        .collectAsStateWithLifecycle(initialValue = 1)
     return ServingWheelStep.fromGrams(stored).grams
 }
 

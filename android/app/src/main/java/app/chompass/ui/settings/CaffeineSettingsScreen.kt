@@ -14,7 +14,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -22,6 +21,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import app.chompass.AppContainer
 import app.chompass.R
@@ -43,7 +43,7 @@ fun CaffeineSettingsScreen(
     from: String,
 ) {
     val vm: SettingsViewModel = rememberSettingsViewModel(container, nav)
-    val ui by vm.ui.collectAsState()
+    val ui by vm.ui.collectAsStateWithLifecycle()
     var sheet by remember { mutableStateOf<SettingsSheet?>(null) }
     var editingPreset by remember { mutableStateOf<HabitPreset?>(null) }
     var addingPreset by remember { mutableStateOf(false) }

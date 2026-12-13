@@ -29,7 +29,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -68,6 +67,7 @@ import app.chompass.ui.components.isDarkTheme
 import app.chompass.ui.components.rememberChompassSheetState
 import java.util.UUID
 import kotlinx.coroutines.launch
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 /**
  * AI fill-missing gaps sheet (Batch 2): the gapped favorites/diary rows of the
@@ -85,8 +85,8 @@ fun FillGapsSheet(
     onDismiss: () -> Unit,
 ) {
     val engine = container.fillGapsEngine
-    val queue by engine.queue.collectAsState()
-    val selectedAI by container.prefs.selectedAIProvider.collectAsState(initial = AIProvider.GEMINI)
+    val queue by engine.queue.collectAsStateWithLifecycle()
+    val selectedAI by container.prefs.selectedAIProvider.collectAsStateWithLifecycle(initialValue = AIProvider.GEMINI)
     val scope = rememberCoroutineScope()
     val cascadeChecks = remember { mutableStateMapOf<UUID, Boolean>() }
     var confirmRunAll by remember { mutableStateOf(false) }

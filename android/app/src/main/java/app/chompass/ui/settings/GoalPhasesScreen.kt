@@ -27,7 +27,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -40,6 +39,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import app.chompass.AppContainer
 import app.chompass.R
@@ -83,7 +83,7 @@ fun GoalPhasesScreen(
     onBack: () -> Unit,
 ) {
     val vm: SettingsViewModel = rememberSettingsViewModel(container, nav)
-    val ui by vm.ui.collectAsState()
+    val ui by vm.ui.collectAsStateWithLifecycle()
     val phases = ui.profile?.goalPhases.orEmpty().sortedWith(
         compareBy({ it.startDate }, { it.createdAtMillis })
     )

@@ -28,7 +28,6 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -41,6 +40,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import app.chompass.models.EnergyFormat
 import app.chompass.AppContainer
@@ -79,7 +79,7 @@ fun DayTypesSettingsScreen(
     onBack: () -> Unit,
 ) {
     val vm: SettingsViewModel = rememberSettingsViewModel(container, nav)
-    val ui by vm.ui.collectAsState()
+    val ui by vm.ui.collectAsStateWithLifecycle()
     val profile = ui.profile
     val plan = profile?.macroPlan
     val today = remember { LocalDate.now() }

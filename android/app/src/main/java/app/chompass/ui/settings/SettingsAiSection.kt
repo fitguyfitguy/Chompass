@@ -24,7 +24,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -39,6 +38,7 @@ import app.chompass.models.LocaleFormat
 import app.chompass.services.FillGapsFeature
 import app.chompass.services.ai.OpenAICompatibleClient
 import app.chompass.services.ondevice.OnDeviceDownloadState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 private fun leftoverGb(bytes: Long): String =
     "${LocaleFormat.decimal(bytes / 1_073_741_824.0, 1)} GB"
@@ -126,12 +126,12 @@ internal fun SettingsAiSection(
                 ) { onOpenSheet(SettingsSheet.AI_FEATURE_ROUTING) }
                 SettingFootnote(stringResource(R.string.settings_ai_feature_routing_footer))
                 val downloadManager = vm.container.onDeviceModelDownloadManager
-                val storageEpoch by downloadManager.storageEpoch.collectAsState()
+                val storageEpoch by downloadManager.storageEpoch.collectAsStateWithLifecycle()
                 val leftoverBytes = remember(storageEpoch) { downloadManager.occupiedBytes() }
                 if (ui.activeProvider == AIProvider.ON_DEVICE) {
                     HorizontalDivider()
                     val downloadState by downloadManager.state(ui.activeModel)
-                        .collectAsState(initial = OnDeviceDownloadState.NotDownloaded)
+                        .collectAsStateWithLifecycle(initialValue = OnDeviceDownloadState.NotDownloaded)
                     val subtitle = when (val s = downloadState) {
                         is OnDeviceDownloadState.Downloaded ->
                             stringResource(R.string.settings_on_device_model_ready)
@@ -310,7 +310,7 @@ internal fun SettingsAiSection(
                 // a stable entry point into the gaps sheet — always visible
                 // while the feature is on, count shown as-is (incl. 0).
                 if (showFillMissing) {
-                    val gapScan by vm.container.fillGapsEngine.scan.collectAsState(initial = null)
+                    val gapScan by vm.container.fillGapsEngine.scan.collectAsStateWithLifecycle(initialValue = null)
                     val gapCount = gapScan?.count ?: 0
                     if (showGoalTier || showGeminiSearch) HorizontalDivider()
                     ToggleRow(

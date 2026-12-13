@@ -11,9 +11,9 @@ import androidx.compose.material.icons.outlined.WaterDrop
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import app.chompass.AppContainer
 import app.chompass.R
@@ -33,7 +33,7 @@ fun TrackersSettingsScreen(
     onBack: () -> Unit,
 ) {
     val vm: SettingsViewModel = rememberSettingsViewModel(container, nav)
-    val ui by vm.ui.collectAsState()
+    val ui by vm.ui.collectAsStateWithLifecycle()
 
     SettingsSubScreen(
         title = stringResource(R.string.settings_group_trackers),

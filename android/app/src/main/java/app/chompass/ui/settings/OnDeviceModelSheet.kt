@@ -18,7 +18,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -33,6 +32,7 @@ import app.chompass.services.ondevice.ModelCatalog
 import app.chompass.services.ondevice.OnDeviceCapability
 import app.chompass.services.ondevice.OnDeviceDownloadState
 import app.chompass.models.LocaleFormat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 private fun gb(bytes: Long): String = "${LocaleFormat.decimal(bytes / 1_073_741_824.0, 1)} GB"
 
@@ -58,9 +58,9 @@ internal fun OnDeviceModelSheet(
 ) {
     val manager = container.onDeviceModelDownloadManager
     val entry = remember(selectedModelId) { ModelCatalog.forModelId(selectedModelId) }
-    val state by manager.state(selectedModelId).collectAsState(initial = OnDeviceDownloadState.NotDownloaded)
-    val overWifiOnly by container.prefs.onDeviceDownloadOverWifiOnly.collectAsState(initial = true)
-    val storageEpoch by manager.storageEpoch.collectAsState()
+    val state by manager.state(selectedModelId).collectAsStateWithLifecycle(initialValue = OnDeviceDownloadState.NotDownloaded)
+    val overWifiOnly by container.prefs.onDeviceDownloadOverWifiOnly.collectAsStateWithLifecycle(initialValue = true)
+    val storageEpoch by manager.storageEpoch.collectAsStateWithLifecycle()
     val isLoaded = container.onDeviceLlmGateway.isLoaded
     val occupiedBytes = remember(entry, state, storageEpoch) { manager.occupiedBytes() }
     val freeBytes = remember(entry, storageEpoch) {
@@ -188,7 +188,7 @@ internal fun OnDeviceModelSheet(
         HorizontalDivider()
         Spacer(Modifier.height(8.dp))
         val context = LocalContext.current
-        val headroomPercent by container.prefs.onDeviceHeadroomPercent.collectAsState(initial = 0)
+        val headroomPercent by container.prefs.onDeviceHeadroomPercent.collectAsStateWithLifecycle(initialValue = 0)
         val totalMemBytes = remember {
             val am = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
             val info = ActivityManager.MemoryInfo()

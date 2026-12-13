@@ -1,5 +1,6 @@
 package app.chompass.ui.settings
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -13,7 +14,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -53,22 +53,22 @@ fun CustomizeProgressScreen(
     onBack: () -> Unit,
 ) {
     val vm: SettingsViewModel = rememberSettingsViewModel(container, nav)
-    val ui by vm.ui.collectAsState()
+    val ui by vm.ui.collectAsStateWithLifecycle()
     var sheet by remember { mutableStateOf<SettingsSheet?>(null) }
     var showNutrientAveragesWarning by remember { mutableStateOf(false) }
 
-    val entries by container.bodyMeasurementRepository.entries.collectAsState(initial = emptyList())
-    val heightUnit by container.prefs.heightUnit.collectAsState(initial = "cm")
+    val entries by container.bodyMeasurementRepository.entries.collectAsStateWithLifecycle(initialValue = emptyList())
+    val heightUnit by container.prefs.heightUnit.collectAsStateWithLifecycle(initialValue = "cm")
     val heightMetric = heightUnit == "cm"
     val latest = entries.maxByOrNull { it.date }
     val selectedSites = ui.progressMeasurementSites
 
-    val waterTrackingEnabled by container.prefs.waterTrackingEnabled.collectAsState(initial = false)
-    val nicotineTrackingEnabled by container.prefs.nicotineTrackingEnabled.collectAsState(initial = false)
-    val caffeineTrackingEnabled by container.prefs.caffeineTrackingEnabled.collectAsState(initial = false)
-    val waterLogs by container.waterRepository.entries.collectAsState(initial = emptyList())
-    val nicotineLogs by container.nicotineRepository.entries.collectAsState(initial = emptyList())
-    val caffeineLogs by container.caffeineRepository.entries.collectAsState(initial = emptyList())
+    val waterTrackingEnabled by container.prefs.waterTrackingEnabled.collectAsStateWithLifecycle(initialValue = false)
+    val nicotineTrackingEnabled by container.prefs.nicotineTrackingEnabled.collectAsStateWithLifecycle(initialValue = false)
+    val caffeineTrackingEnabled by container.prefs.caffeineTrackingEnabled.collectAsStateWithLifecycle(initialValue = false)
+    val waterLogs by container.waterRepository.entries.collectAsStateWithLifecycle(initialValue = emptyList())
+    val nicotineLogs by container.nicotineRepository.entries.collectAsStateWithLifecycle(initialValue = emptyList())
+    val caffeineLogs by container.caffeineRepository.entries.collectAsStateWithLifecycle(initialValue = emptyList())
     val availableTrackers = buildList {
         if (waterTrackingEnabled || waterLogs.isNotEmpty()) add(TrackedItemType.WATER)
         if (nicotineTrackingEnabled || nicotineLogs.isNotEmpty()) add(TrackedItemType.NICOTINE)

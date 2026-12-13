@@ -48,7 +48,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -91,6 +90,7 @@ import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
 import java.util.Locale
 import java.util.UUID
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 /** Queue vs history tab of the analysis-queue sheet (Codeberg #53). */
 enum class QueueTab { QUEUE, HISTORY }
@@ -274,7 +274,7 @@ fun AnalysisQueueSheet(
     // "Run with…" profile picker: one-off override for this entry only — the
     // globally active profile stays untouched (AI-profiles work, Step 4).
     runWithTarget?.let { target ->
-        val profiles by container.prefs.aiProfiles.collectAsState(initial = emptyList())
+        val profiles by container.prefs.aiProfiles.collectAsStateWithLifecycle(initialValue = emptyList())
         ChompassDialog(onDismissRequest = { runWithTarget = null }) {
             Text(
                 stringResource(R.string.queue_run_with),

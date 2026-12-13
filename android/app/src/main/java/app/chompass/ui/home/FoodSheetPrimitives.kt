@@ -47,7 +47,6 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Checkbox
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -105,6 +104,7 @@ import app.chompass.ui.components.rememberServingWheelStepGrams
 import app.chompass.ui.components.UnitWheelPicker
 import app.chompass.ui.components.WheelSelectionHighlight
 import app.chompass.ui.components.culinaryUnitLabels
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 // Shared visual primitives for the food review/edit sheets. Names are
 // `Sheet*`-prefixed so they don't collide with the look-alike privates in
@@ -1044,7 +1044,7 @@ internal fun sheetMealIcon(mealId: String): ImageVector =
 private fun rememberedMealCatalog(): app.chompass.models.MealCatalog {
     val app = LocalContext.current.applicationContext as? ChompassApp
     if (app == null) return CurrentMealCatalog.value
-    val catalog by app.container.prefs.mealCatalog.collectAsState(initial = CurrentMealCatalog.value)
+    val catalog by app.container.prefs.mealCatalog.collectAsStateWithLifecycle(initialValue = CurrentMealCatalog.value)
     return catalog
 }
 

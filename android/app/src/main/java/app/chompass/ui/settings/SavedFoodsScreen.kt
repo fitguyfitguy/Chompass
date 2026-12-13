@@ -23,7 +23,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -48,6 +47,7 @@ import app.chompass.ui.components.ChompassDialogActions
 import app.chompass.ui.home.EditFavoriteSheet
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 /** Sort orders for the library browser. Local UI state, not persisted. */
 enum class LibrarySort { LAST_LOGGED, NAME, LOGS }
@@ -86,7 +86,7 @@ fun SavedFoodsScreen(container: AppContainer, onBack: () -> Unit) {
         index = repo.savedFoodIndex(includeHidden = true)
     }
 
-    val favKeys by repo.favoriteKeys.collectAsState(initial = emptySet())
+    val favKeys by repo.favoriteKeys.collectAsStateWithLifecycle(initialValue = emptySet())
 
     val trimmedQuery = query.trim().lowercase()
     fun matches(entry: SavedFoodIndexEntry): Boolean =

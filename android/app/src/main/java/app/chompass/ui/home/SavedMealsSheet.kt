@@ -55,7 +55,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -93,6 +92,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 enum class SavedTab { RECENTS, FREQUENT, FAVORITES, RECIPES }
 
@@ -157,9 +157,9 @@ fun SavedMealsSheet(
 
     // Favorites are a reactive Flow now (ordered list of FoodEntry copies),
     // so the UI updates as soon as toggleFavorite/moveFavorite writes back.
-    val favorites by container.foodRepository.favorites.collectAsState(initial = emptyList())
-    val favKeys by container.foodRepository.favoriteKeys.collectAsState(initial = emptySet())
-    val recipes by container.recipeRepository.recipes.collectAsState(initial = emptyList())
+    val favorites by container.foodRepository.favorites.collectAsStateWithLifecycle(initialValue = emptyList())
+    val favKeys by container.foodRepository.favoriteKeys.collectAsStateWithLifecycle(initialValue = emptySet())
+    val recipes by container.recipeRepository.recipes.collectAsStateWithLifecycle(initialValue = emptyList())
 
     // Per-tab search query — substring + case-insensitive match against
     // entry.name (or group.template.name for Frequent). Resets when the user

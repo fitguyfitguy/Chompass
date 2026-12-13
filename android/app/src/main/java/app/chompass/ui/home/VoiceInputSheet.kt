@@ -41,7 +41,6 @@ import app.chompass.ui.theme.AppMotion
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -68,6 +67,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import java.io.File
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 private enum class VoicePhase { IDLE, RECORDING, REVIEWING, TRANSCRIBING }
 
@@ -94,9 +94,9 @@ fun VoiceInputSheet(
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
 
-    val provider by container.prefs.selectedSpeechProvider.collectAsState(initial = SpeechProvider.NATIVE)
+    val provider by container.prefs.selectedSpeechProvider.collectAsStateWithLifecycle(initialValue = SpeechProvider.NATIVE)
     val speechLanguage by container.prefs.selectedSpeechLanguage(provider)
-        .collectAsState(initial = SpeechLanguage.defaultFor(provider))
+        .collectAsStateWithLifecycle(initialValue = SpeechLanguage.defaultFor(provider))
     val micDeniedMsg = stringResource(R.string.voice_mic_permission_denied)
     val micStartFailedMsg = stringResource(R.string.voice_mic_start_failed)
     val transcriptionFailedMsg = stringResource(R.string.voice_transcription_failed)

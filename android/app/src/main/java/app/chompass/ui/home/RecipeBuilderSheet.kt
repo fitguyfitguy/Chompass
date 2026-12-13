@@ -37,7 +37,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -74,6 +73,7 @@ import app.chompass.ui.theme.MacroKind
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 /**
  * Bottom sheet for building/editing a [Recipe]: a name, a meal type, and an
@@ -378,7 +378,7 @@ fun RecipeBuilderSheet(
     }
 
     if (showManualEntry) {
-        val useSystemDateTimePickers by container.prefs.useSystemDateTimePickers.collectAsState(initial = false)
+        val useSystemDateTimePickers by container.prefs.useSystemDateTimePickers.collectAsStateWithLifecycle(initialValue = false)
         ManualEntryDialog(
             onDismiss = { showManualEntry = false },
             useSystemDateTimePickers = useSystemDateTimePickers,
@@ -492,7 +492,7 @@ private fun FavoritesIngredientPickerSheet(
     onPick: (FoodEntry) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val favorites by container.foodRepository.favorites.collectAsState(initial = emptyList())
+    val favorites by container.foodRepository.favorites.collectAsStateWithLifecycle(initialValue = emptyList())
     val state = rememberChompassSheetState()
 
     ChompassBottomSheet(

@@ -18,7 +18,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -34,6 +33,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.launch
 import app.chompass.AppContainer
@@ -100,11 +100,11 @@ enum class TimeRange(@StringRes val labelRes: Int, val days: Int, val storageId:
 @Composable
 fun ProgressScreen(container: AppContainer, onOpenCustomize: (() -> Unit)? = null) {
     val vm: ProgressViewModel = viewModel(factory = ProgressViewModel.Factory(container))
-    val ui by vm.ui.collectAsState()
-    val activity by vm.activity.collectAsState()
-    val wellness by vm.wellness.collectAsState()
+    val ui by vm.ui.collectAsStateWithLifecycle()
+    val activity by vm.activity.collectAsStateWithLifecycle()
+    val wellness by vm.wellness.collectAsStateWithLifecycle()
     val weightMetric = ui.weightUnit == "kg"
-    val heightUnit by container.prefs.heightUnit.collectAsState(initial = "cm")
+    val heightUnit by container.prefs.heightUnit.collectAsStateWithLifecycle(initialValue = "cm")
     val heightMetric = heightUnit == "cm"
 
     var showAddDialog by remember { mutableStateOf(false) }
@@ -117,9 +117,9 @@ fun ProgressScreen(container: AppContainer, onOpenCustomize: (() -> Unit)? = nul
     // re-anchors it (maintainer finding M3 2026-10-08: sheet showed one
     // entry, nothing to scroll). allWeights also feeds the composition card's
     // ±12 h TBW% join, which may reach outside the selected range.
-    val allWeights by container.weightRepository.entries.collectAsState(initial = emptyList())
-    val allBodyFats by container.bodyFatRepository.entries.collectAsState(initial = emptyList())
-    val allMeasurements by container.bodyMeasurementRepository.entries.collectAsState(initial = emptyList())
+    val allWeights by container.weightRepository.entries.collectAsStateWithLifecycle(initialValue = emptyList())
+    val allBodyFats by container.bodyFatRepository.entries.collectAsStateWithLifecycle(initialValue = emptyList())
+    val allMeasurements by container.bodyMeasurementRepository.entries.collectAsStateWithLifecycle(initialValue = emptyList())
     var editingMeasurementSite by remember { mutableStateOf<BodyMeasurement.Site?>(null) }
     var showAllWeights by remember { mutableStateOf(false) }
     var showAllBodyFats by remember { mutableStateOf(false) }
@@ -415,7 +415,7 @@ fun ProgressScreen(container: AppContainer, onOpenCustomize: (() -> Unit)? = nul
         }
     }
     if (showScaleSyncSheet) {
-        val syncState by vm.scaleSyncState.collectAsState()
+        val syncState by vm.scaleSyncState.collectAsStateWithLifecycle()
         val syncContext = androidx.compose.ui.platform.LocalContext.current
         ScaleSyncSheet(
             syncState = syncState,

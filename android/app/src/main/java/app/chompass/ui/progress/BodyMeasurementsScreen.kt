@@ -31,7 +31,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -60,6 +59,7 @@ import app.chompass.ui.navigation.BottomNavScrollPadding
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import app.chompass.models.UnitFormat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 private val measurementHistoryFmt: DateTimeFormatter =
     LocaleFormat.mediumDateZoned()
@@ -196,9 +196,9 @@ internal fun tapeBodyFatEntry(percent: Double, measurement: BodyMeasurement): Bo
 fun BodyMeasurementsScreen(container: AppContainer, onBack: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val entries by container.bodyMeasurementRepository.entries.collectAsState(initial = emptyList())
-    val profile by container.profileRepository.profile.collectAsState(initial = null)
-    val heightUnit by container.prefs.heightUnit.collectAsState(initial = "cm")
+    val entries by container.bodyMeasurementRepository.entries.collectAsStateWithLifecycle(initialValue = emptyList())
+    val profile by container.profileRepository.profile.collectAsStateWithLifecycle(initialValue = null)
+    val heightUnit by container.prefs.heightUnit.collectAsStateWithLifecycle(initialValue = "cm")
     val heightMetric = heightUnit == "cm"
     val gender = profile?.gender ?: Gender.MALE
     val heightCm = profile?.heightCm ?: 0.0

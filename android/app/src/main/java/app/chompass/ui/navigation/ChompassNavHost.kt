@@ -12,7 +12,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -28,6 +27,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavHostController
@@ -124,7 +124,7 @@ fun ChompassNavHost(
     // Hide the bar while a food analysis is in flight so the AnalyzingOverlay
     // is the only thing on screen — matches iOS, where the analyzing sheet
     // covers the tab bar.
-    val analyzing by container.analyzingFood.collectAsState()
+    val analyzing by container.analyzingFood.collectAsStateWithLifecycle()
     val showTabs = currentRoute in ChompassRoutes.bottomTabs && !analyzing
     val context = LocalContext.current
     val currentVersion = remember(context) { AndroidUpdateChecker.currentVersion(context) }
@@ -154,7 +154,7 @@ fun ChompassNavHost(
     // restoreState once the share/shortcut flow is done (audit M1: the yank).
     // In-app gallery does not use sharedImageInbox (Activity FoodPhotoSession).
     val lifecycleOwner = LocalLifecycleOwner.current
-    val sharedImages by container.sharedImageInbox.collectAsState()
+    val sharedImages by container.sharedImageInbox.collectAsStateWithLifecycle()
     LaunchedEffect(sharedImages, currentRoute, lifecycleOwner) {
         if (sharedImages.isEmpty()) return@LaunchedEffect
         if (currentRoute == null || currentRoute == ChompassRoutes.HOME) return@LaunchedEffect
@@ -166,7 +166,7 @@ fun ChompassNavHost(
             }
         }
     }
-    val shortcutEntry by container.shortcutEntryInbox.collectAsState()
+    val shortcutEntry by container.shortcutEntryInbox.collectAsStateWithLifecycle()
     LaunchedEffect(shortcutEntry, currentRoute, lifecycleOwner) {
         if (shortcutEntry == null) return@LaunchedEffect
         if (currentRoute == null || currentRoute == ChompassRoutes.HOME) return@LaunchedEffect
@@ -179,7 +179,7 @@ fun ChompassNavHost(
         }
     }
     // Notification tap destination (Codeberg #27): navigate once, clear the inbox.
-    val launchDestination by container.launchDestinationInbox.collectAsState()
+    val launchDestination by container.launchDestinationInbox.collectAsStateWithLifecycle()
     LaunchedEffect(launchDestination, lifecycleOwner) {
         val dest = launchDestination ?: return@LaunchedEffect
         lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
@@ -219,7 +219,7 @@ fun ChompassNavHost(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    val energyUnitRaw by container.prefs.energyUnit.collectAsState(initial = "kcal")
+    val energyUnitRaw by container.prefs.energyUnit.collectAsStateWithLifecycle(initialValue = "kcal")
     val bottomBarHaze = rememberHazeState()
     // Passive touch feed for the wax field. Recorded on the root container in the
     // Initial pass and never consumed, so content keeps every gesture.
@@ -250,11 +250,11 @@ fun ChompassNavHost(
     ) {
     // Codeberg #20: phase 1 hides the coach tab (View-only); phase 2's master
     // AI-off switch hides it too — with AI off the coach has nothing to say.
-    val coachTabEnabled by container.prefs.coachTabEnabled.collectAsState(initial = true)
-    val aiFeaturesEnabled by container.prefs.aiFeaturesEnabled.collectAsState(initial = true)
+    val coachTabEnabled by container.prefs.coachTabEnabled.collectAsStateWithLifecycle(initialValue = true)
+    val aiFeaturesEnabled by container.prefs.aiFeaturesEnabled.collectAsStateWithLifecycle(initialValue = true)
     val showCoachTab = coachTabEnabled && aiFeaturesEnabled
     // Codeberg #158: floating pill (default) or classic docked bottom bar.
-    val navBarStyle by container.prefs.navBarStyle.collectAsState(initial = NAV_BAR_STYLE_PILL)
+    val navBarStyle by container.prefs.navBarStyle.collectAsStateWithLifecycle(initialValue = NAV_BAR_STYLE_PILL)
     Scaffold(
         bottomBar = {
             if (showTabs) {

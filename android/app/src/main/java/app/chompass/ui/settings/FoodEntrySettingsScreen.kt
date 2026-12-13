@@ -1,5 +1,6 @@
 package app.chompass.ui.settings
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
@@ -19,7 +20,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -70,7 +70,7 @@ fun FoodEntrySettingsScreen(
     onBack: () -> Unit,
 ) {
     val vm: SettingsViewModel = rememberSettingsViewModel(container, nav)
-    val ui by vm.ui.collectAsState()
+    val ui by vm.ui.collectAsStateWithLifecycle()
     var sheet by remember { mutableStateOf<SettingsSheet?>(null) }
     var showDefaultGramsInfo by remember { mutableStateOf(false) }
     var showMealPlanningInfo by remember { mutableStateOf(false) }
@@ -181,7 +181,7 @@ fun FoodEntrySettingsScreen(
         // Downloadable offline barcode packs (Codeberg WP5): the barcode
         // lookup chain consults them when OFF can't answer. Tap downloads an
         // absent pack; tapping an installed pack removes it.
-        val offlineIndexStates by container.offlineIndexManager.states.collectAsState()
+        val offlineIndexStates by container.offlineIndexManager.states.collectAsStateWithLifecycle()
         SectionCard(title = stringResource(R.string.settings_offline_index_section)) {
             OfflineIndexPacks.ALL.forEachIndexed { index, pack ->
                 if (index > 0) HorizontalDivider()
