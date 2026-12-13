@@ -60,7 +60,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -94,6 +93,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import java.time.Instant
@@ -164,15 +164,15 @@ fun HomeScreen(
     onPlanWeek: (() -> Unit)? = null,
 ) {
     val vm: HomeViewModel = viewModel(factory = HomeViewModel.Factory(container))
-    val ui by vm.ui.collectAsState()
+    val ui by vm.ui.collectAsStateWithLifecycle()
     val ctx = LocalContext.current
-    val textInputDraft by vm.textInputDraft.collectAsState()
-    val seedingSampleData by container.testDataSeeder.seeding.collectAsState()
-    val weekStartDay by container.prefs.weekStartDay.collectAsState(initial = app.chompass.models.WeekStartDay.MONDAY)
+    val textInputDraft by vm.textInputDraft.collectAsStateWithLifecycle()
+    val seedingSampleData by container.testDataSeeder.seeding.collectAsStateWithLifecycle()
+    val weekStartDay by container.prefs.weekStartDay.collectAsStateWithLifecycle(initialValue = app.chompass.models.WeekStartDay.MONDAY)
     // Codeberg #20 phase 2: master AI-features switch — hides the AI entry tiles
     // and the What-if row, and ignores the camera/voice launcher shortcuts.
-    val aiFeaturesEnabled by container.prefs.aiFeaturesEnabled.collectAsState(initial = true)
-    val useSystemDateTimePickers by container.prefs.useSystemDateTimePickers.collectAsState(initial = false)
+    val aiFeaturesEnabled by container.prefs.aiFeaturesEnabled.collectAsStateWithLifecycle(initialValue = true)
+    val useSystemDateTimePickers by container.prefs.useSystemDateTimePickers.collectAsStateWithLifecycle(initialValue = false)
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
@@ -255,10 +255,10 @@ fun HomeScreen(
     /** When true, camera opens without clearing staged photos (Add label / Add photo). */
     var appendToStagedPhotos by rememberSaveable { mutableStateOf(false) }
     val photoSession = container.foodPhotoSession
-    val stagedPhotoBytes by photoSession.stagedImages.collectAsState()
-    val showMultiPhotoCapture by photoSession.reviewOpen.collectAsState()
-    val isImportingPhotos by photoSession.importFromLibrary.collectAsState()
-    val importFailedTick by photoSession.importFailedTick.collectAsState()
+    val stagedPhotoBytes by photoSession.stagedImages.collectAsStateWithLifecycle()
+    val showMultiPhotoCapture by photoSession.reviewOpen.collectAsStateWithLifecycle()
+    val isImportingPhotos by photoSession.importFromLibrary.collectAsStateWithLifecycle()
+    val importFailedTick by photoSession.importFailedTick.collectAsStateWithLifecycle()
     var showDiscardPhotosConfirm by remember { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
     val photoImportFailedMessage = stringResource(R.string.photo_import_failed)
@@ -331,7 +331,7 @@ fun HomeScreen(
 
     // Share-sheet photos only. Merge into FoodPhotoSession while RESUMED so a
     // stopped duplicate MainActivity cannot clear the inbox first.
-    val sharedImages by container.sharedImageInbox.collectAsState()
+    val sharedImages by container.sharedImageInbox.collectAsStateWithLifecycle()
     // Busy flips on every analysis phase; read it through the updated state
     // and wait it out instead of restarting repeatOnLifecycle per flip.
     val analysisBusy by rememberUpdatedState(ui.isEntryAnalysisBusy)
@@ -351,7 +351,7 @@ fun HomeScreen(
     // in the app-scoped inbox until the destination UI dismisses — clearing into
     // ephemeral Compose flags alone lost Voice/Barcode after a NavHost remount
     // (e.g. System theme palette refresh on resume), same class of bug as share-ins.
-    val shortcutEntry by container.shortcutEntryInbox.collectAsState()
+    val shortcutEntry by container.shortcutEntryInbox.collectAsStateWithLifecycle()
     fun clearShortcut(action: ShortcutEntryAction) {
         if (container.shortcutEntryInbox.value == action) {
             container.shortcutEntryInbox.value = null
@@ -2377,7 +2377,7 @@ fun HomeScreen(
     // Settings-hosted gaps sheet surfaces the same snackbar back on Home. The
     // snackbar waits for the Home-hosted sheet to close so its action window
     // doesn't burn behind the modal.
-    val fillGapsUndo by container.fillGapsEngine.lastUndo.collectAsState()
+    val fillGapsUndo by container.fillGapsEngine.lastUndo.collectAsStateWithLifecycle()
     LaunchedEffect(fillGapsUndo, showFillGapsSheet) {
         val snapshot = fillGapsUndo ?: return@LaunchedEffect
         if (showFillGapsSheet) return@LaunchedEffect
