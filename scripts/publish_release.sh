@@ -26,7 +26,7 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 CODEBERG_REPO="${CODEBERG_REPO:-fitguy/chompass}"
-LOGIN="${CODEBERG_LOGIN:-codeberg}"
+LOGIN="${CODEBERG_LOGIN:-codeberg-release}"
 WITH_SCREENSHOTS=0
 ASSETS_ONLY=0
 SKIP_PAGES=0
@@ -267,7 +267,7 @@ No Codeberg login configured.
    ./scripts/publish_release.sh 1.0.0
 
 Or persist the login once:
-   nix shell nixpkgs#tea -c tea logins add -n codeberg -u https://codeberg.org -t "\$CODEBERG_TOKEN"
+   nix shell nixpkgs#tea -c tea logins add -n codeberg-release -u https://codeberg.org -t "\$CODEBERG_TOKEN"
 EOF
   exit 1
 fi

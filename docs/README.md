@@ -34,6 +34,8 @@ status is missing or stale, fix it (release checklist).
 | [`FDROID_SUBMISSION.md`](FDROID_SUBMISSION.md) | F-Droid listing (`app.chompass`): keep [`fdroid/app.chompass.yml`](fdroid/app.chompass.yml) in sync |
 | [`fdroid/`](fdroid/) | F-Droid build metadata (`app.chompass.yml`), mirror of the live listing |
 | [`screenshots/`](screenshots/) | Published feature screenshots (real-device captures; README, dark only) |
+| `PERFORMANCE.md` (maintainer-local, gitignored) | Perf baseline capture under a full diary, macrobenchmark, PerfLog |
+| `WEB_PRESENCE.md` (maintainer-local, gitignored) | chompass.app Hugo site, Pages deploy, domain and DNS checklist |
 
 ## Design & current state (read the Status line first)
 

@@ -1,8 +1,10 @@
 # On-device LLM (Gemma 4 E2B-it)
 
+Status: shipped in 1.14.0 (2026-07-15)
+
 Runs **Gemma 4 E2B-it** locally via [Google AI Edge LiteRT-LM](https://developers.google.com/edge/litert-lm/android). Tier A (text) and Tier B (photo) are wired into production dispatch as `AIProvider.ON_DEVICE`, gated behind a default-off Settings toggle (`onDeviceFeatureVisible`). Tier C (coach) stays debug-only.
 
-**Status (2026-09-08):** Smoke-validated on **Pixel 9a / GrapheneOS** with GPU backend (`litertlm-android` **0.16.1**). Recommended daily-driver: **`preset=daily`** (`gpu` + `fewshot_units` + MTP when cache warm). The RAM floor and CPU-fallback latency are provisional until a second, non-Tensor device is tested. Settings notes this on the on-device model download sheet.
+**Validation (2026-09-08):** Smoke-validated on **Pixel 9a / GrapheneOS** with GPU backend (`litertlm-android` **0.16.1**). Recommended daily-driver: **`preset=daily`** (`gpu` + `fewshot_units` + MTP when cache warm). The RAM floor and CPU-fallback latency are provisional until a second, non-Tensor device is tested. Settings notes this on the on-device model download sheet.
 
 The model is **not bundled** in the APK (2.6 GB E2B / 3.7 GB E4B). Users download it in-app from Hugging Face (`litert-community`, native/mobile `.litertlm` build) into `filesDir/models/`. SHA-256 is verified before the file is renamed into place.
 
@@ -20,7 +22,7 @@ The model is **not bundled** in the APK (2.6 GB E2B / 3.7 GB E4B). Users downloa
 
 `OnDeviceLlmDispatchClient` routes to `generateWithImage` whenever an image is attached, so Tier B (photo) uses the same dispatch path as Tier A.
 
-**Lean entry schema:** every entry op (`analyzeText`, `analyzeAuto`, `analyzeFood`, `analyzeFoodMulti`) sends the on-device provider a **lean JSON schema** — `name, calories, protein, carbs, fat, serving_size_grams, emoji, unit_options[]` (`EntryConstituentPromptKind.LEAN`) instead of the 34-field meal schema with 21 micronutrients. The full schema pushed E2B replies toward the output cap; truncated JSON is the mechanism behind `AiError.InvalidResponse` reports on 4.7.0 ([#68](https://codeberg.org/fitguy/Chompass/issues/68)). Tradeoff: on-device entries and label photos carry **no micronutrient estimates** (those stay available with cloud providers).
+**Lean entry schema:** every entry op (`analyzeText`, `analyzeAuto`, `analyzeFood`, `analyzeFoodMulti`) sends the on-device provider a **lean JSON schema** — `name, calories, protein, carbs, fat, serving_size_grams, emoji, unit_options[]` (`EntryConstituentPromptKind.LEAN`) instead of the 34-field meal schema with 22 micronutrients. The full schema pushed E2B replies toward the output cap; truncated JSON is the mechanism behind `AiError.InvalidResponse` reports on 4.7.0 ([#68](https://codeberg.org/fitguy/Chompass/issues/68)). Tradeoff: on-device entries and label photos carry **no micronutrient estimates** (those stay available with cloud providers).
 
 ## Model
 
