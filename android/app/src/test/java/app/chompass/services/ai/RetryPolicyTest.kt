@@ -3,6 +3,7 @@ package app.chompass.services.ai
 import kotlinx.coroutines.runBlocking
 import okhttp3.Call
 import okhttp3.Callback
+import okhttp3.EventListener
 import okhttp3.Protocol
 import okhttp3.Request
 import okhttp3.Response
@@ -16,6 +17,7 @@ import org.junit.Test
 import java.io.IOException
 import java.net.SocketTimeoutException
 import java.net.UnknownHostException
+import kotlin.reflect.KClass
 
 class RetryPolicyTest {
     @Test
@@ -208,6 +210,16 @@ private class ScriptedCall(
     override fun timeout(): Timeout = Timeout()
 
     override fun clone(): Call = error("unused")
+
+    override fun addEventListener(eventListener: EventListener) {}
+
+    override fun <T : Any> tag(type: KClass<T>): T? = null
+
+    override fun <T> tag(type: Class<out T>): T? = null
+
+    override fun <T : Any> tag(type: KClass<T>, computeIfAbsent: () -> T): T = computeIfAbsent()
+
+    override fun <T : Any> tag(type: Class<T>, computeIfAbsent: () -> T): T = computeIfAbsent()
 
     private fun response(): Response =
         Response.Builder()
