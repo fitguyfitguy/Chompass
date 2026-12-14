@@ -30,6 +30,6 @@
     { "role": "Weight Scale 2A9D indication: 89.03 kg, ts 2026-11-09 23:17:38, slot 4", "chr": "weightMeasurement", "hex": "0E8E45EA070B091711260418 01F406", "source": "captured" },
     { "role": "Weight repeat indication (BF105 repeats the weight before composition; must stay held)", "chr": "weightMeasurement", "hex": "0E8E45EA070B091711260418 01F406", "source": "captured" },
     { "role": "Body Composition 2A9C indication: fat 27.5%, muscle 35.7%, water 46.9% (completes the held measurement)", "chr": "bodyCompositionMeasurement", "hex": "98031301C81E6501C22F9E20C616", "source": "captured" },
-    { "role": "BF105 half-body composition (synthetic): fat upper 25.0, fat lower 30.0, muscle upper 40.0, muscle lower 45.0", "chr": "halfBody", "hex": "1E FA 00 2C 01 90 01 C2 01", "source": "synthetic" }
+    { "role": "BF105 half-body composition (captured 2026-12-14): fat upper 16.0, fat lower 20.0, muscle upper 38.8, muscle lower 37.3", "chr": "halfBody", "hex": "1E A0 00 C8 00 84 01 75 01", "source": "captured" }
   ]
 }

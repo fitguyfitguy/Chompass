@@ -210,9 +210,12 @@ Two replay fixtures under `android/app/src/test/resources/`:
   session as `StandardWeightProfileHoldTest`); the handshake frames are
   hand-built (`"synthetic": true`) pending the full logcat capture — runbook in
   `docs/local/SCALE_SURVEY.md`; flips to false only when every frame is captured.
-  At the 2026-12-12 pin the fixture also carries a synthetic half-body frame on
-  the BF105's private 0x0008 characteristic (`"source": "synthetic"`), so the
-  half-body composition path is exercised alongside the whole-body one.
+  At the 2026-12-12 pin the fixture also carries a half-body frame on the
+  BF105's private 0x0008 characteristic. It is now **captured** (2026-12-14
+  device pass, `1E A0 00 C8 00 84 01 75 01`), so the half-body composition path
+  is exercised on real bytes alongside the whole-body one. The handshake frames
+  stay synthetic: the live scale reports five stored slots, not the empty list
+  this fixture replays.
 - `openscale_beurer_bf700_synthetic.json` + `BeurerSanitasProtocolTest` replay a
   synthetic BF700/800 custom-0xFFE0 handshake through `BeurerSanitasHandler`
   (no BF700 hardware exists; kept to exercise the custom-protocol path).
