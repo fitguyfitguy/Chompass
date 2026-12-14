@@ -6,6 +6,18 @@ Style: entries follow the release-text style guide (maintainer-local, not publis
 
 Contributor credits: an entry that ships someone's pull request names them as `by [@handle](https://codeberg.org/handle)`; an entry that closes their issue names the reporter as `by @handle`. The maintainer's own work carries `By DontBlameMe.` instead. `./scripts/changelog_credits.sh` lists the PRs closed since the last tag and flags the uncredited ones; `release:check-metadata` fails on a `pulls/N` link without a credit.
 
+## [Unreleased]
+
+### Added
+
+- **Body fat and muscle split by upper and lower body** (Android): the Beurer BF105 now reports upper and lower body fat and muscle next to the whole-body values, so the composition section shows the split between the two halves. The new values import with the rest of the weigh-in.
+- **More scales sync** (Android): the Renpho QN-Scale is now recognised, and SWAN scales that stream in 0.1 kg steps read the right weight instead of a tenth of it.
+
+### Fixed
+
+- **Retrying a scale sync no longer repeats the slot list** (Android): a dismissed or failed sync left its Bluetooth connection open, so the next attempt received every scale notification one more time. After a few retries the slot picker listed the same profiles over and over and the PIN prompt came back. Each run now closes its connection when it ends.
+- **Screens follow a language change without a restart** (Android): dates, numbers and uppercased labels now use the new language as soon as it is picked, instead of keeping the old one until the screen was reopened.
+
 ## [6.5.1] - 2026-12-12
 
 ### Added
