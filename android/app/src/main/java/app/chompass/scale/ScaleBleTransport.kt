@@ -158,12 +158,14 @@ class ScaleBleTransport(
     }
 
     fun close() {
-        stopScan()
+        // Runs on the caller's thread, not the run scope: the scope may already be cancelled
+        // when a run is torn down, and a cancelled scope would drop the teardown below and
+        // leave the central manager (and its GATT callback) alive.
+        scanAbandoned = true
+        runCatching { if (central.isScanning) central.stopScan() }
         discovered.clear()
-        scope.launch {
-            currentPeripheral?.let { runCatching { central.cancelConnection(it) } }
-            runCatching { central.close() }
-        }
+        currentPeripheral?.let { runCatching { central.cancelConnection(it) } }
+        runCatching { central.close() }
         opQueue.close()
         opWorker.cancel()
     }

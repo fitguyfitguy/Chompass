@@ -242,8 +242,12 @@ class ScaleSyncController(
 
     fun cancel() {
         handler?.handleDisconnected()
-        runScope?.cancel()
+        // Close the transport first: close() tears down the central manager, and the run
+        // scope is what it used to launch that teardown on. Cancelling the scope first left
+        // the central (and its GATT callback) alive, so every later run got one more copy of
+        // every notification.
         transport?.close()
+        runScope?.cancel()
         _state.value = ScaleSyncState.Idle
         cleanupRun()
     }
