@@ -55,13 +55,13 @@ import app.chompass.models.UserProfile
 import app.chompass.ui.components.energyUnitLabel
 import app.chompass.ui.navigation.ChompassRoutes
 import app.chompass.ui.navigation.LocalEnergyUnit
+import app.chompass.ui.util.displayLocale
 import app.chompass.models.GoalJournal
 import app.chompass.ui.theme.dayTypeColor
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
-import java.util.Locale
 
 /**
  * Settings → Goals → Day types editor (Codeberg #60 phase 2). Everything here
@@ -602,7 +602,7 @@ private data class OverrideRow(val date: LocalDate, val profileName: String)
 /** "Mon, Aug 31" in the user's locale. */
 @Composable
 private fun previewDateLabel(day: LocalDate): String {
-    val locale = LocaleFormat.first(java.util.Locale.getDefault())
+    val locale = displayLocale()
     val formatter = remember(locale) {
         DateTimeFormatter.ofPattern("EEE, d MMM", locale)
     }
@@ -612,7 +612,7 @@ private fun previewDateLabel(day: LocalDate): String {
 /** "Monday" localized; week starts Monday, matching the weekday-map order. */
 @Composable
 private fun weekdayLabel(day: DayOfWeek): String {
-    val locale = LocaleFormat.first(java.util.Locale.getDefault())
+    val locale = displayLocale()
     return remember(day, locale) {
         day.getDisplayName(TextStyle.FULL, locale)
     }

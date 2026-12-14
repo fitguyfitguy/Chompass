@@ -54,6 +54,7 @@ import app.chompass.ui.components.ChompassDialogActions
 import app.chompass.services.grounding.SuggestionKind
 import app.chompass.ui.components.energyText
 import app.chompass.ui.settings.SettingsSubScreen
+import app.chompass.ui.util.displayLocale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -64,7 +65,6 @@ import kotlinx.coroutines.withContext
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
-import java.util.Locale
 
 internal data class PlanWeekDay(val date: LocalDate, val entries: List<FoodEntry>)
 
@@ -388,7 +388,7 @@ private fun PlanWeekDaySection(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                day.date.format(dateFmt).replaceFirstChar { it.uppercase(Locale.getDefault()) },
+                day.date.format(dateFmt).replaceFirstChar { it.uppercase(displayLocale()) },
                 fontSize = 13.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,

@@ -78,6 +78,7 @@ import app.chompass.ui.components.energyText
 import app.chompass.ui.components.gramsText
 import app.chompass.ui.components.culinaryUnitLabels
 import app.chompass.ui.util.clockTimePattern
+import app.chompass.ui.util.displayLocale
 import app.chompass.ui.theme.AppSpacing
 import java.time.Instant
 import java.time.ZoneId
@@ -352,7 +353,7 @@ internal fun Divider() {
 @Composable
 internal fun DiaryPlannedChip() {
     Text(
-        stringResource(R.string.diary_planned).uppercase(Locale.getDefault()),
+        stringResource(R.string.diary_planned).uppercase(displayLocale()),
         fontSize = 9.sp,
         fontWeight = FontWeight.SemiBold,
         color = MaterialTheme.colorScheme.primary,
@@ -637,7 +638,7 @@ internal fun FoodRow(
                         DiaryPlannedChip()
                     }
                     Text(
-                        timeFmt.format(entry.timestamp).lowercase(Locale.getDefault()),
+                        timeFmt.format(entry.timestamp).lowercase(displayLocale()),
                         fontSize = 12.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

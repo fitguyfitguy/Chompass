@@ -35,6 +35,7 @@ import app.chompass.ui.components.ChompassSurface
 import app.chompass.ui.components.ChompassTextButton
 import app.chompass.ui.components.ChompassTextField
 import app.chompass.ui.util.clockTimePattern
+import app.chompass.ui.util.displayLocale
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -60,7 +61,7 @@ internal fun updatedAtText(updatedAtMillis: Long?): String? {
             stringResource(R.string.settings_weather_updated_yesterday, updated.format(formatter))
         else -> stringResource(
             R.string.settings_weather_updated_date,
-            updated.format(DateTimeFormatter.ofPattern("d MMM", Locale.getDefault())),
+            updated.format(DateTimeFormatter.ofPattern("d MMM", displayLocale())),
             updated.format(formatter),
         )
     }

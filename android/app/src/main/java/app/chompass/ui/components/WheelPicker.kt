@@ -60,6 +60,7 @@ import app.chompass.R
 import app.chompass.models.ServingUnitOption
 import app.chompass.models.MacroValueFormatter
 import app.chompass.models.LocaleFormat
+import app.chompass.ui.util.displayLocale
 import kotlinx.coroutines.flow.distinctUntilChanged
 import android.text.format.DateFormat
 import java.time.LocalDate
@@ -305,7 +306,7 @@ fun DateWheelPicker(
     modifier: Modifier = Modifier,
     onTypedDraftChange: (digits: String?) -> Unit = {},
 ) {
-    val locale = Locale.getDefault()
+    val locale = displayLocale()
     val months = remember { (1..12).toList() }
     val years = remember(minYear, maxYear) { (minYear..maxYear).toList().reversed() }
     val daysInMonth = remember(selected.year, selected.monthValue) {

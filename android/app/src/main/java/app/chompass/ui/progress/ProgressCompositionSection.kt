@@ -37,6 +37,7 @@ import app.chompass.models.BodyCompositionEntry.CompositionMetric
 import app.chompass.models.UnitFormat
 import app.chompass.models.UserProfile
 import app.chompass.models.WeightEntry
+import app.chompass.ui.util.displayLocale
 
 /** How far a weigh-in may sit from a composition row and still supply the TBW% denominator. */
 internal const val TBW_WEIGHT_JOIN_MILLIS: Long = 12L * 60 * 60 * 1000
@@ -250,7 +251,7 @@ private fun EstimatedMuscleRow(kg: Double, weightKg: Double?, useMetric: Boolean
                     append(formatCompositionValue(context, CompositionMetric.MUSCLE_MASS, kg, useMetric))
                     muscleMassPercent(kg, weightKg)?.let {
                         append(" · ")
-                        append(String.format(java.util.Locale.getDefault(), "%.0f%%", it))
+                        append(String.format(displayLocale(), "%.0f%%", it))
                     }
                 },
                 fontSize = 14.sp,

@@ -60,8 +60,8 @@ import app.chompass.ui.components.ChompassTextField
 import app.chompass.ui.components.energyText
 import app.chompass.ui.components.energyUnitLabel
 import app.chompass.ui.navigation.LocalEnergyUnit
+import app.chompass.ui.util.displayLocale
 import app.chompass.ui.theme.MacroKind
-import java.util.Locale
 import kotlin.math.roundToInt
 
 /**
@@ -446,7 +446,7 @@ internal fun ConstituentMicrosDisclosure(
                     text = buildString {
                         append(label)
                         append(' ')
-                        append(String.format(Locale.getDefault(), "%.1f", value))
+                        append(String.format(displayLocale(), "%.1f", value))
                         append(' ')
                         append(unit)
                         if (percent != null) append(" ($percent%)")

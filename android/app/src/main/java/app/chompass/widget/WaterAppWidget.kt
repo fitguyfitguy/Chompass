@@ -36,10 +36,10 @@ import app.chompass.R
 import app.chompass.models.WaterAmountFormat
 import app.chompass.models.WidgetSnapshot
 import app.chompass.ui.util.clockTimePattern
+import app.chompass.ui.util.displayLocale
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
-import java.util.Locale
 
 class WaterAppWidget : GlanceAppWidget() {
     override val sizeMode: SizeMode = SizeMode.Exact
@@ -121,7 +121,7 @@ private fun WaterProgressContent(context: Context, snapshot: WidgetSnapshot) {
         }
         val fireZone = Instant.ofEpochMilli(fireMillis).atZone(ZoneId.systemDefault())
         val time = fireZone.format(
-            DateTimeFormatter.ofPattern(clockTimePattern(context), Locale.getDefault()),
+            DateTimeFormatter.ofPattern(clockTimePattern(context), displayLocale()),
         )
         // Widget line is tight: amount and time only (Codeberg #3).
         "$amount · $time"

@@ -56,6 +56,7 @@ import app.chompass.ui.components.ChompassDialogActions
 import app.chompass.ui.components.ChompassSurface
 import app.chompass.ui.components.contentMaxWidth
 import app.chompass.ui.navigation.BottomNavScrollPadding
+import app.chompass.ui.util.displayLocale
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import app.chompass.models.UnitFormat
@@ -350,7 +351,7 @@ fun BodyMeasurementsScreen(container: AppContainer, onBack: () -> Unit) {
     }
     if (showUseAsBodyFat && (navyPercent != null || rfmPercent != null)) {
         val chosen = if (useNavyEstimate && navyPercent != null) navyPercent else rfmPercent ?: navyPercent
-        val chosenLabel = String.format(Locale.getDefault(), "%.0f", chosen)
+        val chosenLabel = String.format(displayLocale(), "%.0f", chosen)
         ChompassDialog(onDismissRequest = { showUseAsBodyFat = false }) {
             Text(
                 stringResource(R.string.confirm_log_tape_body_fat, chosenLabel),

@@ -58,8 +58,8 @@ import app.chompass.ui.navigation.LocalEnergyUnit
 import app.chompass.models.UserProfile
 import app.chompass.ui.components.ChompassSurface
 import app.chompass.ui.components.isDarkTheme
+import app.chompass.ui.util.displayLocale
 import app.chompass.ui.theme.AppColors
-import java.util.Locale
 import kotlin.math.roundToInt
 
 /**
@@ -282,7 +282,7 @@ private fun Card(content: @Composable () -> Unit) {
 @Composable
 private fun NutritionSheetSectionHeader(title: String) {
     Text(
-        title.uppercase(Locale.getDefault()),
+        title.uppercase(displayLocale()),
         fontSize = 12.sp,
         fontWeight = FontWeight.SemiBold,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
