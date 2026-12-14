@@ -150,6 +150,7 @@ class ScaleSyncController(
             onScanned = { device ->
                 if (handler != null) return@ScaleBleTransport
                 val (h, support) = ScaleDriverRegistry.supportFor(device) ?: return@ScaleBleTransport
+                h.select(support)
                 LogManager.i(TAG, "matched ${support.displayName} at ${device.address}")
                 handler = h
                 lastAddress = device.address

@@ -8,7 +8,7 @@ policies for touching any of it.
 ## Upstream pin
 
 - Repository: `https://github.com/oliexdev/openScale`
-- Commit: `2f5eeb75d18b522d3155b7e7fbd72cbca562cd2c` (branch `master`, recorded 2026-11-15)
+- Commit: `3b044f2b394add1864555a0838130fad7ad83a49` (branch `master`, recorded 2026-12-12)
 - Upstream license: GPL-3.0-or-later (same as Chompass; headers kept verbatim)
 - BLE stack: [blessed-kotlin](https://github.com/weliem/blessed-kotlin) 3.1.0 (MIT, via JitPack) — NOT vendored, a Gradle dependency.
 
@@ -45,6 +45,24 @@ Only these deviations from upstream bytes are allowed:
    copied verbatim into `android/app/src/main/res/values/openscale-vendor.xml`
    (English-only). Exception: `gender_male` / `gender_female` reuse
    Chompass's existing keys (identical English text, already translated).
+   The 2026-12-12 pin (`3b044f2b`) added 28 keys: the 23 `eval_formula_*`
+   strings (`eval_formula_age_bmi`, `eval_formula_age_bmi_desc`,
+   `eval_formula_asian_bmi`, `eval_formula_asian_bmi_desc`,
+   `eval_formula_fat_gallagher`, `eval_formula_fat_gallagher_asian`,
+   `eval_formula_fat_gallagher_asian_desc`, `eval_formula_fat_gallagher_desc`,
+   `eval_formula_iotf_bmi`, `eval_formula_iotf_bmi_desc`,
+   `eval_formula_lbm_ffmi`, `eval_formula_lbm_ffmi_desc`,
+   `eval_formula_waist_idf_asian`, `eval_formula_waist_idf_asian_desc`,
+   `eval_formula_waist_ncep`, `eval_formula_waist_ncep_desc`,
+   `eval_formula_water_fat`, `eval_formula_water_fat_asian`,
+   `eval_formula_water_fat_desc`, `eval_formula_weight_bmi`,
+   `eval_formula_weight_bmi_desc`, `eval_formula_whtr_nice`,
+   `eval_formula_whtr_nice_desc`), the four segmental body-composition labels
+   (`measurement_type_segmental_fat_upper_body`,
+   `measurement_type_segmental_fat_lower_body`,
+   `measurement_type_segmental_muscle_upper_body`,
+   `measurement_type_segmental_muscle_lower_body`) and
+   `measurement_type_source`.
 3. **Room annotations** — vendored entities reference `androidx.room.*`
    annotations; Chompass has no Room. Satisfied by the annotation-only artifact
    `androidx.room:room-common` 2.8.5 (no Room runtime, no code generation).
@@ -84,32 +102,34 @@ Hashes are of the **tree copy** after the recorded deltas. Verified by
 
 | Upstream path | Delta | sha256 (tree copy) |
 |---|---|---|
-| android_app/app/src/main/java/com/health/openscale/core/bluetooth/ScaleCommunicator.kt | - | 56cb09ccfaceadec97949c47c9925ae6336521e449c4eec35cabf65ac4b953b3 |
-| android_app/app/src/main/java/com/health/openscale/core/bluetooth/data/ScaleMeasurement.kt | - | a9dcc73bd38173b451cd37f9f8e05a2040b5ead274d94dc286254af74deafc9c |
+| android_app/app/src/main/java/com/health/openscale/core/bluetooth/ScaleCommunicator.kt | - | d7428b46a84ca53a9e76da8214bcbabd044e4109af19f39871b5b30c188f5848 |
+| android_app/app/src/main/java/com/health/openscale/core/bluetooth/data/ScaleMeasurement.kt | - | 20a7606591538d10bdc697e0ba6ed2d834392635bd537e96aff857d360627a49 |
 | android_app/app/src/main/java/com/health/openscale/core/bluetooth/data/ScaleUser.kt | - | af75d82bb8b60cdb85091d746f4e0f9e4fcbb06a89371db36aeefae8e4513617 |
 | android_app/app/src/main/java/com/health/openscale/core/bluetooth/libs/BeurerBf1000Lib.kt | - | 2e0ab8b5c61a5edae6f06402d689073e0c7634b17719d7c75c241939f55bd058 |
 | android_app/app/src/main/java/com/health/openscale/core/bluetooth/libs/BodyMiScaleLib.kt | - | 4c76cef3864f3dc9d9368f0a48e636df93452c942f6f13baedada9f45af30a1e |
 | android_app/app/src/main/java/com/health/openscale/core/bluetooth/libs/MiScaleLib.kt | - | 10250bd54da0e87e275fa8ee6641b3e64a4b31456457e687daa09234d52a1c6c |
 | android_app/app/src/main/java/com/health/openscale/core/bluetooth/libs/RenphoBodyComposition.kt | - | 37d328429f440abca6cb5caeccaecf3fdba640501629a5c7fa70f1b5d7bf0372 |
-| android_app/app/src/main/java/com/health/openscale/core/bluetooth/scales/BeurerBF450Handler.kt | - | 89c4c248c53803e7eace41f770cb99d5ab4b226b06ca97bb21622405be532532 |
-| android_app/app/src/main/java/com/health/openscale/core/bluetooth/scales/BeurerSanitasHandler.kt | R-IMPORT | dede8b6394d5483dbd159976bf27a79a32aa16106aa6d781a0120a0575971487 |
-| android_app/app/src/main/java/com/health/openscale/core/bluetooth/scales/MGBHandler.kt | R-IMPORT | fc90289c776bdfc305a6a81f25a35f770dad15f9c6e015d6b279052cb0cb5ea1 |
-| android_app/app/src/main/java/com/health/openscale/core/bluetooth/scales/MedisanaBs44xHandler.kt | R-IMPORT | 3f8c1bd292c6e886331bd1c6fa00f75ee6ff7c1e7aba7d31bb5c189381b110f9 |
-| android_app/app/src/main/java/com/health/openscale/core/bluetooth/scales/MiScaleHandler.kt | R-IMPORT | 9083a0e19e379d80cf072bb55fdf59730b0731e2caaa46acd7adac2ac6176786 |
-| android_app/app/src/main/java/com/health/openscale/core/bluetooth/scales/PlainSigScaleHandler.kt | - | d47da8725b680bfb72b2bdd9cdf5296a6cca1a0f6849f8a435737e357132622c |
-| android_app/app/src/main/java/com/health/openscale/core/bluetooth/scales/RenphoHandler.kt | R-IMPORT | 489d95ae9aa85b1c9d6559c39f9109463b77ffadbd324c8a6e5ef5341cf656b8 |
-| android_app/app/src/main/java/com/health/openscale/core/bluetooth/scales/ScaleDeviceHandler.kt | R-IMPORT | a59908aa742b07f2c0f72ad240edeb9e9d6188497e97d8c923a15a35465572dd |
-| android_app/app/src/main/java/com/health/openscale/core/bluetooth/scales/StandardBeurerSanitasHandler.kt | R-IMPORT | ba8ffffbd4ecd2b74646fc1db19e4f87b7eab2744e39703aadc0142b8e7df84b |
-| android_app/app/src/main/java/com/health/openscale/core/bluetooth/scales/StandardWeightProfileHandler.kt | R-IMPORT+HOLD | 04d284bdce423c614a45884a9f947774072aebfffa3778b5df1193c695e1ea2f |
-| android_app/app/src/main/java/com/health/openscale/core/data/Enums.kt | R-IMPORT | 31f69db72736083df80ecbdf9e85f9e4d3bb37d6c61056481f4e1af9e39add6a |
-| android_app/app/src/main/java/com/health/openscale/core/data/Measurement.kt | - | 5e2b52be01d7c83c268574e85ad12f8700a81202e07291a34c4e706321a7af69 |
-| android_app/app/src/main/java/com/health/openscale/core/data/MeasurementType.kt | R-IMPORT | 02030b387e2b114f67a0f403ea72a5927e5b87b2b76a8270022aeee282494da5 |
-| android_app/app/src/main/java/com/health/openscale/core/data/MeasurementValue.kt | - | 1fcf06dad853caf094aeba406b55dbf0cdb97861b4154bc997beba1fe0180fb7 |
+| android_app/app/src/main/java/com/health/openscale/core/bluetooth/scales/BeurerBF450Handler.kt | - | e30bcbe0e43a447a724f741084b38efce4422b67c4cd65e6391222a04d2d3324 |
+| android_app/app/src/main/java/com/health/openscale/core/bluetooth/scales/BeurerSanitasHandler.kt | R-IMPORT | 36fa74f9f658ae7b8c6070b912791942ad32b33489e8de4419aa0813e839fc07 |
+| android_app/app/src/main/java/com/health/openscale/core/bluetooth/scales/MGBHandler.kt | R-IMPORT | 43707842c13340cea49048c516e0cbaf53076341dec9d73ed53c38e441632deb |
+| android_app/app/src/main/java/com/health/openscale/core/bluetooth/scales/MedisanaBs44xHandler.kt | R-IMPORT | e9fdbe5715dc8622b450e6fdb2d3aca5bacc51ac8b204c761b7252f1481d9a23 |
+| android_app/app/src/main/java/com/health/openscale/core/bluetooth/scales/MiScaleHandler.kt | R-IMPORT | 6c2d178d39bcba827b824bc838ff21133df4b2066e2167c6d6d21ec647aff4c9 |
+| android_app/app/src/main/java/com/health/openscale/core/bluetooth/scales/PlainSigScaleHandler.kt | - | e0a772743b1cf7407896a9d722295043de04cdcba58424c714c82198a26158ed |
+| android_app/app/src/main/java/com/health/openscale/core/bluetooth/scales/RenphoHandler.kt | R-IMPORT | 91945f512f5667c921196e06b518281a2429a6d23df85625a15e77cf41b1db87 |
+| android_app/app/src/main/java/com/health/openscale/core/bluetooth/scales/ScaleDeviceHandler.kt | R-IMPORT | 10f78c0ff727162e21f2936762816ad73a9011bedab2180871bc42c826f5a548 |
+| android_app/app/src/main/java/com/health/openscale/core/bluetooth/scales/StandardBeurerSanitasHandler.kt | R-IMPORT | 32789127fd1715f95969b119427982583e6cec356ebbd6992e646f650de131c2 |
+| android_app/app/src/main/java/com/health/openscale/core/bluetooth/scales/StandardWeightProfileHandler.kt | R-IMPORT+HOLD | 96e471ee83ce027fca914f7768674c6ddb934dba4425bbf878b639c611f8f5f8 |
+| android_app/app/src/main/java/com/health/openscale/core/data/Enums.kt | R-IMPORT | 0043a0b409211af066e5fe7a00a40285e09e111d0540b0f24a63a99cb7ba3b41 |
+| android_app/app/src/main/java/com/health/openscale/core/data/Evaluation.kt | R-IMPORT | db263a7f6d89e157d1df0eb16afa0d13f9d71fd82551f594cb9e123401484645 |
+| android_app/app/src/main/java/com/health/openscale/core/data/Measurement.kt | - | f2998a0b9b9d1763e6b5c8220eb3efeb792f9962faab8914b1d91d25b8a6d218 |
+| android_app/app/src/main/java/com/health/openscale/core/data/MeasurementSource.kt | - | d1f254ea108e5eb4bb64a47d1d819a4b53f0deb8af1fe64151263cb395077d69 |
+| android_app/app/src/main/java/com/health/openscale/core/data/MeasurementType.kt | R-IMPORT | 8062fdae9ec72e6f1ecf9b70ebfbc1705e06d0b6424a2ca3a4a95594251ea299 |
+| android_app/app/src/main/java/com/health/openscale/core/data/MeasurementValue.kt | - | 309c6ed189246a563bb1d2d6c6d7dc6fccd5dd160a020e64f45b1155757a4384 |
 | android_app/app/src/main/java/com/health/openscale/core/data/User.kt | - | b41c55f59f8070e495318d2926c649a93f762d8f68c71afbf3d05955282c9f4e |
 | android_app/app/src/main/java/com/health/openscale/core/model/MeasurementValueWithType.kt | - | 21db01b6b4538b9f4a04588b5f9005b3e7034701a3f7d23141cb557071989692 |
 | android_app/app/src/main/java/com/health/openscale/core/model/MeasurementWithValues.kt | - | f98a35fb194379e82c867285b2b1b1ffc375da7025bac3d23e7112e54836a703 |
 | android_app/app/src/main/java/com/health/openscale/core/utils/ConverterUtils.kt | - | 2f60c2c5a8a8588ecb4d1706197ab41654c79a0e1f5509c006d15f0ed42c71ce |
-| android_app/app/src/main/java/com/health/openscale/core/utils/LocaleUtils.kt | - | edbffcf5e04eacc7753b0628b793563b4ee71c76a674c35fbffb29e5f349325a |
+| android_app/app/src/main/java/com/health/openscale/core/utils/LocaleUtils.kt | - | 34826976cc50ba10e83205d41a7928925a3e8a059a848fbcccc97b352c0babbb |
 | android_app/app/src/main/java/com/health/openscale/core/utils/LogManager.kt | - | 6c5bac81dd62ac407d6cfcf6e683ff3d43e3870e934ccfbe54b9d985f03e670d |
 | android_app/app/src/main/res/drawable/ic_bmr.xml | - | e8e10a6e5cf657987853345a6a17390819af92369b4dd7231d51290af9657b84 |
 | android_app/app/src/main/res/drawable/ic_bone.xml | - | e75da290d82834e4187f7b2e1bd2059bf4b56a20bff1a6e1805050459b8b472b |
@@ -136,7 +156,7 @@ Hashes are of the **tree copy** after the recorded deltas. Verified by
 | android_app/app/src/main/res/drawable/ic_weight.xml | - | 446689c00f8d1033680b4953a9aa601503e0c85f2377b7aeda2ddb2d78673125 |
 | android_app/app/src/main/res/drawable/ic_whr.xml | - | 52e2e8fc8b6b0b880ca751e6e7be9db63b81ba1882d480b9f0cde39676266a9e |
 | android_app/app/src/main/res/drawable/ic_whtr.xml | - | 908647483c93902f3707fa1d8ddf82e8c5054397555d31eb27d4d133c92e31b0 |
-| android_app/app/src/test/java/com/health/openscale/core/bluetooth/scales/MiScaleHandlerVariantTest.kt | - | 1e4ea87d3d85aa6e6b6c5e1ac913ba7039ad9614c8547fee6f3a3b022a44ef68 |
+| android_app/app/src/test/java/com/health/openscale/core/bluetooth/scales/MiScaleHandlerVariantTest.kt | - | 84177d9768f1e5a4c9944806d48c766599c23c6a0634e5a50f538758e8a7dfd9 |
 | android_app/app/src/test/java/com/health/openscale/core/bluetooth/libs/MiScaleLibTest.kt | - | d1096cb0aed5b2c598a587737e7526377285cd4e90689ff63b01cf790d366798 |
 | android_app/app/src/test/java/com/health/openscale/core/bluetooth/libs/BodyMiScaleLibTest.kt | - | 8189587c7ca00efcdb2b559bf60fa092f2750fef9515df4e363ef1dcbeb6d620 |
 
@@ -160,6 +180,8 @@ declaration(s) extracted from a larger upstream file, plus the GPL header.
   (`app/chompass/scale/ScaleBleTransport.kt`) over blessed-kotlin.
 - `core/facade/*`, `core/model/*`, `core/database/*` — Chompass repositories
   replace these.
+- `core/data/UserGoals.kt` — no vendored file imports it (grep at the
+  2026-12-12 pin); it belongs to openScale's goal/evaluation app layer.
 - openScale-sync (`openScale-sync` repo) — app-to-app bridging is obsolete once
   the driver is in-app; Chompass never writes composition records to Health
   Connect.
@@ -188,6 +210,9 @@ Two replay fixtures under `android/app/src/test/resources/`:
   session as `StandardWeightProfileHoldTest`); the handshake frames are
   hand-built (`"synthetic": true`) pending the full logcat capture — runbook in
   `docs/local/SCALE_SURVEY.md`; flips to false only when every frame is captured.
+  At the 2026-12-12 pin the fixture also carries a synthetic half-body frame on
+  the BF105's private 0x0008 characteristic (`"source": "synthetic"`), so the
+  half-body composition path is exercised alongside the whole-body one.
 - `openscale_beurer_bf700_synthetic.json` + `BeurerSanitasProtocolTest` replay a
   synthetic BF700/800 custom-0xFFE0 handshake through `BeurerSanitasHandler`
   (no BF700 hardware exists; kept to exercise the custom-protocol path).

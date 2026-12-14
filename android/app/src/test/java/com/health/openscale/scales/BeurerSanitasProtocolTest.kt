@@ -142,7 +142,7 @@ class BeurerSanitasProtocolTest {
         val callbacks = StubCallbacks()
         val handler = BeurerSanitasHandler()
 
-        assertNotNull(handler.supportFor(scannedBf700()))
+        handler.select(handler.supportFor(scannedBf700())!!)
         handler.attach(transport, callbacks, StubSettings(), object : ScaleDeviceHandler.DataProvider {
             override fun currentUser(): ScaleUser = localUser()
             override fun usersForDevice(): List<ScaleUser> = listOf(localUser())

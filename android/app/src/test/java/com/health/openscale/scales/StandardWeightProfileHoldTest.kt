@@ -2,10 +2,12 @@ package com.health.openscale.scales
 
 import com.health.openscale.core.bluetooth.data.ScaleMeasurement
 import com.health.openscale.core.bluetooth.data.ScaleUser
+import com.health.openscale.core.bluetooth.scales.DeviceSupport
 import com.health.openscale.core.bluetooth.scales.ScaleDeviceHandler
 import com.health.openscale.core.bluetooth.scales.StandardWeightProfileHandler
 import com.health.openscale.core.data.MeasurementType
 import com.health.openscale.core.data.WeightUnit
+import com.health.openscale.core.service.ScannedDeviceInfo
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
@@ -95,7 +97,7 @@ class StandardWeightProfileHoldTest {
     private fun withHandler(block: (StandardWeightProfileHandler, RecordingCallbacks) -> Unit) {
         val scope = CoroutineScope(Dispatchers.Unconfined)
         val callbacks = RecordingCallbacks()
-        val handler = StandardWeightProfileHandler()
+        val handler = TestStandardHandler()
         handler.attach(
             object : ScaleDeviceHandler.Transport {
                 override fun setNotifyOn(service: UUID, characteristic: UUID) = Unit
@@ -135,6 +137,12 @@ class StandardWeightProfileHoldTest {
         goalWeight = 75f,
         scaleUnit = WeightUnit.KG,
     )
+
+    /** The base handler reads no model state on the paths these tests drive; empty models is enough. */
+    private class TestStandardHandler : StandardWeightProfileHandler() {
+        override val models: List<DeviceSupport> = emptyList()
+        override fun supportFor(device: ScannedDeviceInfo): DeviceSupport? = null
+    }
 
     private class RecordingCallbacks : ScaleDeviceHandler.Callbacks {
         val published = mutableListOf<ScaleMeasurement>()

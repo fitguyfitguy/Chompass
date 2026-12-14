@@ -66,6 +66,10 @@ import com.health.openscale.core.data.Percent
  *  u16 in b4:b5, only valid when b2==0xFD && b3==0x01 (0xFD 0x00 opens the block, 0xFD 0xFF marks
  *  impedance-unavailable; both are ignored). We latch weight and impedance as they stream in and
  *  publish once both are present.
+ *
+ * Some "SWAN" scales stream this same framing with the weight field in **0.1 kg** units: they can
+ * be told apart by the advertised manufacturer company id 0x02AC. [supportFor] recognizes the
+ * combination and returns the separate model [SWAN_DECI_KG].
  */
 class MGBHandler : ScaleDeviceHandler() {
 
@@ -82,28 +86,27 @@ class MGBHandler : ScaleDeviceHandler() {
     private var streamingImpedanceOhm: Int? = null
     private var streamingPublished = false
 
+    override val models = listOf(MGB, SWAN_DECI_KG)
+
+    // Most scales send weights in 0.01 kg units, "SWAN" units advertising company id 0x02AC in 0.1 kg.
+    private val weightDivisor: Float
+        get() = if (model == SWAN_DECI_KG) 10f else 100f
+
     override fun supportFor(device: ScannedDeviceInfo): DeviceSupport? {
         val name = device.name.lowercase(Locale.ROOT)
+
+        // Checked first: this name+company-id combination identifies the deci-kg streaming
+        // variant, which must be scaled differently than every other member of the family.
+        val mgbDeciKg = name.startsWith("swan") &&
+                (device.manufacturerData?.indexOfKey(SWAN_DECI_KG_COMPANY_ID) ?: -1) >= 0
+
         val nameMatch = name.startsWith("swan") || (name == "icomon") || (name == "yg")
 
         val serviceMatch = device.serviceUuids.any { it == SERVICE }
 
         if (!nameMatch && !serviceMatch) return null
 
-        val caps = setOf(
-            DeviceCapability.LIVE_WEIGHT_STREAM, // we get final (and sometimes intermediate) frames
-            DeviceCapability.BODY_COMPOSITION,   // fat, water, muscle, bone
-            DeviceCapability.TIME_SYNC,          // we set clock
-            DeviceCapability.USER_SYNC,          // sex/age/height
-            DeviceCapability.UNIT_CONFIG         // kg/lb/st
-        )
-        // We implement all of the above for this device
-        return DeviceSupport(
-            displayName = "SWAN / Icomon (MGB)",
-            capabilities = caps,
-            implemented = caps,
-            linkMode = LinkMode.CONNECT_GATT
-        )
+        return if (mgbDeciKg) SWAN_DECI_KG else MGB
     }
 
     // -- Session bootstrap --
@@ -203,7 +206,7 @@ class MGBHandler : ScaleDeviceHandler() {
         val impedanceOhm = streamingImpedanceOhm ?: return
         streamingPublished = true
 
-        val weightKg = weightRaw / 100.0f
+        val weightKg = weightRaw / weightDivisor
         val m = ScaleMeasurement().apply {
             userId = user.id
             dateTime = Date()
@@ -332,9 +335,35 @@ class MGBHandler : ScaleDeviceHandler() {
     }
 
     companion object {
+        private val MGB_CAPS = setOf(
+            DeviceCapability.LIVE_WEIGHT_STREAM, // we get final (and sometimes intermediate) frames
+            DeviceCapability.BODY_COMPOSITION,   // fat, water, muscle, bone
+            DeviceCapability.TIME_SYNC,          // we set clock
+            DeviceCapability.USER_SYNC,          // sex/age/height
+            DeviceCapability.UNIT_CONFIG         // kg/lb/st
+        )
+        private val MGB = DeviceSupport(
+            id = "swan.mgb",
+            displayName = "SWAN / Icomon (MGB)",
+            capabilities = MGB_CAPS,
+            implemented = MGB_CAPS,
+            linkMode = LinkMode.CONNECT_GATT
+        )
+
+        private val SWAN_DECI_KG = DeviceSupport(
+            id = "swan.deci_kg",
+            displayName = "SWAN",
+            capabilities = MGB_CAPS,
+            implemented = MGB_CAPS,
+            linkMode = LinkMode.CONNECT_GATT
+        )
+
         private const val FLAG_LIVE_WEIGHT = 0xCE
         private const val FLAG_FINAL_WEIGHT = 0xCA
         private const val FLAG_IMPEDANCE = 0xCB
+
+        /** Manufacturer company id of the "SWAN" scales whose streaming weights are in 0.1 kg steps. */
+        internal const val SWAN_DECI_KG_COMPANY_ID = 0x02AC
 
         /**
          * True if [frame] is a well-formed 8-byte streaming frame with a matching checksum.

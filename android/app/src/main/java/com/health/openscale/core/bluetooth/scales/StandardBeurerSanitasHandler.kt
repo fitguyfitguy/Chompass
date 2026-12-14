@@ -37,8 +37,6 @@ import java.util.UUID
  * Uses the existing consent UI from the base handler.
  */
 class StandardBeurerSanitasHandler : StandardWeightProfileHandler() {
-
-    private enum class Model { BEURER_BF105, BEURER_BF1000, BEURER_BF950, BEURER_BF500, BEURER_BF600 }
     private val scaleUserList = mutableListOf<ScaleUser>()
     private val bf1000AmbiguousScaleUserList = mutableListOf<ScaleUser>()
 
@@ -56,13 +54,12 @@ class StandardBeurerSanitasHandler : StandardWeightProfileHandler() {
         val authoritativeSlot: Boolean
     )
 
-    private var activeModel: Model? = null
-    private var friendlyName: String? = null
-    private var profile: Profile? = null
+    private val isBf1000 get() = model == SUPPORT_BF1000
+    private val profile by lazy { pFor(model) }
 
     // Segmental values buffered until the measurement they belong to is published.
-    private val bf1000PendingSegmentals = LinkedHashMap<MeasurementType.Key<Percent>, Percent>()
-    private var bf1000PendingVisceralFat = 0f
+    private val pendingSegmentals = LinkedHashMap<MeasurementType.Key<Percent>, Percent>()
+    private var pendingVisceralFat = 0f
 
     // BF1000 private measurement characteristics on the Beurer FFFF service:
     // 0006 reports measurement-complete status, 0009 carries visceral/segmental
@@ -76,9 +73,40 @@ class StandardBeurerSanitasHandler : StandardWeightProfileHandler() {
         bf1000SegmentalMuscleMeasurement
     )
 
-    private fun pFor(m: Model) = when (m) {
-        Model.BEURER_BF105,
-        Model.BEURER_BF1000 -> Profile(
+    // BF105 private characteristic on the Beurer FFFF service: 0008 carries one half-body frame
+    // per recorded weigh-in, with the upper/lower body fat and muscle percentages.
+    private val bf105HalfBodyMeasurement = uuid16(0x0008)
+
+    // The two characteristics StandardWeightProfileHandler decodes, watched here to keep a
+    // weigh-in open until the special values on the private characteristics have been read.
+    private val chrWeightMeasurement = uuid16(0x2A9D)
+    private val chrBodyCompositionMeasurement = uuid16(0x2A9C)
+
+    // Some models report additional values of a weigh-in on private characteristics *after* the
+    // standard packets of that weigh-in: the BF105 sends its half-body frame on FFFF/0008, the
+    // BF1000 sends segmental fat on FFFF/0009 and segmental muscle on FFFF/000A. The base class
+    // publishes as soon as a weight and a body-composition packet have been merged, which is
+    // before any of that data has been read, so the record would be stored without it. The
+    // body-composition packet is therefore kept in [heldComposition] until [awaitingSpecialData]
+    // empties, and handing that packet back is what publishes the record - with its values
+    // already in the buffer. A record whose data does not arrive is published without it, at the
+    // next weigh-in or at the end of the connection.
+    private var heldComposition: ByteArray? = null
+    // The private characteristics of the weigh-in in flight that we still wait a packet from.
+    private var awaitingSpecialData = emptySet<UUID>()
+
+    /** Per model, the private characteristics carrying the special values of a weigh-in; none for the rest. */
+    private val specialDataCharacteristics: Set<UUID> by lazy {
+        when (model) {
+            SUPPORT_BF105 -> setOf(bf105HalfBodyMeasurement)
+            SUPPORT_BF1000 -> setOf(bf1000SegmentalFatMeasurement, bf1000SegmentalMuscleMeasurement)
+            else -> emptySet()
+        }
+    }
+
+    private fun pFor(m: DeviceSupport) = when (m) {
+        SUPPORT_BF105,
+        SUPPORT_BF1000 -> Profile(
             service = uuid16(0xFFFF),
             chrUserList = uuid16(0x0001),
             chrActivity = uuid16(0x0004),
@@ -86,7 +114,7 @@ class StandardBeurerSanitasHandler : StandardWeightProfileHandler() {
             chrInitials = uuid16(0x0002),
             chrTargetWeight = uuid16(0x0003)
         )
-        Model.BEURER_BF950 -> Profile(
+        SUPPORT_BF950 -> Profile(
             service = uuid16(0xFFFF),
             chrUserList = uuid16(0x0001),
             chrActivity = uuid16(0x0004),
@@ -94,7 +122,7 @@ class StandardBeurerSanitasHandler : StandardWeightProfileHandler() {
             chrInitials = uuid16(0x0002),
             chrTargetWeight = null
         )
-        Model.BEURER_BF500 -> Profile(
+        SUPPORT_BF500 -> Profile(
             service = uuid16(0xFFFF),
             chrUserList = uuid16(0xFFF1),
             chrActivity = uuid16(0xFFF2),
@@ -102,7 +130,7 @@ class StandardBeurerSanitasHandler : StandardWeightProfileHandler() {
             chrInitials = null,
             chrTargetWeight = null
         )
-        Model.BEURER_BF600 -> Profile(
+        else -> Profile( // SUPPORT_BF600
             service = uuid16(0xFFF0),
             chrUserList = uuid16(0xFFF2),
             chrActivity = uuid16(0xFFF3),
@@ -112,71 +140,43 @@ class StandardBeurerSanitasHandler : StandardWeightProfileHandler() {
         )
     }
 
-    private fun nameFor(m: Model) = when (m) {
-        Model.BEURER_BF105 -> "Beurer BF105/720"
-        Model.BEURER_BF1000 -> "Beurer BF1000"
-        Model.BEURER_BF950 -> "Beurer BF950"
-        Model.BEURER_BF500 -> "Beurer BF500"
-        Model.BEURER_BF600 -> "Beurer BF600"
-    }
+    override val models = listOf(SUPPORT_BF105, SUPPORT_BF1000, SUPPORT_BF950, SUPPORT_BF500, SUPPORT_BF600)
 
-    fun driverName(): String = friendlyName ?: "Beurer"
-
-    // Model detection; constructor stays empty.
     override fun supportFor(device: ScannedDeviceInfo): DeviceSupport? {
         val name = device.name.lowercase()
 
-        val model = when {
-            "bf105" in name || "bf720" in name -> Model.BEURER_BF105
-            "bf1000" in name                   -> Model.BEURER_BF1000
-            "bf950" in name || "sbf77" in name || "sbf76" in name -> Model.BEURER_BF950
-            "bf500" in name                    -> Model.BEURER_BF500
-            "bf600" in name || "bf850" in name -> Model.BEURER_BF600
-            else -> return null
+        return when {
+            "bf105" in name || "bf720" in name -> SUPPORT_BF105
+            "bf1000" in name                   -> SUPPORT_BF1000
+            "bf950" in name || "sbf77" in name || "sbf76" in name -> SUPPORT_BF950
+            "bf500" in name                    -> SUPPORT_BF500
+            "bf600" in name || "bf850" in name -> SUPPORT_BF600
+            else -> null
         }
-
-        activeModel = model
-        profile = pFor(model)
-        friendlyName = nameFor(model)
-
-        val caps = setOf(
-            DeviceCapability.BODY_COMPOSITION,
-            DeviceCapability.TIME_SYNC,
-            DeviceCapability.USER_SYNC,
-            DeviceCapability.BATTERY_LEVEL,
-            DeviceCapability.LIVE_WEIGHT_STREAM
-        ) + if (model == Model.BEURER_BF500) {
-            // Readings taken offline arrive as normal 2A9D/2A9C indications during consent.
-            setOf(DeviceCapability.HISTORY_READ)
-        } else {
-            emptySet()
-        }
-        return DeviceSupport(
-            displayName = driverName(),
-            capabilities = caps,
-            implemented = caps,
-            linkMode = LinkMode.CONNECT_GATT
-        )
     }
 
     // ---- Vendor-specific extras on connect -----------------------------------
     override fun onConnected(user: ScaleUser) {
+        // A handler instance outlives a connection, so a new session must not start with
+        // leftovers from the previous one: the buffers and the held packet belong to one record.
+        pendingSegmentals.clear()
+        pendingVisceralFat = 0f
+        heldComposition = null
+        awaitingSpecialData = emptySet()
+
+        // BF1000 can start sending stored readings as soon as the base handler sends consent.
+        if (isBf1000) enableBf1000CustomMeasurements()
+
         super.onConnected(user) // standard UDS/WSS/BCS
         logD("Scale connected: userId=${user.id}, name=${user.userName}")
 
-        val p = profile
-        if (p == null) {
-            logW("No profile available after connection for userId=${user.id}")
-            return
-        }
-
         val scaleIndex = findKnownScaleIndexForAppUser(user.id) ?: -1
         if (loadConsentForScaleIndex(scaleIndex) == -1) {
-            profile?.chrUserList?.let { chr ->
-                profile?.service?.let { svc ->
+            profile.chrUserList?.let { chr ->
+                profile.service.let { svc ->
                     logD("Setting custom user list notifications on service=${svc} for chrUserList=${chr}")
 
-                    if (activeModel == Model.BEURER_BF1000) {
+                    if (isBf1000) {
                         scaleUserList.clear()
                         bf1000AmbiguousScaleUserList.clear()
                     }
@@ -186,16 +186,25 @@ class StandardBeurerSanitasHandler : StandardWeightProfileHandler() {
             }
         }
 
-        if (activeModel == Model.BEURER_BF1000) {
-            enableBf1000CustomMeasurements()
+        if (model == SUPPORT_BF105) {
+            logD("Enabling BF105 half-body measurement characteristic")
+            setNotifyOn(profile.service, bf105HalfBodyMeasurement)
         }
+    }
+
+    override fun onDisconnected() {
+        // If the data that closes the held record never arrived, publish that record anyway:
+        // weight and whole-body composition are still stored, only the values the scale did not
+        // report are missing.
+        releaseHeldComposition()
+        super.onDisconnected()
     }
 
     override fun writeUserDataToScale() {
         super.writeUserDataToScale() // standard UDS writes (DOB, gender, height, change increment)
 
         val user = currentAppUser()
-        val p = profile ?: return
+        val p = profile
 
         p.chrActivity?.let {
             logD("Writing activity level for userId=${user.id} to chrActivity=${it}")
@@ -215,38 +224,51 @@ class StandardBeurerSanitasHandler : StandardWeightProfileHandler() {
 
     override fun onNotification(characteristic: UUID, data: ByteArray, user: ScaleUser) {
         val p = profile
-        if (p == null) {
-            logW("No profile available after connection for userId=${user.id}")
-            return
-        }
 
         when {
             characteristic == p.chrUserList -> {
-                if (activeModel == Model.BEURER_BF1000) {
+                if (isBf1000) {
                     handleBf1000UserList(data, user)
                 } else {
                     handleUserList(data, user)
                 }
             }
-            activeModel == Model.BEURER_BF1000 && isBf1000CustomMeasurementCharacteristic(characteristic) -> {
+            isBf1000 && isBf1000CustomMeasurementCharacteristic(characteristic) -> {
                 handleBf1000CustomMeasurementData(characteristic, data)
+            }
+            model == SUPPORT_BF105 && characteristic == bf105HalfBodyMeasurement -> {
+                handleBf105HalfBodyData(data)
+            }
+            characteristic == chrBodyCompositionMeasurement && specialDataCharacteristics.isNotEmpty() -> {
+                holdCompositionPacket(data)
+                awaitingSpecialData = specialDataCharacteristics
+            }
+            characteristic == chrWeightMeasurement && heldComposition != null -> {
+                // This is the next weigh-in, so the rest of the previous one's special data is
+                // not coming any more; publish the previous one with the values it did report.
+                // This assumes a scale reports a weigh-in's weight before the special values on
+                // its private characteristics, which is how every capture of these models looks.
+                releaseHeldComposition()
+                super.onNotification(characteristic, data, user)
             }
             else ->
                 super.onNotification(characteristic, data, user)
         }
+
+        // This must come after the branches: they are what put a packet's values into the
+        // buffers that publishing the weigh-in reads.
+        noteSpecialDataRead(characteristic)
     }
 
     override fun onRequestMeasurement() {
-        profile?.let {
-            logD("Requesting measurement: writing 0x00 to chrTakeMeasurement=${it.chrTakeMeasurement}")
-            writeTo(it.service, it.chrTakeMeasurement, byteArrayOf(0x00))
-        } ?: logW("onRequestMeasurement called but profile is null")
+        logD("Requesting measurement: writing 0x00 to chrTakeMeasurement=${profile.chrTakeMeasurement}")
+        writeTo(profile.service, profile.chrTakeMeasurement, byteArrayOf(0x00))
     }
 
     // ---- Vendor write helpers -------------------------------------------------
 
     private fun enableBf1000CustomMeasurements() {
-        val p = profile ?: return
+        val p = profile
 
         logD("Enabling BF1000 custom measurement characteristics")
         bf1000CustomMeasurementChars.forEach { chr ->
@@ -274,7 +296,7 @@ class StandardBeurerSanitasHandler : StandardWeightProfileHandler() {
 
                 // Visceral fat has a predefined key of its own, so it rides the regular
                 // field rather than a device-specific one.
-                if (decoded.visceralFat > 0f) bf1000PendingVisceralFat = decoded.visceralFat
+                if (decoded.visceralFat > 0f) pendingVisceralFat = decoded.visceralFat
 
                 bufferSegmental(SEGMENTAL_FAT_LEFT_ARM, decoded.leftArm)
                 bufferSegmental(SEGMENTAL_FAT_RIGHT_ARM, decoded.rightArm)
@@ -313,31 +335,87 @@ class StandardBeurerSanitasHandler : StandardWeightProfileHandler() {
         characteristic in bf1000CustomMeasurementChars
 
     private fun bufferSegmental(key: MeasurementType.Key<Percent>, percent: Float) {
-        if (percent > 0f && percent.isFinite()) bf1000PendingSegmentals[key] = Percent(percent)
+        if (percent > 0f && percent.isFinite()) pendingSegmentals[key] = Percent(percent)
+    }
+
+    // ---- BF105 half-body values ------------------------------------------------
+
+    /**
+     * The half-body frame belongs to the record it was measured with and arrives right after
+     * that record's body-composition packet, so its values go to the buffer that the next
+     * publish reads.
+     */
+    private fun handleBf105HalfBodyData(value: ByteArray) {
+        logD("BF105 half-body chr=${bf105HalfBodyMeasurement.shortId()} len=${value.size} ${value.toHexPreview(32)}")
+
+        // 0x1E marker, then upper/lower body fat and upper/lower body muscle in tenths of a percent, LE.
+        if (value.size < 9 || (value[0].toInt() and 0xFF) != 0x1E) {
+            logW("BF105 half-body packet could not be decoded")
+            return
+        }
+        fun tenths(offset: Int) =
+            ((value[offset].toInt() and 0xFF) or ((value[offset + 1].toInt() and 0xFF) shl 8)) * 0.1f
+
+        bufferSegmental(SEGMENTAL_FAT_UPPER_BODY, tenths(1))
+        bufferSegmental(SEGMENTAL_FAT_LOWER_BODY, tenths(3))
+        bufferSegmental(SEGMENTAL_MUSCLE_UPPER_BODY, tenths(5))
+        bufferSegmental(SEGMENTAL_MUSCLE_LOWER_BODY, tenths(7))
     }
 
     /**
-     * Attaches the values from the BF1000's private characteristics to the measurement
-     * built from the standard weight/body-composition packets. Runs on every publish path,
-     * including the disconnect flush, and clears the buffer so the next weigh-in starts
-     * clean.
+     * The base class publishes as soon as a weight and a body-composition packet have been
+     * merged, which for these scales happens before the special values of the same weigh-in
+     * have arrived on its private characteristics. Taking the body-composition packet over here
+     * keeps the weigh-in open; handing it back is what publishes it, with those values already
+     * in the buffer the publish reads.
+     */
+    private fun holdCompositionPacket(value: ByteArray) {
+        releaseHeldComposition()
+        heldComposition = value
+    }
+
+    /**
+     * Notes that one of the characteristics holding a weigh-in open has been read, and publishes
+     * it once all of them have. Data belonging to no weigh-in in flight is left in the buffer
+     * for the next publish, as it was before.
+     */
+    private fun noteSpecialDataRead(characteristic: UUID) {
+        if (characteristic !in awaitingSpecialData) return
+        awaitingSpecialData = awaitingSpecialData - characteristic
+        if (awaitingSpecialData.isEmpty()) releaseHeldComposition()
+    }
+
+    /** Hands the held body-composition packet back, which publishes that weigh-in; no-op if none is held. */
+    private fun releaseHeldComposition() {
+        val value = heldComposition ?: return
+        heldComposition = null
+        awaitingSpecialData = emptySet()
+        logD("Handing the held body-composition packet back for publication")
+        super.onNotification(chrBodyCompositionMeasurement, value, currentAppUser())
+    }
+
+    /**
+     * Attaches the values buffered from the private characteristics of the models that have
+     * them to the measurement built from the standard weight/body-composition packets. Runs on
+     * every publish path, including the disconnect flush, and clears the buffer so the next
+     * weigh-in starts clean.
      */
     override fun transformBeforePublish(m: ScaleMeasurement): ScaleMeasurement {
         val transformed = super.transformBeforePublish(m)
 
-        if (activeModel != Model.BEURER_BF1000) return transformed
+        if (specialDataCharacteristics.isEmpty()) return transformed
 
-        if (MeasurementType.VISCERAL_FAT !in transformed && bf1000PendingVisceralFat > 0f) {
-            transformed[MeasurementType.VISCERAL_FAT] = bf1000PendingVisceralFat
+        if (isBf1000 && MeasurementType.VISCERAL_FAT !in transformed && pendingVisceralFat > 0f) {
+            transformed[MeasurementType.VISCERAL_FAT] = pendingVisceralFat
         }
-        bf1000PendingSegmentals.forEach { (key, percent) -> transformed[key] = percent }
+        pendingSegmentals.forEach { (key, percent) -> transformed[key] = percent }
 
-        if (bf1000PendingSegmentals.isNotEmpty()) {
-            logD("Attached ${bf1000PendingSegmentals.size} BF1000 segmental values")
+        if (pendingSegmentals.isNotEmpty()) {
+            logD("Attached ${pendingSegmentals.size} segmental values")
         }
 
-        bf1000PendingSegmentals.clear()
-        bf1000PendingVisceralFat = 0f
+        pendingSegmentals.clear()
+        pendingVisceralFat = 0f
 
         return transformed
     }
@@ -360,6 +438,55 @@ class StandardBeurerSanitasHandler : StandardWeightProfileHandler() {
         val SEGMENTAL_MUSCLE_TORSO     = muscle("torso",     R.string.measurement_type_segmental_muscle_torso,     MeasurementTypeIcon.IC_CHEST,  0xFF43A047)
         val SEGMENTAL_MUSCLE_LEFT_LEG  = muscle("left_leg",  R.string.measurement_type_segmental_muscle_left_leg,  MeasurementTypeIcon.IC_THIGH,  0xFF388E3C)
         val SEGMENTAL_MUSCLE_RIGHT_LEG = muscle("right_leg", R.string.measurement_type_segmental_muscle_right_leg, MeasurementTypeIcon.IC_THIGH,  0xFF2E7D32)
+
+        val SEGMENTAL_FAT_UPPER_BODY    = fat("upper_body",   R.string.measurement_type_segmental_fat_upper_body,    MeasurementTypeIcon.IC_CHEST, 0xFFEF9A9A)
+        val SEGMENTAL_FAT_LOWER_BODY    = fat("lower_body",   R.string.measurement_type_segmental_fat_lower_body,    MeasurementTypeIcon.IC_THIGH, 0xFFB71C1C)
+
+        val SEGMENTAL_MUSCLE_UPPER_BODY = muscle("upper_body", R.string.measurement_type_segmental_muscle_upper_body, MeasurementTypeIcon.IC_CHEST, 0xFFA5D6A7)
+        val SEGMENTAL_MUSCLE_LOWER_BODY = muscle("lower_body", R.string.measurement_type_segmental_muscle_lower_body, MeasurementTypeIcon.IC_THIGH, 0xFF1B5E20)
+
+        private val CAPABILITIES = setOf(
+            DeviceCapability.BODY_COMPOSITION,
+            DeviceCapability.TIME_SYNC,
+            DeviceCapability.USER_SYNC,
+            DeviceCapability.BATTERY_LEVEL,
+            DeviceCapability.LIVE_WEIGHT_STREAM
+        )
+
+        private fun beurer(
+            id: String,
+            displayName: String,
+            capabilities: Set<DeviceCapability> = CAPABILITIES,
+            measurementTypes: List<MeasurementType.Key<*>> = emptyList()
+        ) = DeviceSupport(
+            id = id,
+            displayName = displayName,
+            capabilities = capabilities,
+            implemented = capabilities,
+            linkMode = LinkMode.CONNECT_GATT,
+            measurementTypes = measurementTypes
+        )
+
+        val SUPPORT_BF105 = beurer(
+            "beurer.bf105", "Beurer BF105/720",
+            measurementTypes = listOf(
+                SEGMENTAL_FAT_UPPER_BODY, SEGMENTAL_FAT_LOWER_BODY,
+                SEGMENTAL_MUSCLE_UPPER_BODY, SEGMENTAL_MUSCLE_LOWER_BODY,
+            )
+        )
+        val SUPPORT_BF1000 = beurer(
+            "beurer.bf1000", "Beurer BF1000",
+            measurementTypes = listOf(
+                SEGMENTAL_FAT_LEFT_ARM, SEGMENTAL_FAT_RIGHT_ARM, SEGMENTAL_FAT_TORSO,
+                SEGMENTAL_FAT_LEFT_LEG, SEGMENTAL_FAT_RIGHT_LEG,
+                SEGMENTAL_MUSCLE_LEFT_ARM, SEGMENTAL_MUSCLE_RIGHT_ARM, SEGMENTAL_MUSCLE_TORSO,
+                SEGMENTAL_MUSCLE_LEFT_LEG, SEGMENTAL_MUSCLE_RIGHT_LEG,
+            )
+        )
+        val SUPPORT_BF950 = beurer("beurer.bf950", "Beurer BF950")
+        // Readings taken offline arrive as normal 2A9D/2A9C indications during consent.
+        val SUPPORT_BF500 = beurer("beurer.bf500", "Beurer BF500", CAPABILITIES + DeviceCapability.HISTORY_READ)
+        val SUPPORT_BF600 = beurer("beurer.bf600", "Beurer BF600")
 
         /** Both packets report tenths of a percent, so every segment is a PERCENT float. */
         private fun fat(part: String, nameResId: Int, icon: MeasurementTypeIcon, color: Long) =
@@ -592,8 +719,8 @@ class StandardBeurerSanitasHandler : StandardWeightProfileHandler() {
 
     private fun writeActivityLevel(user: ScaleUser) {
         val lvl = (user.activityLevel.toInt() + 1).coerceIn(1, 5)
-        profile?.chrActivity?.let { chr ->
-            profile?.service?.let { svc ->
+        profile.chrActivity?.let { chr ->
+            profile.service.let { svc ->
                 writeTo(svc, chr, byteArrayOf(lvl.toByte()))
             }
         }
@@ -603,8 +730,8 @@ class StandardBeurerSanitasHandler : StandardWeightProfileHandler() {
         val raw = user.userName.uppercase().replace(Regex("[^A-Z0-9]"), "")
         val initials = raw.take(3)
         if (initials.isNotEmpty()) {
-            profile?.chrInitials?.let { chr ->
-                profile?.service?.let { svc ->
+            profile.chrInitials?.let { chr ->
+                profile.service.let { svc ->
                     writeTo(svc, chr, initials.encodeToByteArray())
                 }
             }
@@ -617,8 +744,8 @@ class StandardBeurerSanitasHandler : StandardWeightProfileHandler() {
             put(((goal ushr 8) and 0xFF).toByte())
             put((goal and 0xFF).toByte())
         }
-        profile?.chrTargetWeight?.let { chr ->
-            profile?.service?.let { svc ->
+        profile.chrTargetWeight?.let { chr ->
+            profile.service.let { svc ->
                 writeTo(svc, chr, bb.array())
             }
         }

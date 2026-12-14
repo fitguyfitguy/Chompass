@@ -6,6 +6,7 @@ import com.health.openscale.core.bluetooth.data.ScaleUser
 import com.health.openscale.core.bluetooth.scales.ScaleDeviceHandler
 import com.health.openscale.core.bluetooth.scales.StandardBeurerSanitasHandler
 import com.health.openscale.core.data.MeasurementType
+import com.health.openscale.core.data.Percent
 import com.health.openscale.core.data.WeightUnit
 import com.health.openscale.core.service.ScannedDeviceInfo
 import kotlinx.coroutines.CoroutineScope
@@ -150,7 +151,7 @@ class StandardBeurerBf105ReplayTest {
         val transport = RecordingTransport()
         val callbacks = RecordingCallbacks()
         val handler = StandardBeurerSanitasHandler()
-        handler.supportFor(scannedBf105()) // locks the BF105 profile
+        handler.select(handler.supportFor(scannedBf105())!!)
         handler.attach(
             transport,
             callbacks,
@@ -198,6 +199,15 @@ class StandardBeurerBf105ReplayTest {
             assertEquals(f.expected.musclePercent, m[MeasurementType.MUSCLE]!!.value.toDouble(), 0.05)
             assertEquals(f.expected.waterPercent, m[MeasurementType.WATER]!!.value.toDouble(), 0.2)
             assertEquals(f.expected.boneKg, m[MeasurementType.BONE]!!.value.toDouble(), 0.05)
+            // The BF105 half-body packet lands on the handler's private segmental keys; look them
+            // up by identity because the constants live in a private companion object.
+            val segmental = m.values.entries
+                .filter { it.key.identity.startsWith("ble.segmental.") }
+                .associate { it.key.identity.removePrefix("ble.") to (it.value as Percent).value.toDouble() }
+            assertEquals(25.0, segmental.getValue("segmental.fat.upper_body"), 0.05)
+            assertEquals(30.0, segmental.getValue("segmental.fat.lower_body"), 0.05)
+            assertEquals(40.0, segmental.getValue("segmental.muscle.upper_body"), 0.05)
+            assertEquals(45.0, segmental.getValue("segmental.muscle.lower_body"), 0.05)
 
             // Empty scale surfaced the create-only CHOOSE_USER prompt.
             val choose = callbacks.interactions.single { it.first == UserInteractionType.CHOOSE_USER }
