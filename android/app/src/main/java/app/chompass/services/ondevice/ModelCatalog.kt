@@ -32,8 +32,8 @@ object ModelCatalog {
         modelId = "gemma-4-E2B-it",
         displayName = "Gemma 4 E2B-it",
         filename = "gemma-4-E2B-it.litertlm",
-        sha256 = "181938105e0eefd105961417e8da75903eacda102c4fce9ce90f50b97139a63c",
-        sizeBytes = 2_588_147_712L,
+        sha256 = "3bbd6af6e175fec302cf1a0ebbbf13a0dd15a446215e20abec980042d9f27415",
+        sizeBytes = 2_481_831_936L,
         downloadUrl = "https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm/resolve/main/gemma-4-E2B-it.litertlm",
         modelCardUrl = "https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm",
     )
@@ -47,8 +47,8 @@ object ModelCatalog {
         modelId = "gemma-4-E4B-it",
         displayName = "Gemma 4 E4B-it",
         filename = "gemma-4-E4B-it.litertlm",
-        sha256 = "0b2a8980ce155fd97673d8e820b4d29d9c7d99b8fa6806f425d969b145bd52e0",
-        sizeBytes = 3_659_530_240L,
+        sha256 = "5fe10535721076d52470ace26f54952b1648fbbaf5e56f707e5432a74dc5bd1d",
+        sizeBytes = 3_486_040_064L,
         downloadUrl = "https://huggingface.co/litert-community/gemma-4-E4B-it-litert-lm/resolve/main/gemma-4-E4B-it.litertlm",
         modelCardUrl = "https://huggingface.co/litert-community/gemma-4-E4B-it-litert-lm",
     )
