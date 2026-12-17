@@ -6,7 +6,7 @@ Style: entries follow the release-text style guide (maintainer-local, not publis
 
 Contributor credits: an entry that ships someone's pull request names them as `by [@handle](https://codeberg.org/handle)`; an entry that closes their issue names the reporter as `by @handle`. The maintainer's own work carries `By DontBlameMe.` instead. `./scripts/changelog_credits.sh` lists the PRs closed since the last tag and flags the uncredited ones; `release:check-metadata` fails on a `pulls/N` link without a credit.
 
-## [Unreleased]
+## [6.6.0] - 2026-12-17
 
 ### Added
 
@@ -17,6 +17,8 @@ Contributor credits: an entry that ships someone's pull request names them as `b
 
 - **Retrying a scale sync no longer repeats the slot list** (Android): a dismissed or failed sync left its Bluetooth connection open, so the next attempt received every scale notification one more time. After a few retries the slot picker listed the same profiles over and over and the PIN prompt came back. Each run now closes its connection when it ends.
 - **Screens follow a language change without a restart** (Android): dates, numbers and uppercased labels now use the new language as soon as it is picked, instead of keeping the old one until the screen was reopened.
+- **On-device model downloads finish again** (Android): the Gemma 4 E2B and E4B downloads now verify against the current model files, so a download that reached the end no longer stalls at 95% and retries. Closes Codeberg [#228](https://codeberg.org/fitguy/Chompass/issues/228) by @mcguiredg4878
+- **The Health Connect row follows its setting** (Android): the Trackers hub now paints the Health Connect toggle from the stored setting, so it no longer reads off after a sync or a late write. Follows Codeberg [#203](https://codeberg.org/fitguy/Chompass/issues/203) by @LeonardoKopeski
 
 ## [6.5.1] - 2026-12-12
 

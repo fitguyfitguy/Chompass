@@ -1,0 +1,5 @@
+• Body fat and muscle split by upper and lower body: the Beurer BF105 now reports the upper and lower body values (Android).
+• More scales sync: the Renpho QN-Scale is recognised, and SWAN scales read the right weight (Android).
+• On-device model downloads finish again: Gemma 4 E2B and E4B no longer stall at 95% (Android).
+• Screens follow a language change without a restart (Android).
+• Retrying a scale sync no longer repeats the slot list (Android).
