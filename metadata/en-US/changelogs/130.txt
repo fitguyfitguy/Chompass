@@ -1,0 +1,1 @@
+• Health Connect duplicate rows can be traced: the app now logs its nutrition writes, deletes and reads (Android).

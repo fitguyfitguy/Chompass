@@ -6,6 +6,12 @@ Style: entries follow the release-text style guide (maintainer-local, not publis
 
 Contributor credits: an entry that ships someone's pull request names them as `by [@handle](https://codeberg.org/handle)`; an entry that closes their issue names the reporter as `by @handle`. The maintainer's own work carries `By DontBlameMe.` instead. `./scripts/changelog_credits.sh` lists the PRs closed since the last tag and flags the uncredited ones; `release:check-metadata` fails on a `pulls/N` link without a credit.
 
+## [6.6.1] - 2026-12-17
+
+### Fixed
+
+- **Health Connect duplicate rows can be traced** (Android): the app now logs its Health Connect nutrition writes, deletes and reads, so a duplicate row can be traced from a logcat.
+
 ## [6.6.0] - 2026-12-17
 
 ### Added

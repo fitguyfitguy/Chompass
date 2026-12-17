@@ -5,7 +5,7 @@
 const CACHE_NAME = "chompass-shell-v37";
 // Copied from src/lib/version.js (service workers cannot import ES modules
 // here; version-parity.test.js keeps the two strings equal).
-const APP_VERSION = "6.6.0";
+const APP_VERSION = "6.6.1";
 
 const SHELL_ASSETS = [
   "./",
