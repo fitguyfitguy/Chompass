@@ -115,15 +115,23 @@ def mutate_fdroid_pin_pending(tmp: Path) -> None:
 
 def mutate_uncredited_pr(tmp: Path) -> None:
     p = tmp / "docs/CHANGELOG.md"
+    gradle = (tmp / "android/app/build.gradle.kts").read_text(encoding="utf-8")
+    match = re.search(r'versionName = "([^"]+)"', gradle)
+    if not match:
+        raise RuntimeError("no versionName to probe")
+    header = f"## [{match.group(1)}]"
     text = p.read_text(encoding="utf-8")
-    marker = "### Fixed\n\n"
-    if marker not in text:
-        raise RuntimeError("no Fixed section to probe")
+    start = text.find(header)
+    if start == -1:
+        raise RuntimeError(f"no {header} section to probe")
+    line_end = text.find("\n", start)
+    if line_end == -1:
+        raise RuntimeError(f"no newline after {header}")
     probe = (
-        "- **Probe entry** (Android): links a pull request with no credit. "
+        "\n- **Probe entry** (Android): links a pull request with no credit. "
         "Follows Codeberg [#999](https://codeberg.org/fitguy/Chompass/pulls/999)\n"
     )
-    p.write_text(text.replace(marker, marker + probe, 1), encoding="utf-8")
+    p.write_text(text[: line_end + 1] + probe + text[line_end + 1 :], encoding="utf-8")
 
 
 def mutate_missing_changelog_txt(tmp: Path) -> None:
