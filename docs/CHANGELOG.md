@@ -8,6 +8,8 @@ Contributor credits: an entry that ships someone's pull request names them as `b
 
 ## [Unreleased]
 
+## [6.6.2] - 2026-12-17
+
 ### Added
 
 - **Tracker cards can sit above the diary** (Android): Settings → Display → Customize Home gains a Tracker position option, so the water, fasting, nicotine and caffeine cards can sit above the food log again or stay below it. The default stays below the diary. Follows Codeberg [#229](https://codeberg.org/fitguy/Chompass/issues/229) by @burdick-ryan
