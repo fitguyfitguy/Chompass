@@ -1,5 +1,6 @@
 package app.chompass.services.health
 
+import android.util.Log
 import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.records.BodyFatRecord
 import androidx.health.connect.client.records.HeightRecord
@@ -19,6 +20,8 @@ import app.chompass.models.WaterEntry
 import app.chompass.models.WeightEntry
 import java.time.Instant
 import java.util.UUID
+
+private const val TAG = "Chompass"
 
 internal class HealthConnectWriter(
     private val client: () -> HealthConnectClient?
@@ -126,12 +129,18 @@ internal class HealthConnectWriter(
     }
 
     suspend fun writeNutrition(entry: FoodEntry): Boolean {
-        val c = client() ?: return false
+        val c = client() ?: run {
+            Log.i(TAG, "op=hc_nutrition phase=write id=${entry.id} clientId=${tag(entry.id)} ok=false reason=no_client")
+            return false
+        }
         val start = entry.timestamp
-        if (start.isAfter(Instant.now())) return false
+        if (start.isAfter(Instant.now())) {
+            Log.i(TAG, "op=hc_nutrition phase=write id=${entry.id} clientId=${tag(entry.id)} ok=false reason=future time=${start.epochSecond}")
+            return false
+        }
         // Nutrition records need a non-zero duration or Health Connect rejects them; use 1 minute.
         val end = start.plusSeconds(60)
-        return runCatching {
+        val result = runCatching {
             val record = NutritionRecord(
                 startTime = start,
                 endTime = end,
@@ -167,25 +176,44 @@ internal class HealthConnectWriter(
                 metadata = Metadata.manualEntry(clientRecordId = tag(entry.id))
             )
             c.insertRecords(listOf(record))
-        }.isSuccess
+        }
+        result.onFailure {
+            Log.w(TAG, "op=hc_nutrition phase=write id=${entry.id} clientId=${tag(entry.id)} ok=false time=${start.epochSecond} err=${it.message}", it)
+        }
+        if (result.isSuccess) {
+            Log.i(TAG, "op=hc_nutrition phase=write id=${entry.id} clientId=${tag(entry.id)} ok=true time=${start.epochSecond}")
+        }
+        return result.isSuccess
     }
 
     suspend fun updateNutrition(entry: FoodEntry): Boolean {
         // Health Connect doesn't allow true updates across clientRecordIds; delete-then-write
         // preserves the UUID linkage.
-        deleteNutrition(entry.id)
-        return writeNutrition(entry)
+        val deleted = deleteNutrition(entry.id)
+        val written = writeNutrition(entry)
+        Log.i(TAG, "op=hc_nutrition phase=update id=${entry.id} clientId=${tag(entry.id)} deleteOk=$deleted writeOk=$written")
+        return written
     }
 
     suspend fun deleteNutrition(entryId: UUID): Boolean {
-        val c = client() ?: return false
-        return runCatching {
+        val c = client() ?: run {
+            Log.i(TAG, "op=hc_nutrition phase=delete id=$entryId clientId=${tag(entryId)} ok=false reason=no_client")
+            return false
+        }
+        val result = runCatching {
             c.deleteRecords(
                 recordType = NutritionRecord::class,
                 recordIdsList = emptyList(),
                 clientRecordIdsList = listOf(tag(entryId))
             )
-        }.isSuccess
+        }
+        result.onFailure {
+            Log.w(TAG, "op=hc_nutrition phase=delete id=$entryId clientId=${tag(entryId)} ok=false err=${it.message}", it)
+        }
+        if (result.isSuccess) {
+            Log.i(TAG, "op=hc_nutrition phase=delete id=$entryId clientId=${tag(entryId)} ok=true")
+        }
+        return result.isSuccess
     }
 
     private fun tag(id: UUID): String = "${HealthConnectManager.CLIENT_PREFIX}${id}"

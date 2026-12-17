@@ -1,5 +1,6 @@
 package app.chompass.services.health
 
+import android.util.Log
 import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.changes.UpsertionChange
 import androidx.health.connect.client.records.ActiveCaloriesBurnedRecord
@@ -26,6 +27,8 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import kotlin.math.roundToInt
+
+private const val TAG = "Chompass"
 
 internal class HealthConnectReader(
     private val client: () -> HealthConnectClient?,
@@ -182,7 +185,11 @@ internal class HealthConnectReader(
                     )
                 )
             }.getOrNull() ?: return null
-            response.records.forEach { out.add(externalNutritionFrom(it)) }
+            response.records.forEach {
+                val cid = it.metadata.clientRecordId
+                Log.i(TAG, "op=hc_nutrition phase=read source=restore clientId=${cid ?: "-"} own=${cid?.startsWith(HealthConnectManager.CLIENT_PREFIX) == true} time=${it.startTime.epochSecond} name=${it.name}")
+                out.add(externalNutritionFrom(it))
+            }
             pageToken = response.pageToken
         } while (pageToken != null)
         return out
@@ -590,7 +597,9 @@ internal class HealthConnectReader(
             changes.changes.filterIsInstance<UpsertionChange>().forEach { change ->
                 val rec = change.record as? NutritionRecord ?: return@forEach
                 val cid = rec.metadata.clientRecordId
-                if (cid != null && cid.startsWith(HealthConnectManager.CLIENT_PREFIX)) return@forEach
+                val own = cid != null && cid.startsWith(HealthConnectManager.CLIENT_PREFIX)
+                Log.i(TAG, "op=hc_nutrition phase=read source=changes clientId=${cid ?: "-"} own=$own time=${rec.startTime.epochSecond} name=${rec.name}")
+                if (own) return@forEach
                 results.add(externalNutritionFrom(rec))
             }
             token = changes.nextChangesToken
