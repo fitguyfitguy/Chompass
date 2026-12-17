@@ -96,10 +96,8 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
-import java.time.ZoneId
 import java.util.UUID
 import app.chompass.AppContainer
 import app.chompass.MainActivity
@@ -113,10 +111,10 @@ import app.chompass.models.FoodSource
 import app.chompass.models.offersFavoriteSave
 import app.chompass.models.CaffeineEntry
 import app.chompass.models.NicotineEntry
-import app.chompass.models.WaterAmountFormat
 import app.chompass.models.builtinCaffeineDefaultMg
 import app.chompass.models.HomeCalorieHeroLayout
 import app.chompass.models.HomeFoodLogLayout
+import app.chompass.models.HomeTrackerPosition
 import app.chompass.models.HomeTopNutrient
 import app.chompass.models.MilkKind
 import app.chompass.models.WaterEntry
@@ -165,6 +163,9 @@ fun HomeScreen(
 ) {
     val vm: HomeViewModel = viewModel(factory = HomeViewModel.Factory(container))
     val ui by vm.ui.collectAsStateWithLifecycle()
+    val hasTrackers = ui.fastingEnabled || ui.waterTrackingEnabled ||
+        ui.nicotineTrackingEnabled || ui.caffeineTrackingEnabled
+    val trackersAboveDiary = ui.homeDisplay.trackerPosition == HomeTrackerPosition.ABOVE_DIARY
     val ctx = LocalContext.current
     val textInputDraft by vm.textInputDraft.collectAsStateWithLifecycle()
     val seedingSampleData by container.testDataSeeder.seeding.collectAsStateWithLifecycle()
@@ -930,6 +931,21 @@ fun HomeScreen(
                 }
             }
 
+            if (hasTrackers && trackersAboveDiary) {
+                item(key = "trackers") {
+                    HomeTrackerBlock(
+                        ui = ui,
+                        onStartFast = vm::startFast,
+                        onStopFast = vm::stopFast,
+                        onOpenSettings = onOpenSettings,
+                        onOpenWaterHistory = { showWaterHistory = true },
+                        onOpenNicotineHistory = { showNicotineHistory = true },
+                        onOpenCaffeineHistory = { showCaffeineHistory = true },
+                        modifier = Modifier.padding(top = 12.dp),
+                    )
+                }
+            }
+
             // Food log
             item { Spacer(Modifier.height(4.dp)) }
             // Daily note (Codeberg #58a): day-scoped like the water card, so it
@@ -1080,81 +1096,20 @@ fun HomeScreen(
                 }
             }
 
-            // Trackers sit below the diary: the food log is the primary
-            // surface, and four tracker rows above it pushed the day's meals
-            // off the first screen.
-            if (ui.fastingEnabled || ui.waterTrackingEnabled ||
-                ui.nicotineTrackingEnabled || ui.caffeineTrackingEnabled
-            ) {
-                item {
-                    Column(
-                        Modifier.fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        if (ui.fastingEnabled) {
-                            FastingProgressRow(
-                                phase = ui.fastingPhase,
-                                fastHours = ui.fastingGoalHours,
-                                eatHours = ui.fastingEatHours,
-                                fastElapsedMillis = ui.fastingElapsedMillis,
-                                eatElapsedMillis = ui.fastingEatingElapsedMillis,
-                                nextFastStartMillis = ui.fastingNextFastStartMillis,
-                                nowMillis = ui.fastingNowMillis,
-                                goalReached = ui.fastingGoalReached,
-                                autoStarted = ui.fastingAutoStarted,
-                                autoMode = ui.fastingAutoWindows && ui.fastingGoalHours > 0,
-                                onStart = vm::startFast,
-                                onStop = vm::stopFast,
-                                modifier = Modifier.padding(horizontal = 16.dp),
-                            )
-                        }
-                        if (ui.waterTrackingEnabled) {
-                            val nextDrinkLabel = ui.waterNextPlan?.let { plan ->
-                                val amount = if (ui.weightMetric) {
-                                    stringResource(R.string.water_amount_ml, plan.drinkMl)
-                                } else {
-                                    stringResource(
-                                        R.string.water_amount_fl_oz,
-                                        WaterAmountFormat.flOzFromMl(plan.drinkMl).coerceAtLeast(1),
-                                    )
-                                }
-                                val fireZone = Instant.ofEpochMilli(plan.nextFireMillis)
-                                    .atZone(ZoneId.systemDefault())
-                                val time = formatClockMillis(ctx, plan.nextFireMillis)
-                                if (fireZone.toLocalDate().isAfter(LocalDate.now())) {
-                                    stringResource(R.string.home_water_next_tomorrow, amount, time)
-                                } else {
-                                    stringResource(R.string.home_water_next, amount, time)
-                                }
-                            }
-                            WaterProgressRow(
-                                current = ui.waterTodayMl,
-                                goal = ui.waterDailyGoalMl,
-                                useMetric = ui.weightMetric,
-                                auto = ui.waterGoalDynamic,
-                                onAutoClick = onOpenSettings,
-                                nextDrinkLabel = nextDrinkLabel,
-                                onClick = { showWaterHistory = true },
-                                modifier = Modifier.padding(horizontal = 16.dp),
-                            )
-                        }
-                        if (ui.nicotineTrackingEnabled) {
-                            NicotineProgressRow(
-                                current = ui.nicotineTodayCount,
-                                limit = ui.nicotineDailyLimit,
-                                onClick = { showNicotineHistory = true },
-                                modifier = Modifier.padding(horizontal = 16.dp),
-                            )
-                        }
-                        if (ui.caffeineTrackingEnabled) {
-                            CaffeineProgressRow(
-                                currentMg = ui.caffeineTodayMg,
-                                limit = ui.optionalNutrientGoals.caffeine,
-                                onClick = { showCaffeineHistory = true },
-                                modifier = Modifier.padding(horizontal = 16.dp),
-                            )
-                        }
-                    }
+            // Trackers sit below the diary by default: the food log is the
+            // primary surface, and four tracker rows above it pushed the day's
+            // meals off the first screen. Customize Home can move them above.
+            if (hasTrackers && !trackersAboveDiary) {
+                item(key = "trackers") {
+                    HomeTrackerBlock(
+                        ui = ui,
+                        onStartFast = vm::startFast,
+                        onStopFast = vm::stopFast,
+                        onOpenSettings = onOpenSettings,
+                        onOpenWaterHistory = { showWaterHistory = true },
+                        onOpenNicotineHistory = { showNicotineHistory = true },
+                        onOpenCaffeineHistory = { showCaffeineHistory = true },
+                    )
                 }
             }
         }

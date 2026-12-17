@@ -1140,6 +1140,9 @@
     <string name="home_display_active_calories_add_active_note">सक्रिय जोड़ मोड में बर्न अपने आप गेज का हिस्सा होता है.</string>
     <string name="home_display_group_nutrients">पोषक तत्व कार्ड</string>
     <string name="home_display_group_food_log">खाद्य लॉग</string>
+    <string name="home_display_tracker_position">ट्रैकर की स्थिति</string>
+    <string name="home_tracker_position_below">खाद्य लॉग के नीचे</string>
+    <string name="home_tracker_position_above">खाद्य लॉग के ऊपर</string>
     <string name="home_display_calorie_layout">कैलोरी लेआउट</string>
     <string name="home_calorie_layout_default">डिफ़ॉल्ट</string>
     <string name="home_calorie_layout_gauge">चाप गेज + संख्याएँ</string>
@@ -2614,6 +2617,8 @@
         <item>होम</item>
         <item>कार्ड</item>
         <item>पोषक तत्व</item>
+        <item>ट्रैकर</item>
+        <item>स्थिति</item>
     </string-array>
     <string-array name="settings_search_kw_calorie_gauge">
         <item>गेज</item>

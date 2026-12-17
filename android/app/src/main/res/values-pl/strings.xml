@@ -1538,6 +1538,9 @@
     <string name="home_display_active_calories_add_active_note">W trybie dodawania spalania aktywnego spalenie automatycznie wchodzi w skład wskaźnika.</string>
     <string name="home_display_group_nutrients">Karty składników</string>
     <string name="home_display_group_food_log">Dziennik żywienia</string>
+    <string name="home_display_tracker_position">Pozycja śledzenia</string>
+    <string name="home_tracker_position_below">Pod dziennikiem żywienia</string>
+    <string name="home_tracker_position_above">Nad dziennikiem żywienia</string>
     <string name="home_display_calorie_layout">Układ kalorii</string>
     <string name="home_calorie_layout_default">Domyślny</string>
     <string name="home_calorie_layout_gauge">Łukowy wskaźnik + liczby</string>
@@ -2659,6 +2662,8 @@ makro rebalansowane do nowej sumy kalorii</string>
         <item>ekran główny</item>
         <item>karty</item>
         <item>składniki odżywcze</item>
+        <item>śledzenie</item>
+        <item>pozycja</item>
     </string-array>
     <string-array name="settings_search_kw_calorie_gauge">
         <item>wskaźnik</item>

@@ -1454,6 +1454,8 @@
         <item>home</item>
         <item>cards</item>
         <item>nutrients</item>
+        <item>tracker</item>
+        <item>position</item>
     </string-array>
     <string-array name="settings_search_kw_calorie_gauge">
         <item>gauge</item>
@@ -2503,6 +2505,9 @@
     <string name="home_display_active_calories_add_active_note">In Add Active mode the burn is part of the gauge automatically.</string>
     <string name="home_display_group_nutrients">Nutrient cards</string>
     <string name="home_display_group_food_log">Food log</string>
+    <string name="home_display_tracker_position">Tracker position</string>
+    <string name="home_tracker_position_below">Below diary</string>
+    <string name="home_tracker_position_above">Above diary</string>
     <string name="home_display_calorie_layout">Calorie layout</string>
     <string name="home_calorie_layout_default">Default</string>
     <string name="home_calorie_layout_gauge">Arc gauge + numbers</string>

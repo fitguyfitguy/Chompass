@@ -1139,6 +1139,9 @@
     <string name="home_display_active_calories_add_active_note">アクティブ追加モードでは、消費は自動的にゲージに含まれます。</string>
     <string name="home_display_group_nutrients">栄養素カード</string>
     <string name="home_display_group_food_log">食事記録</string>
+    <string name="home_display_tracker_position">トラッカーの位置</string>
+    <string name="home_tracker_position_below">食事記録の下</string>
+    <string name="home_tracker_position_above">食事記録の上</string>
     <string name="home_display_calorie_layout">カロリーレイアウト</string>
     <string name="home_calorie_layout_default">デフォルト</string>
     <string name="home_calorie_layout_gauge">アークゲージ＋数値</string>
@@ -2611,6 +2614,8 @@
         <item>ホーム</item>
         <item>カード</item>
         <item>栄養素</item>
+        <item>トラッカー</item>
+        <item>位置</item>
     </string-array>
     <string-array name="settings_search_kw_calorie_gauge">
         <item>ゲージ</item>

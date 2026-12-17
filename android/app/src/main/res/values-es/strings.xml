@@ -1186,6 +1186,9 @@
     <string name="home_display_active_calories_add_active_note">En el modo de añadir gasto activo, el gasto forma parte del medidor automáticamente.</string>
     <string name="home_display_group_nutrients">Tarjetas de nutrientes</string>
     <string name="home_display_group_food_log">Registro de comida</string>
+    <string name="home_display_tracker_position">Posición del seguimiento</string>
+    <string name="home_tracker_position_below">Debajo del registro de comida</string>
+    <string name="home_tracker_position_above">Encima del registro de comida</string>
     <string name="home_display_calorie_layout">Diseño de calorías</string>
     <string name="home_calorie_layout_default">Predeterminado</string>
     <string name="home_calorie_layout_gauge">Medidor de arco + números</string>
@@ -2636,6 +2639,8 @@ macros reequilibradas al nuevo total calórico</string>
         <item>inicio</item>
         <item>tarjetas</item>
         <item>nutrientes</item>
+        <item>seguimiento</item>
+        <item>posición</item>
     </string-array>
     <string-array name="settings_search_kw_calorie_gauge">
         <item>medidor</item>

@@ -103,6 +103,7 @@ Android: Settings → Display → Home Display. PWA: App & Display → Home disp
 | Show Active Calories (Android) | Optional active-burn card when the gauge is in static mode. |
 | Calorie gauge | Static keeps the daily goal fixed. Add Active grows the ring with measured burn (Health Connect on Android, or an estimate). |
 | Food log macros | Which macro chips appear on each food-log row. |
+| Tracker position (Android) | Places the water, fasting, nicotine and caffeine cards above or below the food log. Default is below. |
 
 ### Customize Progress
 

@@ -1139,6 +1139,9 @@
     <string name="home_display_active_calories_add_active_note">활동 추가 모드에서는 소모량이 자동으로 게이지에 포함돼요.</string>
     <string name="home_display_group_nutrients">영양소 카드</string>
     <string name="home_display_group_food_log">음식 기록</string>
+    <string name="home_display_tracker_position">트래커 위치</string>
+    <string name="home_tracker_position_below">음식 기록 아래</string>
+    <string name="home_tracker_position_above">음식 기록 위</string>
     <string name="home_display_calorie_layout">칼로리 레이아웃</string>
     <string name="home_calorie_layout_default">기본</string>
     <string name="home_calorie_layout_gauge">아치 게이지 + 숫자</string>
@@ -2612,6 +2615,8 @@
         <item>홈</item>
         <item>카드</item>
         <item>영양소</item>
+        <item>트래커</item>
+        <item>위치</item>
     </string-array>
     <string-array name="settings_search_kw_calorie_gauge">
         <item>게이지</item>

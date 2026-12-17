@@ -2868,6 +2868,9 @@ für dich ein</string>
     <string name="home_display_active_calories_add_active_note">Im Modus „Aktiven Kalorienverbrauch hinzufügen“ ist der Verbrauch automatisch Teil der Anzeige.</string>
     <string name="home_display_group_nutrients">Nährstoffkarten</string>
     <string name="home_display_group_food_log">Ernährungstagebuch</string>
+    <string name="home_display_tracker_position">Tracker-Position</string>
+    <string name="home_tracker_position_below">Unterhalb des Ernährungstagebuchs</string>
+    <string name="home_tracker_position_above">Oberhalb des Ernährungstagebuchs</string>
     <string name="home_display_calorie_layout">Kalorienlayout</string>
     <string name="home_calorie_layout_default">Standard</string>
     <string name="home_calorie_layout_gauge">Bogenanzeige + Zahlen</string>
@@ -4263,6 +4266,8 @@ für dich ein</string>
         <item>Startseite</item>
         <item>Karten</item>
         <item>Nährstoffe</item>
+        <item>Tracker</item>
+        <item>Position</item>
     </string-array>
     <string-array name="settings_search_kw_calorie_gauge">
         <item>Anzeige</item>

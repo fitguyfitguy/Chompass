@@ -1148,6 +1148,9 @@
     <string name="home_display_active_calories_add_active_note">في وضع الإضافة النشطة، يُحتسب الحرق ضمن المقياس تلقائيًا.</string>
     <string name="home_display_group_nutrients">بطاقات العناصر الغذائية</string>
     <string name="home_display_group_food_log">سجل الطعام</string>
+    <string name="home_display_tracker_position">موضع المتتبعات</string>
+    <string name="home_tracker_position_below">أسفل سجل الطعام</string>
+    <string name="home_tracker_position_above">أعلى سجل الطعام</string>
     <string name="home_display_calorie_layout">تخطيط مقياس السعرات</string>
     <string name="home_calorie_layout_default">افتراضي</string>
     <string name="home_calorie_layout_gauge">مقياس قوسي + أرقام</string>
@@ -2666,6 +2669,8 @@
         <item>الرئيسية</item>
         <item>بطاقات</item>
         <item>المغذيات</item>
+        <item>متتبع</item>
+        <item>موضع</item>
     </string-array>
     <string-array name="settings_search_kw_calorie_gauge">
         <item>المقياس</item>

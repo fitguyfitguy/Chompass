@@ -10,6 +10,7 @@ import app.chompass.models.HomeCalorieDisplayMode
 import app.chompass.models.HomeCalorieHeroLayout
 import app.chompass.models.HomeMacroCardLayout
 import app.chompass.models.HomeFoodLogLayout
+import app.chompass.models.HomeTrackerPosition
 import app.chompass.models.HomeDisplayPreferences
 import app.chompass.models.HomeTopNutrient
 import app.chompass.models.OptionalNutrientGoals
@@ -377,6 +378,13 @@ internal suspend fun PreferencesStore.setHomeFoodLogLayoutImpl(v: String?) {
         }
     }
 
+internal val PreferencesStore.homeTrackerPositionImpl: Flow<String> get() = dataStore.data.map {
+        it[Keys.HOME_TRACKER_POSITION] ?: HomeTrackerPosition.Default.storageKey
+    }
+internal suspend fun PreferencesStore.setHomeTrackerPositionImpl(v: String) {
+        dataStore.edit { it[Keys.HOME_TRACKER_POSITION] = v }
+    }
+
 internal val PreferencesStore.foodLogMacroChipsImpl: Flow<String> get() = dataStore.data.map {
         it[Keys.FOOD_LOG_MACRO_CHIPS] ?: FoodLogMacroChip.DefaultStorageValue
     }
@@ -416,6 +424,7 @@ internal val PreferencesStore.homeDisplayPreferencesImpl: Flow<HomeDisplayPrefer
             fullNutrientNames = prefs[Keys.HOME_SLIM_FULL_NAMES] ?: false,
             foodLogLayout = HomeFoodLogLayout.fromStorage(prefs[Keys.HOME_FOOD_LOG_LAYOUT]),
             foodLogMacroChips = FoodLogMacroChip.fromStorage(prefs[Keys.FOOD_LOG_MACRO_CHIPS]),
+            trackerPosition = HomeTrackerPosition.fromStorage(prefs[Keys.HOME_TRACKER_POSITION]),
         )
     }
 

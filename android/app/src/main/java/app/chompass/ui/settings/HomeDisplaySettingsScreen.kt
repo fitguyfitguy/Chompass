@@ -55,6 +55,7 @@ import app.chompass.models.HomeCalorieDisplayMode
 import app.chompass.models.HomeCalorieHeroLayout
 import app.chompass.models.HomeMacroCardLayout
 import app.chompass.models.HomeFoodLogLayout
+import app.chompass.models.HomeTrackerPosition
 import app.chompass.ui.navigation.BottomNavScrollPadding
 import app.chompass.ui.navigation.ChompassRoutes
 import app.chompass.ui.components.ChompassDialog
@@ -73,11 +74,14 @@ fun HomeDisplaySettingsScreen(
     val vm: SettingsViewModel = rememberSettingsViewModel(container, nav)
     val ui by vm.ui.collectAsStateWithLifecycle()
     val display = ui.homeDisplay
+    val hasTrackers = ui.fastingEnabled || ui.waterTrackingEnabled ||
+        ui.nicotineTrackingEnabled || ui.caffeineTrackingEnabled
     var showNutrientPicker by remember { mutableStateOf(false) }
     var showChipPicker by remember { mutableStateOf(false) }
     var showCalorieLayoutPicker by remember { mutableStateOf(false) }
     var showNutrientCardLayoutPicker by remember { mutableStateOf(false) }
     var showFoodLogLayoutPicker by remember { mutableStateOf(false) }
+    var showTrackerPositionPicker by remember { mutableStateOf(false) }
 
     Scaffold(
         containerColor = Color.Transparent,
@@ -109,8 +113,8 @@ fun HomeDisplaySettingsScreen(
                 )
             }
 
-            // Group order mirrors the preview top-to-bottom: gauge, activity,
-            // nutrient cards, food log.
+            // Group order follows the Home layout: gauge, activity, nutrient
+            // cards, food log, trackers.
             item {
                 SectionCard(title = stringResource(R.string.home_display_group_calorie)) {
                     // The gauge mode editor lives on Settings → Goals; this row is
@@ -205,6 +209,18 @@ fun HomeDisplaySettingsScreen(
                     )
                 }
             }
+
+            if (hasTrackers) {
+                item {
+                    SectionCard(title = stringResource(R.string.add_food_trackers_section)) {
+                        SettingRow(
+                            label = stringResource(R.string.home_display_tracker_position),
+                            value = trackerPositionLabel(display.trackerPosition),
+                            onClick = { showTrackerPositionPicker = true },
+                        )
+                    }
+                }
+            }
         }
     }
 
@@ -230,6 +246,17 @@ fun HomeDisplaySettingsScreen(
                 showFoodLogLayoutPicker = false
             },
             onDismiss = { showFoodLogLayoutPicker = false },
+        )
+    }
+
+    if (showTrackerPositionPicker) {
+        TrackerPositionPickerDialog(
+            selected = display.trackerPosition,
+            onSelect = {
+                vm.setHomeTrackerPosition(it)
+                showTrackerPositionPicker = false
+            },
+            onDismiss = { showTrackerPositionPicker = false },
         )
     }
     if (showNutrientCardLayoutPicker) {
@@ -272,6 +299,72 @@ internal fun foodLogLayoutLabel(layout: HomeFoodLogLayout?): String = stringReso
         HomeFoodLogLayout.CLASSIC -> R.string.home_food_log_layout_classic
     }
 )
+
+@Composable
+internal fun trackerPositionLabel(position: HomeTrackerPosition): String = stringResource(
+    when (position) {
+        HomeTrackerPosition.BELOW_DIARY -> R.string.home_tracker_position_below
+        HomeTrackerPosition.ABOVE_DIARY -> R.string.home_tracker_position_above
+    }
+)
+
+@Composable
+internal fun TrackerPositionPickerDialog(
+    selected: HomeTrackerPosition,
+    onSelect: (HomeTrackerPosition) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    ChompassDialog(onDismissRequest = onDismiss) {
+        Text(stringResource(R.string.home_display_tracker_position), fontSize = 22.sp, fontWeight = FontWeight.Bold)
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            HomeTrackerPosition.entries.forEach { position ->
+                SettingOptionRow(
+                    label = trackerPositionLabel(position),
+                    selected = position == selected,
+                    thumbnail = {
+                        Box(Modifier.width(132.dp).height(76.dp), contentAlignment = Alignment.Center) {
+                            TrackerPositionWire(position)
+                        }
+                    },
+                    onClick = { onSelect(position) },
+                )
+            }
+        }
+    }
+}
+
+/** Wireframe of the diary and tracker cards in the chosen order. */
+@Composable
+private fun TrackerPositionWire(position: HomeTrackerPosition) {
+    Column(
+        Modifier.width(96.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        val diary: @Composable () -> Unit = {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                WireBar(Modifier.fillMaxWidth().height(8.dp), color = WireAccent(0.35f))
+                WireBar(Modifier.fillMaxWidth(0.8f).height(6.dp))
+            }
+        }
+        val tracker: @Composable () -> Unit = {
+            Row(
+                Modifier.fillMaxWidth().height(14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                WireBar(Modifier.size(10.dp), corner = 5.dp, color = WireAccent())
+                WireBar(Modifier.weight(1f).height(6.dp), color = WireAccent(0.55f))
+            }
+        }
+        if (position == HomeTrackerPosition.ABOVE_DIARY) {
+            tracker()
+            diary()
+        } else {
+            diary()
+            tracker()
+        }
+    }
+}
 
 @Composable
 internal fun FoodLogLayoutPickerDialog(

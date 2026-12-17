@@ -1221,6 +1221,9 @@
     <string name="home_display_active_calories_add_active_note">В режиме добавления активного расхода расход автоматически учитывается в шкале.</string>
     <string name="home_display_group_nutrients">Карточки питательных веществ</string>
     <string name="home_display_group_food_log">Дневник питания</string>
+    <string name="home_display_tracker_position">Положение трекеров</string>
+    <string name="home_tracker_position_below">Под дневником питания</string>
+    <string name="home_tracker_position_above">Над дневником питания</string>
     <string name="home_display_calorie_layout">Макет калорий</string>
     <string name="home_calorie_layout_default">По умолчанию</string>
     <string name="home_calorie_layout_gauge">Датчик-дуга + числа</string>
@@ -2713,6 +2716,8 @@
         <item>главная</item>
         <item>карточки</item>
         <item>нутриенты</item>
+        <item>трекер</item>
+        <item>положение</item>
     </string-array>
     <string-array name="settings_search_kw_calorie_gauge">
         <item>шкала</item>

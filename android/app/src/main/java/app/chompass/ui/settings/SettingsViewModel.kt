@@ -22,6 +22,7 @@ import app.chompass.models.HomeCalorieDisplayMode
 import app.chompass.models.HomeCalorieHeroLayout
 import app.chompass.models.HomeMacroCardLayout
 import app.chompass.models.HomeFoodLogLayout
+import app.chompass.models.HomeTrackerPosition
 import app.chompass.models.HomeDisplayPreferences
 import app.chompass.models.HomeTopNutrient
 import app.chompass.models.KetoCarbMode
@@ -1082,6 +1083,10 @@ class SettingsViewModel(val container: AppContainer) : ViewModel() {
 
     fun setHomeFoodLogLayout(layout: HomeFoodLogLayout?) = launchPref {
         container.prefs.setHomeFoodLogLayout(layout?.storageKey)
+    }
+
+    fun setHomeTrackerPosition(position: HomeTrackerPosition) = launchPref {
+        container.prefs.setHomeTrackerPosition(position.storageKey)
     }
 
     fun setFoodLogMacroChips(chips: List<FoodLogMacroChip>) = launchPref {

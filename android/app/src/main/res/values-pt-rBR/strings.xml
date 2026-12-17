@@ -1115,6 +1115,9 @@
     <string name="home_display_active_calories_add_active_note">No modo de adicionar queima ativa, a queima faz parte do medidor automaticamente.</string>
     <string name="home_display_group_nutrients">Cartões de nutrientes</string>
     <string name="home_display_group_food_log">Diário alimentar</string>
+    <string name="home_display_tracker_position">Posição dos acompanhamentos</string>
+    <string name="home_tracker_position_below">Abaixo do diário alimentar</string>
+    <string name="home_tracker_position_above">Acima do diário alimentar</string>
     <string name="home_display_calorie_layout">Layout de calorias</string>
     <string name="home_calorie_layout_default">Padrão</string>
     <string name="home_calorie_layout_gauge">Medidor em arco + números</string>
@@ -2624,6 +2627,8 @@ macros reequilibradas ao novo total calórico</string>
         <item>home</item>
         <item>cartões</item>
         <item>nutrientes</item>
+        <item>acompanhamento</item>
+        <item>posição</item>
     </string-array>
     <string-array name="settings_search_kw_calorie_gauge">
         <item>medidor</item>

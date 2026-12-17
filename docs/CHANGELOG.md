@@ -6,6 +6,12 @@ Style: entries follow the release-text style guide (maintainer-local, not publis
 
 Contributor credits: an entry that ships someone's pull request names them as `by [@handle](https://codeberg.org/handle)`; an entry that closes their issue names the reporter as `by @handle`. The maintainer's own work carries `By DontBlameMe.` instead. `./scripts/changelog_credits.sh` lists the PRs closed since the last tag and flags the uncredited ones; `release:check-metadata` fails on a `pulls/N` link without a credit.
 
+## [Unreleased]
+
+### Added
+
+- **Tracker cards can sit above the diary** (Android): Settings → Display → Customize Home gains a Tracker position option, so the water, fasting, nicotine and caffeine cards can sit above the food log again or stay below it. The default stays below the diary. Follows Codeberg [#229](https://codeberg.org/fitguy/Chompass/issues/229) by @burdick-ryan
+
 ## [6.6.1] - 2026-12-17
 
 ### Fixed

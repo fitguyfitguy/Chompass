@@ -1132,6 +1132,9 @@ bilirsən?</string>
     <string name="home_display_active_calories_add_active_note">Aktiv əlavə rejimində yanma avtomatik olaraq göstəricinin bir hissəsidir.</string>
     <string name="home_display_group_nutrients">Qida maddəsi kartları</string>
     <string name="home_display_group_food_log">Yemək jurnalı</string>
+    <string name="home_display_tracker_position">İzləyicilərin yeri</string>
+    <string name="home_tracker_position_below">Yemək jurnalının altında</string>
+    <string name="home_tracker_position_above">Yemək jurnalının üstündə</string>
     <string name="home_display_calorie_layout">Kalori düzümü</string>
     <string name="home_calorie_layout_default">Standart</string>
     <string name="home_calorie_layout_gauge">Qövs göstəricisi + rəqəmlər</string>
@@ -2615,6 +2618,8 @@ makrolar yeni kalori cəminə uyğun yenidən tarazlaşdırılır</string>
         <item>ana səhifə</item>
         <item>kartlar</item>
         <item>qida maddələri</item>
+        <item>izləyici</item>
+        <item>yer</item>
     </string-array>
     <string-array name="settings_search_kw_calorie_gauge">
         <item>göstərici</item>

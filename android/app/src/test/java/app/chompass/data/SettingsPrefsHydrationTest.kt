@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.preferencesOf
 import app.chompass.models.AiProfile
 import app.chompass.models.AIProvider
 import app.chompass.models.HomeTopNutrient
+import app.chompass.models.HomeTrackerPosition
 import app.chompass.models.OptionalNutrientGoals
 import app.chompass.models.SpeechProvider
 import kotlinx.serialization.builtins.ListSerializer
@@ -45,6 +46,7 @@ class SettingsPrefsHydrationTest {
         assertEquals(OptionalNutrientGoals.Default, snap.optionalNutrientGoals)
         assertEquals(HomeTopNutrient.DefaultSelection, snap.homeDisplay.homeTopNutrients)
         assertFalse(snap.homeDisplay.showSteps)
+        assertEquals(HomeTrackerPosition.BELOW_DIARY, snap.homeDisplay.trackerPosition)
         assertTrue(snap.mealConstituentsEnabled)
         assertTrue(snap.mealTimesEnabled)
         // All three search sources ship on; OFF is the one that also has a
@@ -60,6 +62,12 @@ class SettingsPrefsHydrationTest {
         assertTrue(snap.fastingStartReminderEnabled)
         assertEquals("", snap.customBaseUrl)
         assertEquals(1, snap.servingWheelStepGrams)
+    }
+
+    @Test
+    fun trackerPosition_hydratesStoredValue() {
+        val snap = preferencesOf(Keys.HOME_TRACKER_POSITION to "aboveDiary").toSettingsHydration(json)
+        assertEquals(HomeTrackerPosition.ABOVE_DIARY, snap.homeDisplay.trackerPosition)
     }
 
     @Test

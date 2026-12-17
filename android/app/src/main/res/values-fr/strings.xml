@@ -1181,6 +1181,9 @@
     <string name="home_display_active_calories_add_active_note">En mode ajout de la dépense active, la dépense fait automatiquement partie de la jauge.</string>
     <string name="home_display_group_nutrients">Cartes de nutriments</string>
     <string name="home_display_group_food_log">Journal alimentaire</string>
+    <string name="home_display_tracker_position">Position des suivis</string>
+    <string name="home_tracker_position_below">Sous le journal alimentaire</string>
+    <string name="home_tracker_position_above">Au-dessus du journal alimentaire</string>
     <string name="home_display_calorie_layout">Disposition des calories</string>
     <string name="home_calorie_layout_default">Par défaut</string>
     <string name="home_calorie_layout_gauge">Jauge en arc + chiffres</string>
@@ -2637,6 +2640,8 @@ macros rééquilibrées au nouveau total calorique</string>
         <item>accueil</item>
         <item>cartes</item>
         <item>nutriments</item>
+        <item>suivi</item>
+        <item>position</item>
     </string-array>
     <string-array name="settings_search_kw_calorie_gauge">
         <item>jauge</item>

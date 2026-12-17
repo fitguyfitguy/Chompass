@@ -1135,6 +1135,9 @@
     <string name="home_display_active_calories_add_active_note">În modul de adăugare a arderii active, arderea face automat parte din contor.</string>
     <string name="home_display_group_nutrients">Carduri de nutrienți</string>
     <string name="home_display_group_food_log">Jurnalul alimentar</string>
+    <string name="home_display_tracker_position">Poziția urmăririlor</string>
+    <string name="home_tracker_position_below">Sub jurnalul alimentar</string>
+    <string name="home_tracker_position_above">Deasupra jurnalului alimentar</string>
     <string name="home_display_calorie_layout">Aspect calorii</string>
     <string name="home_calorie_layout_default">Implicit</string>
     <string name="home_calorie_layout_gauge">Indicator în arc + cifre</string>
@@ -2630,6 +2633,8 @@ macro-urile reechilibrate la noul total caloric</string>
         <item>acasă</item>
         <item>carduri</item>
         <item>nutrienți</item>
+        <item>urmărire</item>
+        <item>poziție</item>
     </string-array>
     <string-array name="settings_search_kw_calorie_gauge">
         <item>contor</item>

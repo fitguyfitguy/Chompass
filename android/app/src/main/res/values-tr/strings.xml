@@ -1534,6 +1534,9 @@
     <string name="home_display_active_calories_add_active_note">Aktif ekleme modunda yakım otomatik olarak göstergenin parçasıdır.</string>
     <string name="home_display_group_nutrients">Besin kartları</string>
     <string name="home_display_group_food_log">Yemek kaydı</string>
+    <string name="home_display_tracker_position">Takipçi konumu</string>
+    <string name="home_tracker_position_below">Yemek kaydının altında</string>
+    <string name="home_tracker_position_above">Yemek kaydının üstünde</string>
     <string name="home_display_calorie_layout">Kalori düzeni</string>
     <string name="home_calorie_layout_default">Varsayılan</string>
     <string name="home_calorie_layout_gauge">Yay göstergesi + sayılar</string>
@@ -2633,6 +2636,8 @@ makrolar yeni kalori toplamına göre yeniden dengelenir</string>
         <item>ana ekran</item>
         <item>kartlar</item>
         <item>besinler</item>
+        <item>takipçi</item>
+        <item>konum</item>
     </string-array>
     <string-array name="settings_search_kw_calorie_gauge">
         <item>gösterge</item>

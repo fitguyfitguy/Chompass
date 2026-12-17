@@ -8,6 +8,7 @@ import app.chompass.models.HomeCalorieDisplayMode
 import app.chompass.models.HomeCalorieHeroLayout
 import app.chompass.models.HomeMacroCardLayout
 import app.chompass.models.HomeFoodLogLayout
+import app.chompass.models.HomeTrackerPosition
 import app.chompass.models.HomeDisplayPreferences
 import app.chompass.models.HomeTopNutrient
 import app.chompass.models.MealSchedule
@@ -436,6 +437,7 @@ internal fun Preferences.toSettingsHydration(json: Json): SettingsPrefsHydration
             fullNutrientNames = this[Keys.HOME_SLIM_FULL_NAMES] ?: false,
             foodLogLayout = HomeFoodLogLayout.fromStorage(this[Keys.HOME_FOOD_LOG_LAYOUT]),
             foodLogMacroChips = FoodLogMacroChip.fromStorage(this[Keys.FOOD_LOG_MACRO_CHIPS]),
+            trackerPosition = HomeTrackerPosition.fromStorage(this[Keys.HOME_TRACKER_POSITION]),
         ),
         mealSchedule = mealCatalog.toLegacySchedule(),
         mealCatalog = mealCatalog,

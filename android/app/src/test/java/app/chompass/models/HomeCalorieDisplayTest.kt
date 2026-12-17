@@ -444,6 +444,13 @@ class HomeCalorieDisplayTest {
         assertEquals(FoodLogMacroChip.DefaultSelection, FoodLogMacroChip.fromStorage(null))
     }
 
+    @Test
+    fun trackerPosition_defaultsBelowDiary() {
+        assertEquals(HomeTrackerPosition.BELOW_DIARY, HomeTrackerPosition.fromStorage(null))
+        assertEquals(HomeTrackerPosition.ABOVE_DIARY, HomeTrackerPosition.fromStorage("aboveDiary"))
+        assertEquals(HomeTrackerPosition.BELOW_DIARY, HomeTrackerPosition.fromStorage("future"))
+    }
+
     // --- #38: macro goals scale with the ring's projected day ---
 
     @Test

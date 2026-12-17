@@ -1109,6 +1109,9 @@
     <string name="home_display_active_calories_add_active_note">In modalità aggiunta consumo attivo, il consumo fa automaticamente parte dell\'anello.</string>
     <string name="home_display_group_nutrients">Card dei nutrienti</string>
     <string name="home_display_group_food_log">Registro alimentare</string>
+    <string name="home_display_tracker_position">Posizione dei monitoraggi</string>
+    <string name="home_tracker_position_below">Sotto il registro alimentare</string>
+    <string name="home_tracker_position_above">Sopra il registro alimentare</string>
     <string name="home_display_calorie_layout">Layout calorie</string>
     <string name="home_calorie_layout_default">Predefinito</string>
     <string name="home_calorie_layout_gauge">Misuratore ad arco + numeri</string>
@@ -2624,6 +2627,8 @@ macro riequilibrate al nuovo totale calorico</string>
         <item>home</item>
         <item>schede</item>
         <item>nutrienti</item>
+        <item>monitoraggio</item>
+        <item>posizione</item>
     </string-array>
     <string-array name="settings_search_kw_calorie_gauge">
         <item>misuratore</item>

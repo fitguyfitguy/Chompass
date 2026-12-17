@@ -51,6 +51,19 @@ enum class HomeFoodLogLayout(val storageKey: String) {
     }
 }
 
+/** Where the tracker cards sit relative to the diary on Home. */
+enum class HomeTrackerPosition(val storageKey: String) {
+    BELOW_DIARY("belowDiary"),
+    ABOVE_DIARY("aboveDiary");
+
+    companion object {
+        val Default = BELOW_DIARY
+
+        fun fromStorage(raw: String?): HomeTrackerPosition =
+            entries.firstOrNull { it.storageKey == raw } ?: Default
+    }
+}
+
 /** Macros shown on food-log rows (subset of core nutrients). */
 enum class FoodLogMacroChip(val storageKey: String) {
     PROTEIN("protein"),
@@ -149,6 +162,7 @@ data class HomeDisplayPreferences(
     val fullNutrientNames: Boolean = false,
     val foodLogLayout: HomeFoodLogLayout? = null,
     val foodLogMacroChips: List<FoodLogMacroChip> = FoodLogMacroChip.DefaultSelection,
+    val trackerPosition: HomeTrackerPosition = HomeTrackerPosition.Default,
 ) {
     /** Band and slim cards honor the toggle; classic always shows full names. */
     fun cardLabelRes(nutrient: HomeTopNutrient): Int =

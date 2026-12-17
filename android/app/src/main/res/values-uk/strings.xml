@@ -1080,6 +1080,9 @@
     <string name="home_display_active_calories_add_active_note">У режимі додавання активних витрат витрати автоматично входять до шкали.</string>
     <string name="home_display_group_nutrients">Картки поживних речовин</string>
     <string name="home_display_group_food_log">Щоденник харчування</string>
+    <string name="home_display_tracker_position">Положення трекерів</string>
+    <string name="home_tracker_position_below">Під щоденником харчування</string>
+    <string name="home_tracker_position_above">Над щоденником харчування</string>
     <string name="home_display_calorie_layout">Макет калорій</string>
     <string name="home_calorie_layout_default">Типовий</string>
     <string name="home_calorie_layout_gauge">Дуговий індикатор + числа</string>
@@ -2564,6 +2567,8 @@ LBM = вага × (1 − %жиру)</string>
         <item>головна</item>
         <item>картки</item>
         <item>поживні речовини</item>
+        <item>трекер</item>
+        <item>положення</item>
     </string-array>
     <string-array name="settings_search_kw_calorie_gauge">
         <item>шкала</item>

@@ -1111,6 +1111,9 @@
     <string name="home_display_active_calories_add_active_note">In de modus actieve verbranding toevoegen maakt de verbranding automatisch deel uit van de caloriemeter.</string>
     <string name="home_display_group_nutrients">Voedingsstofkaarten</string>
     <string name="home_display_group_food_log">Voedingslogboek</string>
+    <string name="home_display_tracker_position">Positie van trackers</string>
+    <string name="home_tracker_position_below">Onder het voedingslogboek</string>
+    <string name="home_tracker_position_above">Boven het voedingslogboek</string>
     <string name="home_display_calorie_layout">Calorie-indeling</string>
     <string name="home_calorie_layout_default">Standaard</string>
     <string name="home_calorie_layout_gauge">Boogmeter + cijfers</string>
@@ -2614,6 +2617,8 @@ macro\'s opnieuw verdeeld over het nieuwe calorieëntotaal</string>
         <item>startscherm</item>
         <item>kaarten</item>
         <item>voedingsstoffen</item>
+        <item>tracker</item>
+        <item>positie</item>
     </string-array>
     <string-array name="settings_search_kw_calorie_gauge">
         <item>meter</item>
