@@ -13,7 +13,10 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import java.io.File
 import java.time.LocalDate
+import java.time.YearMonth
+import java.util.UUID
 
 /**
  * Daily notes (#58a): the id is deterministic per date (so upsert-by-id ==
@@ -118,5 +121,52 @@ class NotesRepositoryTest {
         prefs.setNoteEntries(imported)
         assertEquals("from another device", r.noteFor(day)?.text)
         assertEquals(DailyNote.idFor(day), r.noteFor(day)?.id)
+    }
+
+    /**
+     * Codeberg #131. `date` used to default to `LocalDate.now()`, so the note
+     * saved today matched the default and a `Json` that omits defaults left
+     * the field out of the file. From the next day on it decoded as that
+     * day's note.
+     */
+    @Test
+    fun `a note saved today is stored with its date`() = runBlocking {
+        val app = RuntimeEnvironment.getApplication()
+        val r = repo(PreferencesStore(app))
+        val today = LocalDate.now()
+
+        r.setNote(today, "written today")
+
+        val raw = File(app.filesDir, "chompass-buckets/notes/${YearMonth.from(today)}.json").readText()
+        assertTrue("the stored row must carry its date: $raw", raw.contains("\"date\":\"$today\""))
+    }
+
+    /** Rows written before the fix carry no `date`; the day comes back from the id. */
+    @Test
+    fun `a stored row without a date reads as the day in its id`() = runBlocking {
+        val app = RuntimeEnvironment.getApplication()
+        val day = LocalDate.of(2020, 3, 8)
+        val root = File(app.filesDir, "chompass-buckets/notes").apply { mkdirs() }
+        File(root, "${YearMonth.from(day)}.json").writeText(
+            """[{"id":"${DailyNote.idFor(day)}","text":"old row"}]""",
+        )
+        val prefs = PreferencesStore(app)
+        val r = repo(prefs)
+
+        assertEquals(day, prefs.noteEntries.first().single().date)
+        assertEquals("old row", r.noteFor(day)?.text)
+        assertNull("an old row must not read as today's note", r.noteFor(LocalDate.now()))
+
+        // Removing it must look in the month its id names.
+        r.deleteNote(day)
+        assertEquals(0, prefs.noteEntries.first().size)
+    }
+
+    /** Any id that is not a per-day id keeps the old behaviour: the date is today. */
+    @Test
+    fun `a note without a per-day id dates today`() {
+        val id = UUID.randomUUID()
+        assertEquals(LocalDate.now(), DailyNote(id = id, text = "x").date)
+        assertNull(DailyNote.dateFor(id))
     }
 }

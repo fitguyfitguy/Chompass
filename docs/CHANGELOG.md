@@ -8,6 +8,10 @@ Contributor credits: an entry that ships someone's pull request names them as `b
 
 ## [Unreleased]
 
+### Fixed
+
+- **Daily notes stay on the day they were written** (Android): a note saved today showed again on the next day in place of that day's own note. Notes saved before this fix move back to their own day. Closes Codeberg [#131](https://codeberg.org/fitguy/Chompass/issues/131) by @sothisismeok
+
 ## [6.6.2] - 2026-12-17
 
 ### Added
