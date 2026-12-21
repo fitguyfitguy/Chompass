@@ -3,6 +3,7 @@ package app.chompass.ui.progress
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -111,29 +112,34 @@ internal fun AddWeightDialog(
             enter = expandVertically(expandFrom = Alignment.Top, animationSpec = AppMotion.spatialSpring()),
             exit = shrinkVertically(shrinkTowards = Alignment.Top, animationSpec = AppMotion.spatialSpring()),
         ) {
-            DateWheelPicker(
-                selected = pickedDate,
-                onSelect = { pickedDate = it },
-                minYear = LocalDate.now().year - 10,
-                maxYear = LocalDate.now().year,
-                onTypedDraftChange = { typedDateDigits = it },
-                modifier = Modifier.fillMaxWidth()
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                ChompassTextField(
-                    value = hourText,
-                    onValueChange = { hourText = it.filter(Char::isDigit).take(2) },
-                    placeholder = stringResource(R.string.placeholder_hour),
-                    singleLine = true,
-                    modifier = Modifier.weight(1f)
+            // AnimatedVisibility stacks its children at the origin, so the two
+            // blocks need one column: wheels above, time fields below (Codeberg #231).
+            Column(Modifier.fillMaxWidth()) {
+                DateWheelPicker(
+                    selected = pickedDate,
+                    onSelect = { pickedDate = it },
+                    minYear = LocalDate.now().year - 10,
+                    maxYear = LocalDate.now().year,
+                    onTypedDraftChange = { typedDateDigits = it },
+                    modifier = Modifier.fillMaxWidth()
                 )
-                ChompassTextField(
-                    value = minuteText,
-                    onValueChange = { minuteText = it.filter(Char::isDigit).take(2) },
-                    placeholder = stringResource(R.string.placeholder_minute),
-                    singleLine = true,
-                    modifier = Modifier.weight(1f)
-                )
+                Spacer(Modifier.height(12.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    ChompassTextField(
+                        value = hourText,
+                        onValueChange = { hourText = it.filter(Char::isDigit).take(2) },
+                        placeholder = stringResource(R.string.placeholder_hour),
+                        singleLine = true,
+                        modifier = Modifier.weight(1f)
+                    )
+                    ChompassTextField(
+                        value = minuteText,
+                        onValueChange = { minuteText = it.filter(Char::isDigit).take(2) },
+                        placeholder = stringResource(R.string.placeholder_minute),
+                        singleLine = true,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
             }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
@@ -213,29 +219,34 @@ internal fun AddBodyFatDialog(
             enter = expandVertically(expandFrom = Alignment.Top, animationSpec = AppMotion.spatialSpring()),
             exit = shrinkVertically(shrinkTowards = Alignment.Top, animationSpec = AppMotion.spatialSpring()),
         ) {
-            DateWheelPicker(
-                selected = pickedDate,
-                onSelect = { pickedDate = it },
-                minYear = LocalDate.now().year - 10,
-                maxYear = LocalDate.now().year,
-                onTypedDraftChange = { typedDateDigits = it },
-                modifier = Modifier.fillMaxWidth()
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                ChompassTextField(
-                    value = hourText,
-                    onValueChange = { hourText = it.filter(Char::isDigit).take(2) },
-                    placeholder = stringResource(R.string.placeholder_hour),
-                    singleLine = true,
-                    modifier = Modifier.weight(1f)
+            // AnimatedVisibility stacks its children at the origin, so the two
+            // blocks need one column: wheels above, time fields below (Codeberg #231).
+            Column(Modifier.fillMaxWidth()) {
+                DateWheelPicker(
+                    selected = pickedDate,
+                    onSelect = { pickedDate = it },
+                    minYear = LocalDate.now().year - 10,
+                    maxYear = LocalDate.now().year,
+                    onTypedDraftChange = { typedDateDigits = it },
+                    modifier = Modifier.fillMaxWidth()
                 )
-                ChompassTextField(
-                    value = minuteText,
-                    onValueChange = { minuteText = it.filter(Char::isDigit).take(2) },
-                    placeholder = stringResource(R.string.placeholder_minute),
-                    singleLine = true,
-                    modifier = Modifier.weight(1f)
-                )
+                Spacer(Modifier.height(12.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    ChompassTextField(
+                        value = hourText,
+                        onValueChange = { hourText = it.filter(Char::isDigit).take(2) },
+                        placeholder = stringResource(R.string.placeholder_hour),
+                        singleLine = true,
+                        modifier = Modifier.weight(1f)
+                    )
+                    ChompassTextField(
+                        value = minuteText,
+                        onValueChange = { minuteText = it.filter(Char::isDigit).take(2) },
+                        placeholder = stringResource(R.string.placeholder_minute),
+                        singleLine = true,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
             }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
