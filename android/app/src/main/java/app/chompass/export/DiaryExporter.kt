@@ -10,15 +10,16 @@ import app.chompass.models.GoalJournalEntry
 import app.chompass.models.MacroPlanResolver
 import app.chompass.models.ServingUnitOption
 import app.chompass.models.UserProfile
+import app.chompass.models.WeekStartDay
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
-import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import java.time.temporal.TemporalAdjusters
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 import kotlin.math.max
@@ -51,16 +52,22 @@ object DiaryExporter {
     private fun LocalDate.of(entry: FoodEntry): Boolean =
         entry.timestamp.atZone(zone).toLocalDate() == this
 
+    /**
+     * Inclusive day window for a range. "This week" starts on the day the
+     * Week Starts On setting names. [today] is a parameter so the window can
+     * be checked on a fixed date.
+     */
     fun resolveRange(
         range: DiaryRange,
         customStart: LocalDate,
         customEnd: LocalDate,
         entries: List<FoodEntry>,
+        weekStartDay: WeekStartDay,
+        today: LocalDate = LocalDate.now(),
     ): Pair<LocalDate, LocalDate> {
-        val today = LocalDate.now()
         return when (range) {
             DiaryRange.TODAY -> today to today
-            DiaryRange.THIS_WEEK -> today.with(DayOfWeek.MONDAY) to today
+            DiaryRange.THIS_WEEK -> today.with(TemporalAdjusters.previousOrSame(weekStartDay.javaDay)) to today
             DiaryRange.THIS_MONTH -> today.withDayOfMonth(1) to today
             DiaryRange.ALL_TIME -> {
                 val earliest = entries.minOfOrNull { it.timestamp.atZone(zone).toLocalDate() } ?: today

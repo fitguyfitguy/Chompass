@@ -147,7 +147,7 @@ fun ExportDiarySheet(
                     val goalJournal = container.prefs.goalJournal.first()
                     val untrackedIso = container.prefs.untrackedDays.first()
                     val untrackedKcalIso = container.prefs.untrackedKcalByDay.first()
-                    val (lo, hi) = DiaryExporter.resolveRange(range, customStart, customEnd, entries)
+                    val (lo, hi) = DiaryExporter.resolveRange(range, customStart, customEnd, entries, container.prefs.weekStartDay.first())
                     val untrackedDates = untrackedIso.mapNotNull { runCatching { java.time.LocalDate.parse(it) }.getOrNull() }.toSet()
                     val untrackedKcalByDay = untrackedKcalIso.mapNotNull { (k, v) ->
                         runCatching { java.time.LocalDate.parse(k) to v }.getOrNull()
