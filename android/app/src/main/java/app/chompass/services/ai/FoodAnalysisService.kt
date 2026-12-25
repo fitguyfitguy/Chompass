@@ -193,9 +193,14 @@ internal fun entryConstituentsRuleFor(kind: EntryConstituentPromptKind): String 
     EntryConstituentPromptKind.LEAN -> ""
 }
 
+/** EU labels print salt in grams; sodium is about 400 mg per gram of salt. */
+private const val ENTRY_SALT_RULE =
+    "When a nutrition label prints salt but no sodium, give sodium as 400 mg per gram of salt."
+
 /** #68: the lean schema has no micro fields, so no mg/mcg units sentence. */
 internal fun entryNutrientUnitsFor(kind: EntryConstituentPromptKind): String =
-    if (kind == EntryConstituentPromptKind.LEAN) ENTRY_NUTRIENT_UNITS_LEAN else ENTRY_NUTRIENT_UNITS
+    if (kind == EntryConstituentPromptKind.LEAN) ENTRY_NUTRIENT_UNITS_LEAN
+    else ENTRY_NUTRIENT_UNITS + " " + ENTRY_SALT_RULE
 
 /**
  * Missing-field keys for the fill prompt, in stable display order. Micro
@@ -1899,7 +1904,7 @@ class FoodAnalysisService(
             Respond ONLY with JSON:
             {"name":"...","calories_per_100g":0.0,"protein_per_100g":0.0,"carbs_per_100g":0.0,"fat_per_100g":0.0,"serving_size_grams":0.0,"sugar_per_100g":0.0,"added_sugar_per_100g":0.0,"fiber_per_100g":0.0,"saturated_fat_per_100g":0.0,"monounsaturated_fat_per_100g":0.0,"polyunsaturated_fat_per_100g":0.0,"cholesterol_per_100g":0.0,"sodium_per_100g":0.0,"potassium_per_100g":0.0,"trans_fat_per_100g":0.0,"calcium_per_100g":0.0,"iron_per_100g":0.0,"magnesium_per_100g":0.0,"zinc_per_100g":0.0,"vitamin_a_per_100g":0.0,"vitamin_c_per_100g":0.0,"vitamin_d_per_100g":0.0,"vitamin_b12_per_100g":0.0,"vitamin_e_per_100g":0.0,"vitamin_k_per_100g":0.0,"folate_per_100g":0.0,"omega_3_per_100g":0.0,"caffeine_per_100g":0.0,"unit_options":[]}
             The [] in unit_options above is only a JSON shape placeholder; replace it with options when a non-gram unit is visible.
-            All values should be numbers. If serving size or any nutrient is not available, use null. unit_options is required when a non-gram label serving unit is visible, such as slice, piece, tbsp, cup, ml, fl oz, can, or packet. Do not copy any sample number; use the quantity shown on the label. Use [] only when no non-gram unit is visible. Do not include g/grams in unit_options.
+            All values should be numbers. Keep the values as the label prints them. If serving size or a nutrient is not on the label, use null, never 0. If the label prints salt but no sodium, give sodium as 400 mg per gram of salt. unit_options is required when a non-gram label serving unit is visible, such as slice, piece, tbsp, cup, ml, fl oz, can, or packet. Do not copy any sample number; use the quantity shown on the label. Use [] only when no non-gram unit is visible. Do not include g/grams in unit_options.
         """.trimIndent()
         val raw = callAi(prompt, imageBytes, op = "analyzeLabel")
         val analysis = PerfLog.measure("analyzeLabel", "parse", "chars=${raw.length}") { FoodJsonParser.parseLabel(raw) }

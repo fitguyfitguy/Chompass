@@ -14,6 +14,7 @@ Contributor credits: an entry that ships someone's pull request names them as `b
 - **The time fields sit below the date wheels in Log Weight and Log Body Fat** (Android): with Advanced open, the hour and minute fields were drawn on top of the date wheels. By DontBlameMe. Closes Codeberg [#231](https://codeberg.org/fitguy/Chompass/issues/231)
 - **"This week" export follows the Week Starts On setting** (Android): the diary export ranged This week began on Monday whatever the week start was set to. It now begins on the day chosen under Settings → Display → Week Starts On. By DontBlameMe.
 - **Diary import reads short dates and times** (Android + web): a hand-edited diary file with a date like 2026-8-5 or a time like 7:05 now imports as written. Before, the app refused such a file, and the web app stored the short date as written, so the entry showed on no day. By DontBlameMe.
+- **Sodium from salt on a nutrition label** (Android + web): when a photographed label prints salt and no sodium, the estimate now derives sodium from the salt value. The Android label scan also leaves a nutrient the label does not list empty, instead of entering 0. By DontBlameMe.
 
 ## [6.6.2] - 2026-12-17
 
