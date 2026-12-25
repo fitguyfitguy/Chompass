@@ -386,7 +386,7 @@ export class UnsupportedFormatError extends Error {}
 
 /**
  * Import leniency for hand-edited files, the same as DiaryImporter on Android:
- * `2026-8-5` is read as `2026-08-05`. Anything else comes back as received.
+ * `2026-8-5` is read as `2026-08-05`. Other shapes come back as received.
  * @param {string} raw
  * @returns {string}
  */
@@ -397,14 +397,15 @@ export function normalizeDiaryDate(raw) {
 }
 
 /**
- * `7:05` is read as `07:05`; the rest comes back as received.
+ * `7:05`, `7:05:30` and `7:05:30.25` are read with a two-digit hour; other
+ * shapes come back as received.
  * @param {string} raw
  * @returns {string}
  */
 export function normalizeDiaryTime(raw) {
   if (typeof raw !== "string") return raw;
   const trimmed = raw.trim();
-  return /^\d:/.test(trimmed) ? `0${trimmed}` : raw;
+  return /^\d:\d{2}(?::\d{2}(?:\.\d+)?)?$/.test(trimmed) ? `0${trimmed}` : raw;
 }
 
 /**

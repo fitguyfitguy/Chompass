@@ -163,12 +163,13 @@ test("one-digit day dates and item times import as ISO dates (matches Android)",
         items: [
           { name: "Oats", calories: 100, proteinG: 10, carbsG: 5, fatG: 2, time: "7:05" },
           { name: "Tea", calories: 2, proteinG: 0, carbsG: 0, fatG: 0, time: "19:30:15.250" },
+          { name: "Malt", calories: 0, proteinG: 0, carbsG: 0, fatG: 0, time: "7:5" },
         ],
       }],
     }],
   };
   const entries = importDiary(doc, () => "fixed-id");
-  assert.deepEqual(entries.map((e) => [e.date, e.time]), [["2026-08-05", "07:05"], ["2026-08-05", "19:30:15.250"]]);
+  assert.deepEqual(entries.map((e) => [e.date, e.time]), [["2026-08-05", "07:05"], ["2026-08-05", "19:30:15.250"], ["2026-08-05", "7:5"]]);
 });
 
 test("untracked day dates are read the same way", () => {
