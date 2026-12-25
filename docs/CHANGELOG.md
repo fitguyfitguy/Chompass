@@ -13,6 +13,7 @@ Contributor credits: an entry that ships someone's pull request names them as `b
 - **Daily notes stay on the day they were written** (Android): a note saved today showed again on the next day in place of that day's own note. Notes saved before this fix move back to their own day. Closes Codeberg [#131](https://codeberg.org/fitguy/Chompass/issues/131) by @sothisismeok
 - **The time fields sit below the date wheels in Log Weight and Log Body Fat** (Android): with Advanced open, the hour and minute fields were drawn on top of the date wheels. By DontBlameMe. Closes Codeberg [#231](https://codeberg.org/fitguy/Chompass/issues/231)
 - **"This week" export follows the Week Starts On setting** (Android): the diary export ranged This week began on Monday whatever the week start was set to. It now begins on the day chosen under Settings → Display → Week Starts On. By DontBlameMe.
+- **Diary import reads short dates and times** (Android + web): a hand-edited diary file with a date like 2026-8-5 or a time like 7:05 now imports as written. Before, the app refused such a file, and the web app stored the short date as written, so the entry showed on no day. By DontBlameMe.
 
 ## [6.6.2] - 2026-12-17
 

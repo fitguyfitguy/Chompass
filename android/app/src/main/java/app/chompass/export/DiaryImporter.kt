@@ -200,14 +200,25 @@ object DiaryImporter {
         return out
     }
 
+    /** ISO first; a hand-edited `2026-8-5` (one-digit month or day) is accepted too. */
     private fun parseDate(raw: String): LocalDate? =
-        runCatching { LocalDate.parse(raw.trim()) }.getOrNull()
+        runCatching { LocalDate.parse(padSingleDigitDateParts(raw.trim())) }.getOrNull()
 
+    /** ISO first; a hand-edited `7:05` (one-digit hour) is accepted too. */
     private fun parseTime(raw: String?): LocalTime? {
         val cleaned = raw?.trim().orEmpty()
         if (cleaned.isEmpty()) return null
-        return runCatching { LocalTime.parse(cleaned) }.getOrNull()
+        return runCatching { LocalTime.parse(padSingleDigitHour(cleaned)) }.getOrNull()
     }
+
+    private fun padSingleDigitDateParts(raw: String): String {
+        val parts = raw.split('-')
+        if (parts.size != 3) return raw
+        return parts.mapIndexed { i, part -> if (i > 0 && part.length == 1) "0$part" else part }.joinToString("-")
+    }
+
+    private fun padSingleDigitHour(raw: String): String =
+        if (raw.length >= 2 && raw[1] == ':' && raw[0] in '0'..'9') "0$raw" else raw
 
     /** #122: additive ISO-8601 instant on diary items; null when absent/unparsable. */
     private fun parseInstant(raw: String?): Instant? {

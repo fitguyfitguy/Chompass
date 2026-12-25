@@ -406,6 +406,47 @@ class DiaryImporterTest {
         )
     }
 
+    @Test
+    fun `one digit day dates and item times are read as written`() {
+        val json = """
+            {
+              "export": { "app": "Chompass", "format_version": "1.6" },
+              "days": [{
+                "date": "2026-8-5",
+                "meals": [{
+                  "type": "breakfast",
+                  "items": [
+                    { "name": "Oats", "calories": 100, "protein_g": 10.0, "carbs_g": 5.0, "fat_g": 2.0, "time": "7:05" },
+                    { "name": "Tea", "calories": 2, "protein_g": 0.0, "carbs_g": 0.0, "fat_g": 0.0, "time": "19:30:15.250" }
+                  ]
+                }]
+              }]
+            }
+        """.trimIndent()
+
+        val result = DiaryImporter.parse(json, ZoneOffset.UTC)
+
+        assertTrue(result is DiaryImportResult.Success)
+        val entries = (result as DiaryImportResult.Success).entries
+        assertEquals(
+            LocalDate.of(2026, 8, 5).atTime(7, 5).atZone(ZoneOffset.UTC).toInstant(),
+            entries[0].timestamp,
+        )
+        assertEquals(
+            LocalDate.of(2026, 8, 5).atTime(19, 30, 15, 250_000_000).atZone(ZoneOffset.UTC).toInstant(),
+            entries[1].timestamp,
+        )
+    }
+
+    @Test
+    fun `impossible day dates are still rejected`() {
+        for (date in listOf("2026-13-05", "2026-02-30", "2026-8-32")) {
+            val json = """{"export":{"app":"Chompass","format_version":"1.6"},"days":[{"date":"$date","meals":[]}]}"""
+            val result = DiaryImporter.parse(json, ZoneOffset.UTC)
+            assertTrue("$date: $result", result is DiaryImportResult.Malformed)
+        }
+    }
+
     private fun oneMeal(): String = """
         [{
           "type": "breakfast",

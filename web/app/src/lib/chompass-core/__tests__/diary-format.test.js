@@ -1,7 +1,7 @@
 // @ts-check
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { importDiary, exportDiary, DIARY_FORMAT_VERSION, DIARY_IMPORT_VERSIONS, UnsupportedFormatError } from "../diary-format.js";
+import { importDiary, importDiaryUntracked, exportDiary, DIARY_FORMAT_VERSION, DIARY_IMPORT_VERSIONS, UnsupportedFormatError } from "../diary-format.js";
 import { loadParityFixture } from "../../parity-fixtures.js";
 
 let seq = 0;
@@ -151,6 +151,29 @@ test("importDiary ignores day notes and still imports food", () => {
   const entries = importDiary(doc, idGen);
   assert.equal(entries.length, 1);
   assert.equal(entries[0].name, "Oats");
+});
+
+test("one-digit day dates and item times import as ISO dates (matches Android)", () => {
+  const doc = {
+    export: { app: "Chompass", format_version: "1.6" },
+    days: [{
+      date: "2026-8-5",
+      meals: [{
+        type: "breakfast",
+        items: [
+          { name: "Oats", calories: 100, proteinG: 10, carbsG: 5, fatG: 2, time: "7:05" },
+          { name: "Tea", calories: 2, proteinG: 0, carbsG: 0, fatG: 0, time: "19:30:15.250" },
+        ],
+      }],
+    }],
+  };
+  const entries = importDiary(doc, () => "fixed-id");
+  assert.deepEqual(entries.map((e) => [e.date, e.time]), [["2026-08-05", "07:05"], ["2026-08-05", "19:30:15.250"]]);
+});
+
+test("untracked day dates are read the same way", () => {
+  const untracked = importDiaryUntracked({ days: [{ date: "2026-8-5", untracked: true, untracked_kcal: 300 }] });
+  assert.deepEqual(untracked, { dates: ["2026-08-05"], kcalByDate: { "2026-08-05": 300 } });
 });
 
 test("diary items carry an additive timestamp instant, import prefers it (#122)", () => {

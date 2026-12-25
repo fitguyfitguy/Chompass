@@ -274,7 +274,7 @@ function itemFromWire(wire, date, mealType, idGen) {
     fatG: wire.fat_g,
     mealType,
     date: instant?.date ?? date,
-    time: instant?.time ?? wire.time,
+    time: instant?.time ?? normalizeDiaryTime(wire.time),
     source: WIRE_TO_SOURCE[wire.source] ?? "ai_estimated",
     note: wire.note ?? null,
     grounding: groundingFromWire(wire.grounding ?? null),
@@ -385,6 +385,29 @@ export function exportDiary({ entries, targets = {}, dateRange, notes = [], meal
 export class UnsupportedFormatError extends Error {}
 
 /**
+ * Import leniency for hand-edited files, the same as DiaryImporter on Android:
+ * `2026-8-5` is read as `2026-08-05`. Anything else comes back as received.
+ * @param {string} raw
+ * @returns {string}
+ */
+export function normalizeDiaryDate(raw) {
+  if (typeof raw !== "string") return raw;
+  const m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(raw.trim());
+  return m ? `${m[1]}-${pad2(Number(m[2]))}-${pad2(Number(m[3]))}` : raw;
+}
+
+/**
+ * `7:05` is read as `07:05`; the rest comes back as received.
+ * @param {string} raw
+ * @returns {string}
+ */
+export function normalizeDiaryTime(raw) {
+  if (typeof raw !== "string") return raw;
+  const trimmed = raw.trim();
+  return /^\d:/.test(trimmed) ? `0${trimmed}` : raw;
+}
+
+/**
  * Parse a diary export document into flat FoodEntry records.
  * @param {any} doc
  * @param {() => string} [idGen] defaults to crypto.randomUUID
@@ -404,7 +427,7 @@ export function importDiary(doc, idGen = () => crypto.randomUUID()) {
   for (const day of doc.days ?? []) {
     for (const meal of day.meals ?? []) {
       for (const item of meal.items ?? []) {
-        entries.push(itemFromWire(item, day.date, meal.type, idGen));
+        entries.push(itemFromWire(item, normalizeDiaryDate(day.date), meal.type, idGen));
       }
     }
   }
@@ -422,9 +445,10 @@ export function importDiaryUntracked(doc) {
   const kcalByDate = {};
   for (const day of doc?.days ?? []) {
     if (day?.untracked === true && typeof day.date === "string") {
-      dates.push(day.date);
+      const date = normalizeDiaryDate(day.date);
+      dates.push(date);
       if (typeof day.untracked_kcal === "number" && day.untracked_kcal >= 0) {
-        kcalByDate[day.date] = day.untracked_kcal;
+        kcalByDate[date] = day.untracked_kcal;
       }
     }
   }
