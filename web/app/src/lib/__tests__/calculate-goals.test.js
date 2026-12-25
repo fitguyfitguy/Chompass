@@ -319,16 +319,17 @@ const trustedForecast = /** @type {any} */ ({ weightEntriesUsed: 6, weightSpanDa
 /**
  * @param {string} reply
  * @param {any} forecast
+ * @param {any} [profile]
  * @returns {Promise<import("../ai/calculate-goals.js").GoalCalculation>}
  */
-async function answerWith(reply, forecast) {
+async function answerWith(reply, forecast, profile = bandProfile) {
   const original = PROVIDERS.anthropic.send;
   PROVIDERS.anthropic.send = async () => ({ text: reply });
   try {
     return await calculateGoalsWithAi({
       providerId: "anthropic",
       config: { apiKey: "test-key", model: "claude-haiku-4-5" },
-      profile: bandProfile,
+      profile,
       forecast,
       prefsOverride: /** @type {any} */ ({ aiFeaturesEnabled: true }),
     });
@@ -360,5 +361,13 @@ test("calculateGoalsWithAi_trustedLogsKeepTheModelAnswer", async () => {
 test("calculateGoalsWithAi_answerInsideTheBandIsUntouched", async () => {
   const result = await answerWith(`{"calories":2450,"protein":136,"carbs":257,"fat":45,"reason":"ok"}`, thinForecast);
   assert.equal(result.calories, 2450);
+  assert.equal(result.reason, "ok");
+});
+
+test("calculateGoalsWithAi_lockedCaloriesSkipTheBand", async () => {
+  // The pin survives applyingAiGoals whatever the answer says, so the band has nothing to guard.
+  const locked = { ...bandProfile, customCalories: 1900, caloriesLocked: true };
+  const result = await answerWith(`{"calories":3200,"protein":160,"carbs":300,"fat":80,"reason":"ok"}`, thinForecast, /** @type {any} */ (locked));
+  assert.equal(result.calories, 3200);
   assert.equal(result.reason, "ok");
 });

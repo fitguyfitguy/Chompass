@@ -246,6 +246,9 @@ export async function calculateGoalsWithAi({
   });
   const parsed = parseGoalCalculation(response.text);
   const clamped = { ...parsed, calories: clampAutoCalories(parsed.calories, profile) };
+  // A locked calorie target is not replaced by this answer (applyingAiGoals keeps the
+  // pin), so the band has nothing to guard. Mirrors Android's caloriesLocked early return.
+  if (profile.caloriesLocked) return clamped;
   // AI-RECALC thin-logs band (mirrors Android's SMART-tier guard): with logs too thin to
   // trust, the calories stay within 12% of the formula target. The PWA has no measured
   // maintenance, so the formula target is its only anchor.
