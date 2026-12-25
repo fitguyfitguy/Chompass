@@ -5,6 +5,7 @@ import app.chompass.data.FreshDataStoreRule
 import app.chompass.data.GoalRecalcTierOverride
 import app.chompass.data.PreferencesStore
 import app.chompass.models.AIProvider
+import app.chompass.models.CalorieSafety
 import app.chompass.models.FoodEntry
 import app.chompass.models.FoodSource
 import app.chompass.models.UserProfile
@@ -22,6 +23,7 @@ import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -203,5 +205,29 @@ class GoalTierOverrideTest {
             body.contains("RAW INTAKE, last 14 days"),
         )
         assertEquals(GoalRecalcTier.SMART, result.tier)
+    }
+
+    @Test
+    fun smartThinLogs_keepsAnswerWithinBandOfFormula() = runBlocking {
+        prefs.setSelectedAIProvider(AIProvider.OPENROUTER)
+        prefs.setSelectedAIModel("my-local-model")
+        val service = newService()
+        server.enqueue(
+            MockResponse().setResponseCode(200)
+                .setBody(completion("""{"calories":1300,"protein":136,"carbs":257,"fat":45,"reason":"far below"}""")),
+        )
+
+        val result = service.calculateGoals(
+            profile(), thinForecast(), heightMetric = true, weightMetric = true,
+            weights = weights, foods = foods,
+        )
+
+        assertEquals(GoalRecalcTier.SMART, result.tier)
+        val lifted = CalorieSafety.clampAuto(1300, profile())
+        val expected = CalorieSafety.thinLogsBandCalories(lifted, profile().dailyCalories)
+        assertTrue("thin logs must pull a far-off SMART answer", expected > lifted)
+        assertEquals(expected, result.calories)
+        assertEquals(1300, result.report?.clampedFrom)
+        assertNull(result.reason)
     }
 }

@@ -271,6 +271,47 @@ export function clampAutoCalories(raw, profile) {
   return Math.min(ceiling, Math.max(floor, Math.trunc(raw)));
 }
 
+/** AI-RECALC empirical-gate minimums; mirror the ones in Android GoalRecalcReport.kt. */
+const EMPIRICAL_MIN_WEIGH_INS = 4;
+const EMPIRICAL_MIN_SPAN_DAYS = 14;
+const EMPIRICAL_MIN_FOOD_DAYS = 4;
+
+/** AI-RECALC thin-logs band: with logs too thin to trust, an AI calorie target stays within
+ *  this share of the app's own target. Mirrors Kotlin CalorieSafety.THIN_LOGS_BAND. */
+export const THIN_LOGS_BAND = 0.12;
+
+/**
+ * AI-RECALC thin-logs band. Mirrors Kotlin CalorieSafety.thinLogsBandCalories; pinned by
+ * the `thinLogsBand` goldens in testdata/parity/formulas-expected.json.
+ * @param {number} modelCalories
+ * @param {number} anchorCalories
+ */
+export function thinLogsBandCalories(modelCalories, anchorCalories) {
+  const margin = Math.round(anchorCalories * THIN_LOGS_BAND);
+  return Math.min(anchorCalories + margin, Math.max(anchorCalories - margin, modelCalories));
+}
+
+/**
+ * Can the model's own maintenance judgment stand? Mirrors Kotlin `trustEmpiricalLogs`
+ * (GoalRecalcReport.kt); pinned by the `empiricalGate` goldens. Thin logs, or an implied
+ * maintenance below the CAL-SAFE floor, say no.
+ * @param {ReturnType<import('./forecast.js').computeWeightForecast>|null|undefined} forecast absent when there is no forecast yet
+ * @param {number} safetyFloor CAL-SAFE floor in kcal
+ * @returns {boolean}
+ */
+export function trustEmpiricalLogs(forecast, safetyFloor) {
+  const usable =
+    (forecast?.weightEntriesUsed ?? 0) >= EMPIRICAL_MIN_WEIGH_INS &&
+    (forecast?.weightSpanDays ?? 0) >= EMPIRICAL_MIN_SPAN_DAYS &&
+    (forecast?.daysOfFoodData ?? 0) >= EMPIRICAL_MIN_FOOD_DAYS;
+  if (!usable) return false;
+  const observed = forecast?.observedWeeklyChangeKg ?? null;
+  if (observed == null) return true;
+  const loggedDayAvg = forecast?.loggedDayAvgCalories ?? null;
+  const loggedAvg = loggedDayAvg != null && loggedDayAvg > 0 ? loggedDayAvg : (forecast?.avgDailyCalories ?? 0);
+  return loggedAvg - Math.trunc((observed * KCAL_PER_KG_BODY_MASS) / 7) >= safetyFloor;
+}
+
 /**
  * CAL-ADJ + CAL-SAFE: daily calorie target.
  * Custom pins are returned as-is (manual override). Formula path is clamped.

@@ -3,6 +3,7 @@ package app.chompass.models
 import app.chompass.parity.ParityFixtures
 import app.chompass.services.KetoCarbRecommendationService
 import app.chompass.services.WeightForecastMath
+import app.chompass.services.trustEmpiricalLogs
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -111,6 +112,32 @@ class CalculationGoldenScenariosTest(
             return
         }
 
+        if (scenario.optString("kind") == "thinLogsBand") {
+            val input = scenario.getJSONObject("input")
+            assertEquals(
+                scenarioId,
+                scenario.getJSONObject("expect").getInt("calories"),
+                CalorieSafety.thinLogsBandCalories(input.getInt("modelCalories"), input.getInt("anchorCalories")),
+            )
+            return
+        }
+        if (scenario.optString("kind") == "empiricalGate") {
+            val input = scenario.getJSONObject("input")
+            assertEquals(
+                scenarioId,
+                scenario.getJSONObject("expect").getBoolean("trustEmpirical"),
+                trustEmpiricalLogs(
+                    weighIns = input.getInt("weightEntriesUsed"),
+                    spanDays = input.getInt("weightSpanDays"),
+                    foodDays = input.getInt("daysOfFoodData"),
+                    loggedDayAvg = input.getInt("loggedDayAvgCalories"),
+                    calendarAvg = input.getInt("avgDailyCalories"),
+                    observedWeeklyChangeKg = if (input.isNull("observedWeeklyChangeKg")) null else input.getDouble("observedWeeklyChangeKg"),
+                    safetyFloor = CalorieSafety.floorKcal(input.getDouble("bmr")),
+                ),
+            )
+            return
+        }
         val profile = profileFrom(scenario.getJSONObject("profile"))
         val expect = scenario.getJSONObject("expect")
 

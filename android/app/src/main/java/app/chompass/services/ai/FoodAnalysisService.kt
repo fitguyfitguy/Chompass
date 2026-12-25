@@ -51,6 +51,7 @@ import app.chompass.services.PerfLog
 import app.chompass.services.WeightForecast
 import app.chompass.services.buildGoalCalculationReport
 import app.chompass.services.empiricalSignals
+import app.chompass.services.smartThinLogsGuard
 import app.chompass.ui.home.AnalysisPreviewSource
 import app.chompass.ui.home.EntryAnalysisPhase
 import app.chompass.ui.home.FoodAnalysisProgress
@@ -605,24 +606,24 @@ class FoodAnalysisService(
             },
         )
         if (profile.caloriesLocked) return clamped
-        // SMART (cloud) tier: the model judged the raw series itself — no deterministic
-        // snap beyond the CAL-SAFE clamp above and the parser ranges. Enforcement below
-        // is for the SAFE (on-device) tier only (and test delegates, which leave the
-        // tier unset and keep the historical behavior).
-        if (trace.tier == GoalRecalcTier.SMART) return clamped
-        // Deterministic enforcement of the empirical-data gate. A small on-device model
-        // can drift to a BMR-ish round number (e.g. 1800 when the formula says 1980) that
-        // passes CAL-SAFE, so when the observed data is NOT trustworthy (thin logs,
-        // disagreeing trends, or implied maintenance below the BMR floor) the calories are
-        // snapped to the anchor the prompt named: measured Health Connect maintenance +
-        // goal pace when available, else the formula target. Macros follow the formula so
-        // 4*protein + 4*carbs + 9*fat stays near calories (Settings re-fits rounding).
+        val anchorCalories = anchorCaloriesFor(profile, measuredTdee)
+        // SMART (cloud) tier: the model judged the raw series itself, so with trustworthy
+        // logs its answer stands. With thin logs a weak cloud model can still state a
+        // maintenance far from the app's own number (a 2,500 goal answered at 1,300), so
+        // the calories stay within the thin-logs band around the anchor below.
+        if (trace.tier == GoalRecalcTier.SMART) {
+            return smartThinLogsGuard(clamped, signals.trustEmpirical, anchorCalories)
+        }
+        // Deterministic enforcement of the empirical-data gate for the SAFE (on-device) tier
+        // (and test delegates, which leave the tier unset and keep the historical behavior).
+        // A small on-device model can drift to a BMR-ish round number (e.g. 1800 when the
+        // formula says 1980) that passes CAL-SAFE, so when the observed data is NOT
+        // trustworthy (thin logs, disagreeing trends, or implied maintenance below the BMR
+        // floor) the calories are snapped to the anchor the prompt named: measured Health
+        // Connect maintenance + goal pace when available, else the formula target. Macros
+        // follow the formula so 4*protein + 4*carbs + 9*fat stays near calories (Settings
+        // re-fits rounding).
         if (!signals.trustEmpirical) {
-            val anchorCalories = if (measuredTdee != null) {
-                CalorieSafety.clampAuto(measuredTdee + profile.calorieAdjustment, profile.bmr, measuredTdee.toDouble())
-            } else {
-                profile.dailyCalories
-            }
             if (clamped.calories == anchorCalories) return clamped
             return clamped.copy(
                 calories = anchorCalories,
@@ -660,6 +661,15 @@ class FoodAnalysisService(
         }
         return clamped
     }
+
+    /** The app's own calorie target, the anchor both tiers enforce against: measured
+     *  maintenance + goal pace when Energy Burn is on, else the formula target. */
+    private fun anchorCaloriesFor(profile: UserProfile, measuredTdee: Int?): Int =
+        if (measuredTdee != null) {
+            CalorieSafety.clampAuto(measuredTdee + profile.calorieAdjustment, profile.bmr, measuredTdee.toDouble())
+        } else {
+            profile.dailyCalories
+        }
 
     /** Deterministic inputs behind one calculation, for the result sheet's formula baseline + data used. */
     private fun buildGoalReport(

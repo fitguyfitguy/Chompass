@@ -18,6 +18,8 @@ import {
   dailyTargets,
   proteinGoal,
   clampAutoCalories,
+  thinLogsBandCalories,
+  trustEmpiricalLogs,
   safetyFloorKcal,
   effectiveProteinG,
   proteinTargetBasisKg,
@@ -243,7 +245,25 @@ export async function calculateGoalsWithAi({
     signal,
   });
   const parsed = parseGoalCalculation(response.text);
-  return { ...parsed, calories: clampAutoCalories(parsed.calories, profile) };
+  const clamped = { ...parsed, calories: clampAutoCalories(parsed.calories, profile) };
+  // AI-RECALC thin-logs band (mirrors Android's SMART-tier guard): with logs too thin to
+  // trust, the calories stay within 12% of the formula target. The PWA has no measured
+  // maintenance, so the formula target is its only anchor.
+  if (trustEmpiricalLogs(forecast, safetyFloorKcal(profile))) return clamped;
+  return thinLogsPulled(clamped, formulaDailyCalories(profile));
+}
+
+/**
+ * Pull a thin-logs answer into the band around the app's own target. The model's reason and
+ * day-type rows go with its number: they describe a target that is not saved.
+ * @param {GoalCalculation} result
+ * @param {number} anchorCalories
+ * @returns {GoalCalculation}
+ */
+function thinLogsPulled(result, anchorCalories) {
+  const calories = thinLogsBandCalories(result.calories, anchorCalories);
+  if (calories === result.calories) return result;
+  return { ...result, calories, reason: null, profiles: [] };
 }
 
 /**

@@ -478,6 +478,72 @@
       "expect": {
         "kg": null
       }
+    },
+    {
+      "id": "thinLogsBand_insideKeepsModel",
+      "kind": "thinLogsBand",
+      "input": { "modelCalories": 2450, "anchorCalories": 2500 },
+      "expect": { "calories": 2450 }
+    },
+    {
+      "id": "thinLogsBand_farBelowPullsToLowEdge",
+      "kind": "thinLogsBand",
+      "input": { "modelCalories": 1300, "anchorCalories": 2500 },
+      "expect": { "calories": 2200 }
+    },
+    {
+      "id": "thinLogsBand_farAbovePullsToHighEdge",
+      "kind": "thinLogsBand",
+      "input": { "modelCalories": 2900, "anchorCalories": 2500 },
+      "expect": { "calories": 2800 }
+    },
+    {
+      "id": "thinLogsBand_marginRoundsToNearestKcal",
+      "kind": "thinLogsBand",
+      "input": { "modelCalories": 3000, "anchorCalories": 1983 },
+      "expect": { "calories": 2221 }
+    },
+    {
+      "id": "empiricalGate_thinWeighIns",
+      "kind": "empiricalGate",
+      "input": { "weightEntriesUsed": 2, "weightSpanDays": 20, "daysOfFoodData": 10, "loggedDayAvgCalories": 2290, "avgDailyCalories": 2290, "observedWeeklyChangeKg": -0.5, "bmr": 1753 },
+      "expect": { "trustEmpirical": false }
+    },
+    {
+      "id": "empiricalGate_thinSpan",
+      "kind": "empiricalGate",
+      "input": { "weightEntriesUsed": 5, "weightSpanDays": 10, "daysOfFoodData": 10, "loggedDayAvgCalories": 2290, "avgDailyCalories": 2290, "observedWeeklyChangeKg": -0.5, "bmr": 1753 },
+      "expect": { "trustEmpirical": false }
+    },
+    {
+      "id": "empiricalGate_thinFoodDays",
+      "kind": "empiricalGate",
+      "input": { "weightEntriesUsed": 5, "weightSpanDays": 20, "daysOfFoodData": 2, "loggedDayAvgCalories": 2290, "avgDailyCalories": 2290, "observedWeeklyChangeKg": -0.5, "bmr": 1753 },
+      "expect": { "trustEmpirical": false }
+    },
+    {
+      "id": "empiricalGate_usableLogsAreTrusted",
+      "kind": "empiricalGate",
+      "input": { "weightEntriesUsed": 6, "weightSpanDays": 20, "daysOfFoodData": 10, "loggedDayAvgCalories": 2290, "avgDailyCalories": 2290, "observedWeeklyChangeKg": -0.5, "bmr": 1753 },
+      "expect": { "trustEmpirical": true }
+    },
+    {
+      "id": "empiricalGate_usableWithoutTrendIsTrusted",
+      "kind": "empiricalGate",
+      "input": { "weightEntriesUsed": 6, "weightSpanDays": 20, "daysOfFoodData": 10, "loggedDayAvgCalories": 2290, "avgDailyCalories": 2290, "observedWeeklyChangeKg": null, "bmr": 1753 },
+      "expect": { "trustEmpirical": true }
+    },
+    {
+      "id": "empiricalGate_impliedBelowFloor",
+      "kind": "empiricalGate",
+      "input": { "weightEntriesUsed": 6, "weightSpanDays": 20, "daysOfFoodData": 10, "loggedDayAvgCalories": 2000, "avgDailyCalories": 2000, "observedWeeklyChangeKg": 0.5, "bmr": 1753 },
+      "expect": { "trustEmpirical": false }
+    },
+    {
+      "id": "empiricalGate_zeroLoggedAvgFallsBackToCalendarAvg",
+      "kind": "empiricalGate",
+      "input": { "weightEntriesUsed": 6, "weightSpanDays": 20, "daysOfFoodData": 10, "loggedDayAvgCalories": 0, "avgDailyCalories": 2000, "observedWeeklyChangeKg": 0.5, "bmr": 1753 },
+      "expect": { "trustEmpirical": false }
     }
   ]
 }

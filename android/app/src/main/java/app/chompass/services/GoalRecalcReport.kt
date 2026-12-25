@@ -4,6 +4,7 @@ import app.chompass.models.CalorieSafety
 import app.chompass.models.NutritionConstants
 import app.chompass.models.UserProfile
 import app.chompass.services.ai.DayTypeActiveTypicalLine
+import app.chompass.services.ai.GoalCalculation
 import app.chompass.services.ai.GoalCalculationReport
 import app.chompass.services.ai.ImpliedWithheldReason
 
@@ -66,15 +67,70 @@ fun empiricalSignals(forecast: WeightForecast?, profile: UserProfile): Empirical
     // withheld from SAFE (the model anchored on "below BMR" values before) and the
     // section falls back to the formula/measured anchor below.
     val impliedBelowFloor = impliedMaintenance != null && impliedMaintenance < safetyFloor
-    // When false, the SAFE prompt forbids estimating maintenance from the observed data
-    // and the deterministic enforcement snaps the model's calories back to the anchor.
-    // A formula/scale disagreement does NOT withhold: the scale trend is individual
-    // data and beats the population formula, so the implied maintenance is surfaced
-    // with a disagree note instead ([trendsDisagree] stays a display/diagnostic flag).
-    val trustEmpirical = empiricalUsable && !impliedBelowFloor
+    // When false, the SAFE prompt forbids estimating maintenance from the observed data,
+    // SAFE snaps the model's calories back to the anchor and SMART keeps them inside the
+    // thin-logs band. A formula/scale disagreement does NOT withhold: the scale trend is
+    // individual data and beats the population formula, so the implied maintenance is
+    // surfaced with a disagree note instead ([trendsDisagree] stays a display/diagnostic flag).
+    val trustEmpirical = trustEmpiricalLogs(
+        weighIns = forecast?.weightEntriesUsed ?: 0,
+        spanDays = forecast?.weightSpanDays ?: 0,
+        foodDays = forecast?.daysOfFoodData ?: 0,
+        loggedDayAvg = forecast?.loggedDayAvgCalories,
+        calendarAvg = forecast?.avgDailyCalories,
+        observedWeeklyChangeKg = forecast?.observedWeeklyChangeKg,
+        safetyFloor = safetyFloor,
+    )
     return EmpiricalSignals(
         empiricalUsable, mediumConfidence, safetyFloor, loggedAvg,
         impliedMaintenance, impliedBelowFloor, trustEmpirical,
+    )
+}
+
+/**
+ * The trust leg of the confidence gates, on plain numbers so the PWA mirror
+ * (`trustEmpiricalLogs` in `formulas.js`) and the shared goldens run the same rule
+ * (`empiricalGate` in `testdata/parity/formulas-expected.json`). True with enough weigh-ins,
+ * span and logged days, unless the implied maintenance sits below the CAL-SAFE floor.
+ */
+internal fun trustEmpiricalLogs(
+    weighIns: Int,
+    spanDays: Int,
+    foodDays: Int,
+    loggedDayAvg: Int?,
+    calendarAvg: Int?,
+    observedWeeklyChangeKg: Double?,
+    safetyFloor: Int,
+): Boolean {
+    val usable = weighIns >= EMPIRICAL_MIN_WEIGH_INS &&
+        spanDays >= EMPIRICAL_MIN_SPAN_DAYS &&
+        foodDays >= EMPIRICAL_MIN_FOOD_DAYS
+    if (!usable) return false
+    val observed = observedWeeklyChangeKg ?: return true
+    val loggedAvg = loggedDayAvg?.takeIf { it > 0 } ?: calendarAvg ?: 0
+    return loggedAvg - NutritionConstants.dailyCalorieAdjustmentForWeeklyRateKg(observed) >= safetyFloor
+}
+
+/**
+ * SMART-tier thin-logs guard (docs/CALCULATION_METHODS.md § AI-RECALC). With logs too thin
+ * to trust, a cloud model's calories stay within [CalorieSafety.THIN_LOGS_BAND] of
+ * [anchorCalories], the app's own target; with trustworthy logs the answer passes through.
+ * A pulled answer drops the model's reason and day-type rows, which describe a number that
+ * is not saved, and keeps the earliest pre-clamp value for the result sheet.
+ */
+internal fun smartThinLogsGuard(
+    result: GoalCalculation,
+    trustEmpirical: Boolean,
+    anchorCalories: Int,
+): GoalCalculation {
+    if (trustEmpirical) return result
+    val pulled = CalorieSafety.thinLogsBandCalories(result.calories, anchorCalories)
+    if (pulled == result.calories) return result
+    return result.copy(
+        calories = pulled,
+        profiles = emptyList(),
+        reason = null,
+        report = result.report?.let { it.copy(clampedFrom = it.clampedFrom ?: result.calories) },
     )
 }
 

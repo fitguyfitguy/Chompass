@@ -20,6 +20,10 @@ object CalorieSafety {
     const val ADULT_MIN_AGE = 18
     private const val AUTO_TDEE_CEILING_MULT = 1.5
 
+    /** AI-RECALC thin-logs band: with logs too thin to trust, an AI calorie target stays within
+     *  this share of the app's own target (docs/CALCULATION_METHODS.md § AI-RECALC). */
+    const val THIN_LOGS_BAND = 0.12
+
     /** Bounds for a hand-entered calorie target: manual pins are not CAL-SAFE clamped, so the
      *  picker spans the parser envelope rather than the auto floor/ceiling. Saving under the
      *  auto floor still asks for confirmation. */
@@ -39,4 +43,11 @@ object CalorieSafety {
 
     fun clampAuto(raw: Int, profile: UserProfile): Int =
         clampAuto(raw, profile.bmr, profile.tdee)
+
+    /** [modelCalories] pulled into `anchorCalories ± round(THIN_LOGS_BAND × anchorCalories)`;
+     *  unchanged inside the band. */
+    fun thinLogsBandCalories(modelCalories: Int, anchorCalories: Int): Int {
+        val margin = (anchorCalories * THIN_LOGS_BAND).roundToInt()
+        return modelCalories.coerceIn(anchorCalories - margin, anchorCalories + margin)
+    }
 }

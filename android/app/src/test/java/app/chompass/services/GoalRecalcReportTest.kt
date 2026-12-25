@@ -1,6 +1,8 @@
 package app.chompass.services
 
 import app.chompass.models.UserProfile
+import app.chompass.services.ai.GoalCalculation
+import app.chompass.services.ai.GoalCalculationProfile
 import app.chompass.services.ai.GoalCalculationReport
 import app.chompass.services.ai.ImpliedWithheldReason
 import org.junit.Assert.assertEquals
@@ -80,5 +82,50 @@ class GoalRecalcReportTest {
         assertTrue(signals.impliedBelowFloor)
         assertFalse(signals.trustEmpirical)
         assertEquals(ImpliedWithheldReason.BELOW_FLOOR, buildGoalCalculationReport(profile(), f, null).impliedWithheld)
+    }
+
+    /** A model answer with its day-type row and report, as [calculateGoals] hands it to the guard. */
+    private fun answer(calories: Int, clampedFrom: Int? = null) = GoalCalculation(
+        calories = calories,
+        protein = 136,
+        carbs = 257,
+        fat = 45,
+        reason = "model reason",
+        report = GoalCalculationReport(
+            bmr = 1753, tdee = 2568, activityMultiplier = 1.4, calorieAdjustment = 0,
+            formulaCalories = 2568, formulaProtein = 136, formulaCarbs = 257, formulaFat = 58,
+            clampedFrom = clampedFrom,
+        ),
+        profiles = listOf(GoalCalculationProfile("rest", calories, 136, 257, 45)),
+    )
+
+    @Test
+    fun smartGuard_thinLogsPullsIntoTheBand() {
+        val pulled = smartThinLogsGuard(answer(1300), trustEmpirical = false, anchorCalories = 2500)
+        assertEquals(2200, pulled.calories)
+        assertEquals("macros stay the model's; Settings rebalances them", 136, pulled.protein)
+        assertNull(pulled.reason)
+        assertTrue(pulled.profiles.isEmpty())
+        assertEquals(1300, pulled.report?.clampedFrom)
+    }
+
+    @Test
+    fun smartGuard_keepsTheEarliestPreClampValue() {
+        // CAL-SAFE already lifted the model's 1300 to the floor and recorded it.
+        val pulled = smartThinLogsGuard(answer(1750, clampedFrom = 1300), trustEmpirical = false, anchorCalories = 2500)
+        assertEquals(2200, pulled.calories)
+        assertEquals(1300, pulled.report?.clampedFrom)
+    }
+
+    @Test
+    fun smartGuard_insideTheBandLeavesTheAnswerAlone() {
+        val inside = answer(2450)
+        assertTrue(smartThinLogsGuard(inside, trustEmpirical = false, anchorCalories = 2500) === inside)
+    }
+
+    @Test
+    fun smartGuard_trustedLogsKeepTheModelAnswer() {
+        val trusted = answer(1300)
+        assertTrue(smartThinLogsGuard(trusted, trustEmpirical = true, anchorCalories = 2500) === trusted)
     }
 }

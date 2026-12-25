@@ -34,6 +34,7 @@ Deterministic formulas are the **reference layer**. AI recalculation and adaptiv
 | ACT-EST | Estimated daily active   | Deterministic | `UserProfile.estimatedDailyActiveCalories`     | kcal/day |
 | CAL-ADJ | Goal calorie adjustment  | Deterministic | `UserProfile.calorieAdjustment`                | kcal/day |
 | CAL-SAFE | Auto calorie floor/ceiling | Guardrail   | `CalorieSafety.clampAuto` / `formulas.clampAutoCalories` | kcal/day |
+| AI-BAND  | Thin-logs band on an AI calorie target | Guardrail | `CalorieSafety.thinLogsBandCalories` / `formulas.thinLogsBandCalories` (`THIN_LOGS_BAND` = 0.12) | share of the anchor |
 | MACRO-P | Protein target           | Deterministic | `UserProfile.proteinGoal`                      | g/day    |
 | MACRO-F | Fat target               | Deterministic | `UserProfile.fatGoal`                          | g/day    |
 | MACRO-C | Carb target              | Deterministic | `UserProfile.carbsGoal`                        | g/day    |
@@ -311,14 +312,14 @@ If currentCalories < safetyFloor, raise to the floor immediately (even without t
 | Observed data in prompt | Aggregates only (avg intake, Theil-Sen slope, count/span) | Raw weigh-in series (date + kg, capped ~20) + last-14-days intake table + aggregates |
 | App's implied-maintenance line | Withheld when thin or below the floor; when the trends disagree it shows with a check-logged-intake note | Always shown, labeled "the app's rough estimate — verify against the raw series" |
 | Reliability judgment | App-side confidence gates (below) | Model-side, with explicit noise guidance in the prompt |
-| Enforcement after parse | Deterministic snap to formula/measured anchor when data not trustworthy; pace-miss snap | None beyond the CAL-SAFE clamp + parser ranges |
+| Enforcement after parse | Deterministic snap to formula/measured anchor when data not trustworthy; pace-miss snap | Thin-logs band: with logs not trustworthy, calories pulled within 12% of the same anchor (AI reason and day-type rows dropped); otherwise none beyond the CAL-SAFE clamp + parser ranges |
 | Result report | tier/provider/model recorded; fallback (incl. which provider failed) recorded when one fired | same |
 
 **Tier rule (per dispatch, by provider AND model):** on-device → SAFE; cloud models whose id matches a small-model pattern (`flash-lite`, `nano`, `haiku`, trailing `-mini`, OpenRouter `/free`) → SAFE; everything else → SMART. Measured on-device 2026-08-22: gemini-3.5-flash-lite with the SMART prompt clamped 6/19 scenarios to the BMR floor (sparse_up 1728 vs formula 1980) and ignored the measured anchor — the exact failure the SAFE tier fixes — while gemini-3.6-flash passed all 19 (formula anchors, measured 1950, gain 3080, keto/locked exact). Unit tests: `GoalTierSelectionTest` (incl. the small-model rule and the "mini-" substring trap); harness: `goal_matrix_model` extra.
 
 A cloud-primary → on-device-fallback call still hands the on-device leg the SAFE prompt (proven by `GoalTierSelectionTest` and the harness's forced-fallback scenario). The result sheet (Settings → Goals → Recalculate) shows which tier/provider answered, the formula baseline, the data used, and the model's full reason.
 
-**SAFE-tier confidence gates** (these apply only to the SAFE prompt/enforcement):
+**Confidence gates** (the SAFE prompt and both tiers' enforcement read them; the trust leg is mirrored in `formulas.trustEmpiricalLogs`):
 
 ```
 usable      = weigh-ins >= 4 AND span >= 14 days AND logged food days >= 4
@@ -332,16 +333,18 @@ trustEmpir  = usable AND NOT belowFloor
 - **Below the CAL-SAFE floor:** the implied number is withheld entirely (it was dragging goals down to ~BMR).
 - **Disagreeing trends** (`|predicted − observed| > 0.3` kg/week): implied maintenance is shown with a note to check logged intake for missing days first; the scale trend is individual data and leads unless it sits below the floor. `trendsDisagree` stays a display/diagnostic flag (`GoalRecalcReport.trustEmpirical`).
 
-**Deterministic enforcement** (SAFE tier only — the AI prompt is advisory on small on-device models; SMART gets no snap):
+**Deterministic enforcement** (SAFE: the AI prompt is advisory on small on-device models; SMART: the thin-logs band only). `anchor` = measured maintenance + goal pace when Energy Burn is on, else formula `dailyCalories`:
 
 ```
-if NOT trustEmpir:  calories = measured maintenance + goal pace, else formula dailyCalories
-                    (macros reset to formula; reason rewritten)
-if trustEmpir AND |model − (implied + pace)| > 150 AND |model − implied| <= 150:
-                    calories = implied + goal pace   // model returned maintenance alone
+SAFE, if NOT trustEmpir:  calories = anchor (macros reset to formula; reason rewritten)
+SAFE, if trustEmpir AND |model − (implied + pace)| > 150 AND |model − implied| <= 150:
+                          calories = implied + goal pace   // model returned maintenance alone
+SMART, if NOT trustEmpir: calories = model pulled into anchor ± round(0.12 × anchor)
+                          (`thinLogsBandCalories`; AI reason and `profiles[]` dropped,
+                           earliest pre-clamp value kept as `clampedFrom`)
 ```
 
-Rationale: with sparse weigh-ins the on-device model anchored the target at ~BMR (e.g. 1742 kcal vs formula TDEE ~2680), and CAL-SAFE passes it (it is ≥ BMR), so the guard is prompt-side plus this deterministic snap. SMART shows the raw series even when thin and trusts the model's judgment (cloud matrix validation; revisit if the cloud matrix shows the same failure patterns). Unit tests: `GoalPromptGateTest` (SAFE prompt contract via the delegate) + `GoalTierSelectionTest` (per-dispatch tier selection incl. fallback); device matrix: `run_goal_matrix_test` debug extra (docs/ON_DEVICE_LLM.md).
+Rationale: with sparse weigh-ins the on-device model anchored the target at ~BMR (e.g. 1742 kcal vs formula TDEE ~2680), and CAL-SAFE passes it (it is ≥ BMR), so the guard is prompt-side plus this deterministic snap. SMART shows the raw series even when thin and, with trustworthy logs, trusts the model's judgment. Revisited 2026-12-25 after upstream's 93828f83be (a weak cloud model stated a maintenance at half the formula and turned a 2,500 goal into about 1,300): with logs too thin to trust, a SMART answer now stays inside the thin-logs band (AI-BAND) around the same anchor; the model's reason and day-type rows go with its number. The band and the gate's trust leg are pinned on both clients by the `thinLogsBand` and `empiricalGate` goldens in `formulas-expected.json`. Unit tests: `GoalPromptGateTest` (SAFE prompt contract via the delegate) + `GoalTierSelectionTest` (per-dispatch tier selection incl. fallback) + `GoalRecalcReportTest` and `GoalTierOverrideTest` (thin-logs band; PWA: `calculate-goals.test.js`); device matrix: `run_goal_matrix_test` debug extra (docs/ON_DEVICE_LLM.md).
 
 **Day types (MACRO-CYCLE):** when a macro day plan is enabled, both prompt tiers carry a DAY TYPES block (profile list with current targets, today's active profile, the schedule, the weekly average) and the response schema gains an optional `profiles[]` array (`id`, `calories`, `protein_g`, `carbs_g`, `fat_g`; top-level numbers act as the today/average anchor). Rows are clamped per profile at parse and again at apply (`UserProfile.applyingAiGoalsToPlan`); ids that do not match the plan are ignored. When the model returns no array, or the deterministic snaps above fire (the snapped result clears it), every profile shifts by the same kcal delta the base change implies, macros re-balanced per profile (`MacroDayProfile.shiftedBy`). Locked base calories skip the plan application entirely. Unit tests: `GoalPlanRecalcTest`.
 
