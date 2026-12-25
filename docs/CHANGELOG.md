@@ -16,6 +16,7 @@ Contributor credits: an entry that ships someone's pull request names them as `b
 - **Diary import reads short dates and times** (Android + web): a hand-edited diary file with a date like 2026-8-5 or a time like 7:05 now imports as written. Before, the app refused such a file, and the web app stored the short date as written, so the entry showed on no day. By DontBlameMe.
 - **Sodium from salt on a nutrition label** (Android + web): when a photographed label prints salt and no sodium, the estimate now derives sodium from the salt value. The Android label scan also leaves a nutrient the label does not list empty, instead of entering 0. By DontBlameMe.
 - **Recalculate keeps a thin-log answer near the app's own target** (Android + web): until there are enough weigh-ins and logged days, an AI calorie target now stays within 12% of the formula target, or of the measured burn plus goal pace. An answer far below or above is pulled to the edge of that range, and the result sheet shows the change. With enough logs the model's judgment stands as before. By DontBlameMe.
+- **Every file import reads a file saved with a byte order mark** (Android + web): a diary file edited on Windows and saved as UTF-8 was refused as invalid. The diary, body metrics and sync document imports now read it. On Android, a calories value written as 500.0 was read as 0; it now reads as 500. By DontBlameMe.
 
 ## [6.6.2] - 2026-12-17
 

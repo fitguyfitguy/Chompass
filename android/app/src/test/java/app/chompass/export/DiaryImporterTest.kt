@@ -447,6 +447,41 @@ class DiaryImporterTest {
         }
     }
 
+    @Test
+    fun `a leading byte order mark is ignored`() {
+        val result = DiaryImporter.parse("\uFEFF" + dayJson("null", oneMeal()), ZoneOffset.UTC)
+
+        assertTrue("expected Success but was $result", result is DiaryImportResult.Success)
+        assertEquals(100, (result as DiaryImportResult.Success).entries.single().calories)
+    }
+
+    @Test
+    fun `whole number calories written with a decimal point import as written`() {
+        val meals = """
+            [{
+              "type": "lunch",
+              "items": [{
+                "name": "Soup",
+                "calories": 500.0,
+                "protein_g": 20.0,
+                "carbs_g": 50.0,
+                "fat_g": 15.0,
+                "constituents": [{ "name": "Broth", "calories": 120.0, "protein_g": 2.0, "carbs_g": 3.0, "fat_g": 4.0 }]
+              }]
+            }]
+        """.trimIndent()
+        val result = DiaryImporter.parse(
+            dayJson("null", meals, extra = """, "untracked": true, "untracked_kcal": 150.0"""),
+            ZoneOffset.UTC,
+        )
+
+        assertTrue("expected Success but was $result", result is DiaryImportResult.Success)
+        val success = result as DiaryImportResult.Success
+        assertEquals(500, success.entries.single().calories)
+        assertEquals(120, success.entries.single().constituents.single().calories)
+        assertEquals(150, success.untrackedKcalByDay[LocalDate.of(2026, 4, 27)])
+    }
+
     private fun oneMeal(): String = """
         [{
           "type": "breakfast",

@@ -64,7 +64,7 @@ object BodyMetricsImporter {
         zone: ZoneId = ZoneId.systemDefault(),
         weightUnitHint: String = "kg",
     ): BodyMetricsImportResult {
-        val trimmed = text.trim()
+        val trimmed = text.withoutByteOrderMark().trim()
         if (trimmed.isEmpty()) return BodyMetricsImportResult.EmptyPayload
         if (trimmed.startsWith("{")) return parseLegacyMetricsJson(trimmed)
 

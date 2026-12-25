@@ -178,7 +178,7 @@ object SyncDocument {
 
     fun parse(jsonText: String, zone: ZoneId = ZoneId.systemDefault()): ParseResult {
         val root = try {
-            json.parseToJsonElement(jsonText).jsonObject
+            json.parseToJsonElement(jsonText.withoutByteOrderMark()).jsonObject
         } catch (t: Throwable) {
             return ParseResult.Malformed(t.localizedMessage ?: "Invalid JSON")
         }

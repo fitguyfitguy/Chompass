@@ -25,6 +25,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
+import kotlin.math.floor
 
 sealed class DiaryImportResult {
     data class Success(
@@ -59,7 +60,7 @@ object DiaryImporter {
 
     fun parse(jsonText: String, zone: ZoneId = ZoneId.systemDefault()): DiaryImportResult {
         val root = try {
-            parser.parseToJsonElement(jsonText).jsonObject
+            parser.parseToJsonElement(jsonText.withoutByteOrderMark()).jsonObject
         } catch (t: Throwable) {
             // The UI copy is generic; a parser message leaks JSON internals.
             return DiaryImportResult.Malformed("invalid JSON")
@@ -340,7 +341,13 @@ object DiaryImporter {
     private fun JsonElement.asObjectOrNull(): JsonObject? = this as? JsonObject
     private fun JsonElement.asArrayOrNull(): JsonArray? = this as? JsonArray
     private fun JsonElement.asString(): String? = (this as? JsonPrimitive)?.contentOrNull
-    private fun JsonElement.asInt(): Int? = (this as? JsonPrimitive)?.intOrNull
+    /** Whole numbers only: a hand-edited `500.0` reads as 500, a fraction stays null. */
+    private fun JsonElement.asInt(): Int? {
+        val primitive = this as? JsonPrimitive ?: return null
+        primitive.intOrNull?.let { return it }
+        val whole = primitive.doubleOrNull ?: return null
+        return whole.takeIf { it.isFinite() && it == floor(it) && it >= Int.MIN_VALUE && it <= Int.MAX_VALUE }?.toInt()
+    }
     private fun JsonElement.asBoolean(): Boolean? = (this as? JsonPrimitive)?.booleanOrNull
     private fun JsonElement.asDouble(): Double? = (this as? JsonPrimitive)?.doubleOrNull
 }

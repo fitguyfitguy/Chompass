@@ -99,6 +99,7 @@ const SHELL_ASSETS = [
   "./src/lib/chompass-core/macro-balance.js",
   "./src/lib/chompass-core/macro-plan-edit.js",
   "./src/lib/chompass-core/clamp-note.js",
+  "./src/lib/json-text.js",
   "./src/lib/chompass-core/micros-composition.js",
   "./src/lib/chompass-core/constituents.js",
   "./src/lib/chompass-core/meal-catalog.js",

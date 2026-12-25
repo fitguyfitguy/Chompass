@@ -239,6 +239,12 @@ class BodyMetricsImporterTest {
     }
 
     @Test
+    fun `a leading byte order mark is ignored`() {
+        val json = """{"export":{"app":"Chompass","kind":"body_metrics","format_version":"1.0"},"weights":[{"date":"2026-01-02T08:30:00Z","weight_kg":80.0}],"body_fat":[],"measurements":[]}"""
+        assertEquals(1, success("\uFEFF$json").weights.size)
+    }
+
+    @Test
     fun `malformed json and foreign app are rejected`() {
         assertTrue(BodyMetricsImporter.parse("{not json", ZoneOffset.UTC) is BodyMetricsImportResult.Malformed)
         assertTrue(

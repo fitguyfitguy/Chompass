@@ -31,6 +31,7 @@ import {
 } from "../lib/chompass-core/formulas.js";
 import { rebalanceGoalMacros } from "../lib/chompass-core/macro-balance.js";
 import { clampNoteText } from "../lib/chompass-core/clamp-note.js";
+import { parseJsonText } from "../lib/json-text.js";
 import { computeWeightForecast } from "../lib/chompass-core/forecast.js";
 import { exportDiary, importDiary, importDiaryUntracked } from "../lib/chompass-core/diary-format.js";
 import { exportBodyMetrics, importBodyMetrics } from "../lib/chompass-core/body-metrics-format.js";
@@ -1875,7 +1876,7 @@ export class SettingsView extends HTMLElement {
       const file = input.files?.[0];
       if (!file) return;
       try {
-        const doc = JSON.parse(await file.text());
+        const doc = parseJsonText(await file.text());
         await importAndMergeSyncDocument(doc);
         if (status) status.textContent = t("settings.sync.imported");
       } catch (err) {
@@ -2444,7 +2445,7 @@ export class SettingsView extends HTMLElement {
     if (!file) return;
     const status = this.querySelector("#import-status");
     try {
-      const doc = JSON.parse(await file.text());
+      const doc = parseJsonText(await file.text());
       const entries = importDiary(doc);
       await Promise.all(entries.map((e) => foodEntries.put(e)));
       const untracked = importDiaryUntracked(doc);
@@ -2464,7 +2465,7 @@ export class SettingsView extends HTMLElement {
     if (!file) return;
     const status = this.querySelector("#import-status");
     try {
-      const doc = JSON.parse(await file.text());
+      const doc = parseJsonText(await file.text());
       const { weights: w, bodyFat: bf, measurements: m, bodyComposition: comp } = await importBodyMetrics(doc);
       await Promise.all([
         ...w.map((r) => weights.put(r)),

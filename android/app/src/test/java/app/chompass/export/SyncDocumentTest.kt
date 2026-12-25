@@ -930,6 +930,12 @@ class SyncDocumentTest {
     }
 
     @Test
+    fun `a leading byte order mark is ignored`() {
+        val json = "\uFEFF" + ParityFixtures.readText("sync-sample.json")
+        assertTrue(SyncDocument.parse(json, ZoneOffset.UTC) is SyncDocument.ParseResult.Success)
+    }
+
+    @Test
     fun `malformed json is Malformed`() {
         assertTrue(SyncDocument.parse("{not json", ZoneOffset.UTC) is SyncDocument.ParseResult.Malformed)
     }
