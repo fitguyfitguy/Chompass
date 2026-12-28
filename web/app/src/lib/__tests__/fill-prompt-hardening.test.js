@@ -151,6 +151,23 @@ test("reestimateEntry_wrapsEntryData_scrubsDelimiterTags", async () => {
   }
 });
 
+test("a Recalculate reply without calories is rejected, a Fill reply is not", async () => {
+  const original = PROVIDERS.anthropic.send;
+  PROVIDERS.anthropic.send = async () => ({ text: JSON.stringify({ proteinG: 5, fiberG: 4 }), toolCalls: [] });
+  const args = {
+    providerId: /** @type {const} */ ("anthropic"),
+    config: { apiKey: "test-key" },
+    entry: gappedEntry(),
+    prefsOverride: /** @type {any} */ ({ aiFeaturesEnabled: true, aiFallbackEnabled: false }),
+  };
+  try {
+    await assert.rejects(reestimateEntry(args));
+    await fillFoodEntry(args);
+  } finally {
+    PROVIDERS.anthropic.send = original;
+  }
+});
+
 test("fillFoodEntry_wrapsUserContext_scrubsDelimiterTags", async () => {
   const provider = captureProvider();
   try {

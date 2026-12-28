@@ -360,14 +360,14 @@ export async function reestimateEntry({
   if (appPrefs.aiFeaturesEnabled === false) throw new Error(t("errors.ai_features_disabled"));
   assertCleartextAllowed(config.baseUrl, appPrefs.allowInsecureHttp === true);
   return estimateWithFallback(
-    providerId, config, entry, appPrefs, signal, onPhase, onPartial, reestimateUserText(entry),
+    providerId, config, entry, appPrefs, signal, onPhase, onPartial, reestimateUserText(entry), true,
   );
 }
 
 /** Provider + fallback wrapper shared by the fill and recalculate entry calls. */
-async function estimateWithFallback(providerId, config, entry, appPrefs, signal, onPhase, onPartial, userText) {
+async function estimateWithFallback(providerId, config, entry, appPrefs, signal, onPhase, onPartial, userText, requireEnergy = false) {
   try {
-    return await runFill(providerId, config, entry, appPrefs, userText, signal, onPhase, onPartial);
+    return await runFill(providerId, config, entry, appPrefs, userText, signal, onPhase, onPartial, requireEnergy);
   } catch (primaryErr) {
     // Do not burn a fallback provider after the user cancelled / navigated away.
     if (isAbortError(primaryErr) || signal?.aborted) throw primaryErr;
@@ -378,7 +378,7 @@ async function estimateWithFallback(providerId, config, entry, appPrefs, signal,
     if (!fbConfig) throw primaryErr;
     if (appPrefs.fallbackAiModel) fbConfig.model = appPrefs.fallbackAiModel;
     fbConfig.model = resolveProviderModel(fbId, fbConfig.model, "fallback");
-    return runFill(fbId, fbConfig, entry, appPrefs, userText, signal, onPhase, onPartial);
+    return runFill(fbId, fbConfig, entry, appPrefs, userText, signal, onPhase, onPartial, requireEnergy);
   }
 }
 
@@ -532,8 +532,9 @@ function reestimateUserText(entry) {
  * @param {AbortSignal} [signal]
  * @param {(phase: string) => void} [onPhase]
  * @param {(partial: import('./partial-json.js').PartialFoodEstimate) => void} [onPartial]
+ * @param {boolean} [requireEnergy] Recalculate replaces the calories, so a reply without them fails; Fill may omit them
  */
-async function runFill(providerId, config, entry, appPrefs, userText, signal, onPhase, onPartial) {
+async function runFill(providerId, config, entry, appPrefs, userText, signal, onPhase, onPartial, requireEnergy = false) {
   const provider = PROVIDERS[providerId];
   if (!provider) throw new Error(`Unknown AI provider "${providerId}"`);
   if (signal?.aborted) throw abortError();
@@ -586,7 +587,7 @@ async function runFill(providerId, config, entry, appPrefs, userText, signal, on
     if (signal?.aborted) throw abortError();
     onPhase?.(ANALYSIS_PHASE.PARSING);
     const parsed = parseJsonObject(response.text);
-    if (!parsed) throw new Error(t("errors.parse_estimate"));
+    if (!parsed || (requireEnergy && !hasUsableEnergy(parsed))) throw new Error(t("errors.parse_estimate"));
     return parsed;
   };
 
