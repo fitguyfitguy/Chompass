@@ -8,6 +8,24 @@ Contributor credits: an entry that ships someone's pull request names them as `b
 
 ## [Unreleased]
 
+### Changed
+
+- **Clear Food Log also clears synced devices** (Android): with WebDAV sync set up, the next sync used to bring the cleared entries back. They now stay deleted, on your other devices too. The dialog says so. By DontBlameMe.
+- **GitHub Copilot is no longer supported as a custom provider** (Android + web): it only worked by presenting the app as another editor. By DontBlameMe.
+
+### Fixed
+
+- **Entries logged during a photo sync are kept** (Android): food logged, edited or deleted while WebDAV sync was loading photos could be reverted. By DontBlameMe.
+- **Planned meals count only after Log now** (Android): the widget, daily summary, Progress, weight forecast and Coach counted planned meals as eaten, and a sync could turn a plan into an eaten meal. Past days in Progress are corrected as well. By DontBlameMe.
+- **An AI estimate without calories is no longer saved as 0 kcal** (Android + web): the app asks again or shows an error. Foods with a real 0, such as water, still log. By DontBlameMe.
+- **Home moves to the new day after midnight** (Android): with the app left open, food, water and notes went to the day before. By DontBlameMe.
+- **Meals can be moved into the new year** (Android): the date wheel in Edit Food stopped at 31 December. By DontBlameMe.
+- **A failed weigh-in is ignored** (Android): a Bluetooth scale that reported a failed measurement could add a reading of about 328 kg. By DontBlameMe.
+- **Deleted scale readings stay deleted** (Android): body composition values came back with the next Health Connect import. By DontBlameMe.
+- **The calorie and macro bars fill once at launch** (Android): a value change during the animation restarted it from zero. By DontBlameMe.
+- **No reply text in release logs** (Android): a failed AI estimate wrote the start and end of the reply to the device log. By DontBlameMe.
+- **The privacy policy lists all data sent to AI providers**: body measurements, fasting status, active calories and custom instructions were missing, and so was the water written to Health Connect. By DontBlameMe.
+
 ## [6.6.3] - 2026-12-28
 
 ### Added
