@@ -2787,7 +2787,11 @@ class SettingsViewModel(val container: AppContainer) : ViewModel() {
 
     fun clearFoodLog() {
         viewModelScope.launch {
+            // Tombstones first read, then installed: without them the next
+            // sync restores the whole log from the server.
+            val revisions = container.syncRepository.foodLogClearRevisions()
             container.foodRepository.clear()
+            container.syncRepository.applyWipeTombstones(revisions)
         }
     }
 

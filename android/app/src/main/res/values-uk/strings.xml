@@ -620,7 +620,7 @@
     <string name="settings_clear_food_log">Очистити журнал їжі</string>
     <string name="settings_delete_all_data">Видалити всі дані</string>
     <string name="settings_clear_food_title">Очистити журнал їжі?</string>
-    <string name="settings_clear_food_message">Видаляє всі записи про їжу та фото. Профіль, вага й налаштування залишаються.</string>
+    <string name="settings_clear_food_message">Видаляє всі записи про їжу та фото. Профіль, вага й налаштування залишаються. Якщо налаштовано синхронізацію, записи зникнуть і з інших пристроїв.</string>
     <string name="settings_delete_all_title">Видалити всі локальні дані?</string>
     <string name="settings_delete_all_message">Видаляє профіль, журнал їжі, історію ваги, чат та API-ключі й повертає до онбордингу. Дані Health Connect не зачіпаються.</string>
     <string name="settings_max_pinned_title">Максимум 2 закріплених макронутрієнти</string>

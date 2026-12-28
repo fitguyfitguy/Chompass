@@ -2272,7 +2272,7 @@ für dich ein</string>
 
     <string name="settings_clear_food_title">Ernährungsprotokoll löschen?</string>
 
-    <string name="settings_clear_food_message">Löscht alle Ernährungseinträge und Fotos. Profil, Gewichtsdaten und Einstellungen bleiben erhalten.</string>
+    <string name="settings_clear_food_message">Löscht alle Ernährungseinträge und Fotos. Profil, Gewichtsdaten und Einstellungen bleiben erhalten. Bei eingerichteter Synchronisierung verschwinden die Einträge auch von deinen anderen Geräten.</string>
 
     <string name="settings_delete_all_title">Alle lokalen Daten löschen?</string>
 

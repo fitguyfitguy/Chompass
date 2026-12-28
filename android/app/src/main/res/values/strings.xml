@@ -2152,7 +2152,7 @@
 
     <!-- Settings dialogs -->
     <string name="settings_clear_food_title">Clear food log?</string>
-    <string name="settings_clear_food_message">Wipes all food entries and photos. Profile, weights, and settings stay.</string>
+    <string name="settings_clear_food_message">Wipes all food entries and photos. Profile, weights, and settings stay. With sync set up, the entries also disappear from your other devices.</string>
     <string name="settings_delete_all_title">Delete all local data?</string>
     <string name="settings_delete_all_message">Wipes profile, food log, weight history, chat, and API keys, then takes you back to onboarding. Health Connect data stays intact.</string>
     <string name="settings_reset_diary_title">Reset diary?</string>

@@ -531,7 +531,7 @@
 
     <!-- Settings dialogs -->
     <string name="settings_clear_food_title">Cancellare il registro del cibo?</string>
-    <string name="settings_clear_food_message">Cancella tutte le voci di cibo e le foto. Profilo, pesi e impostazioni rimangono.</string>
+    <string name="settings_clear_food_message">Cancella tutte le voci di cibo e le foto. Profilo, pesi e impostazioni rimangono. Se la sincronizzazione è configurata, le voci spariscono anche dagli altri dispositivi.</string>
     <string name="settings_delete_all_title">Eliminare tutti i dati locali?</string>
     <string name="settings_delete_all_message">Cancella profilo, registro cibo, cronologia peso, chat e chiavi API, poi ti riporta alla configurazione iniziale. I dati di Health Connect restano intatti.</string>
     <string name="settings_max_pinned_title">Massimo 2 fissati</string>

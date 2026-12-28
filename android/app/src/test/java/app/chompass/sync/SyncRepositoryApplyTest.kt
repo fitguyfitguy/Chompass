@@ -1,5 +1,6 @@
 package app.chompass.sync
 
+import app.chompass.data.FreshDataStoreRule
 import app.chompass.data.PreferencesStore
 import app.chompass.export.SyncDocument
 import app.chompass.models.FoodEntry
@@ -7,11 +8,14 @@ import app.chompass.models.FoodSource
 import java.time.Instant
 import java.time.YearMonth
 import java.time.ZoneId
+import java.util.UUID
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -29,6 +33,7 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = android.app.Application::class)
 class SyncRepositoryApplyTest {
+    @get:Rule val freshDataStore = FreshDataStoreRule()
     private lateinit var prefs: PreferencesStore
     private lateinit var repo: SyncRepository
     private val zone: ZoneId = ZoneId.of("UTC")
@@ -80,6 +85,109 @@ class SyncRepositoryApplyTest {
         repo.applyMergedDocument(withoutA, zone, local)
 
         assertTrue(prefs.foodEntries.first().isEmpty())
+    }
+
+    private suspend fun save(vararg entries: FoodEntry) =
+        prefs.applyFoodEntryBucketChanges(upsertsByMonth = entries.toList().groupBy { monthOf(it) })
+
+    private suspend fun remove(entry: FoodEntry) {
+        prefs.applyFoodEntryBucketChanges(removalIdsByMonth = mapOf(monthOf(entry) to setOf(entry.id)))
+        repo.tombstone(entry.id, "food")
+    }
+
+    private fun parse(json: String) = (SyncDocument.parse(json, zone) as SyncDocument.ParseResult.Success).parsed
+
+    @Test
+    fun `a food deleted during the round-trip stays deleted and keeps its tombstone`() = runBlocking {
+        val a = food("A")
+        save(a)
+        repo.touch(a.id, "food")
+        val snapshot = repo.exportDocumentJson(zone)
+        Thread.sleep(5)
+        remove(a)
+
+        repo.applyMergedDocument(snapshot, zone, parse(snapshot))
+
+        assertTrue(prefs.foodEntries.first().none { it.id == a.id })
+        assertNotNull(repo.currentRevisions()[a.id.toString()]?.deletedAt)
+    }
+
+    @Test
+    fun `a food edited during the round-trip keeps the edit`() = runBlocking {
+        val a = food("A")
+        save(a)
+        repo.touch(a.id, "food")
+        val snapshot = repo.exportDocumentJson(zone)
+        Thread.sleep(5)
+        save(a.copy(name = "A edited"))
+        repo.touch(a.id, "food")
+
+        repo.applyMergedDocument(snapshot, zone, parse(snapshot))
+
+        assertEquals("A edited", prefs.foodEntries.first().single { it.id == a.id }.name)
+    }
+
+    @Test
+    fun `downloaded photos keep rows added edited and deleted meanwhile`() = runBlocking {
+        val ref = "photos/abc.jpg"
+        val edited = food("Edited").copy(photoFilenames = listOf(ref))
+        val deleted = food("Deleted").copy(photoFilenames = listOf(ref))
+        save(edited, deleted)
+        // While the bytes were loading:
+        save(edited.copy(calories = 555), food("Added"))
+        remove(deleted)
+
+        val photo = SyncRepository.DownloadedPhoto(ref, "local.jpg")
+        repo.attachDownloadedFoodPhotos(mapOf(edited.id to photo, deleted.id to photo))
+
+        val rows = prefs.foodEntries.first()
+        assertEquals(setOf("Edited", "Added"), rows.map { it.name }.toSet())
+        val row = rows.single { it.id == edited.id }
+        assertEquals(555, row.calories)
+        assertEquals("local.jpg", row.imageFilename)
+    }
+
+    @Test
+    fun `an uploaded photo ref does not revive a deleted food`() = runBlocking {
+        val a = food("A").copy(imageFilename = "a.jpg")
+        save(a)
+        remove(a)
+
+        repo.stampUploadedFoodRefs(mapOf(a.id to SyncRepository.UploadedPhoto("a.jpg", "photos/a.jpg")))
+
+        assertTrue(prefs.foodEntries.first().isEmpty())
+        assertNotNull(repo.currentRevisions()[a.id.toString()]?.deletedAt)
+    }
+
+    @Test
+    fun `a cleared food log is not restored by the next merge`() = runBlocking {
+        val a = food("A")
+        save(a)
+        repo.touch(a.id, "food")
+        val weightId = UUID.randomUUID()
+        repo.touch(weightId, "weight")
+        val server = repo.exportDocumentJson(zone)
+        Thread.sleep(5)
+
+        val revisions = repo.foodLogClearRevisions()
+        prefs.replaceAllFoodEntries(emptyList())
+        repo.applyWipeTombstones(revisions)
+        val local = parse(repo.exportDocumentJson(zone))
+        repo.applyMergedDocument(SyncDocument.mergeRawDocuments(local.raw, parse(server).raw).toString(), zone, local)
+
+        assertTrue(prefs.foodEntries.first().isEmpty())
+        assertEquals(null, revisions[weightId.toString()]?.deletedAt)
+    }
+
+    @Test
+    fun `a planned meal stays planned after a sync`() = runBlocking {
+        val a = food("A").copy(planned = true)
+        save(a)
+        val snapshot = repo.exportDocumentJson(zone)
+
+        repo.applyMergedDocument(snapshot, zone, parse(snapshot))
+
+        assertTrue(prefs.foodEntries.first().single().planned)
     }
 
     private fun monthOf(entry: FoodEntry): YearMonth =

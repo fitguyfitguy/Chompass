@@ -642,7 +642,7 @@
 
     
     <string name="settings_clear_food_title">Очистить дневник питания?</string>
-    <string name="settings_clear_food_message">Удалит все записи о еде и фото. Профиль, веса и настройки сохранятся.</string>
+    <string name="settings_clear_food_message">Удалит все записи о еде и фото. Профиль, веса и настройки сохранятся. Если настроена синхронизация, записи исчезнут и с других устройств.</string>
     <string name="settings_delete_all_title">Удалить все локальные данные?</string>
     <string name="settings_delete_all_message">Удалит профиль, дневник питания, историю веса, чат и ключи API, после чего вернёт тебя к настройке. Данные Health Connect останутся нетронутыми.</string>
     <string name="settings_max_pinned_title">Макс. 2 закреплено</string>

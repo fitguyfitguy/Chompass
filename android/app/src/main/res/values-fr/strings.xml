@@ -512,7 +512,7 @@
 
     <!-- Settings dialogs -->
     <string name="settings_clear_food_title">Effacer le journal alimentaire ?</string>
-    <string name="settings_clear_food_message">Efface toutes les entrées et photos d\'aliments. Le profil, les pesées et les réglages sont conservés.</string>
+    <string name="settings_clear_food_message">Efface toutes les entrées et photos d\'aliments. Le profil, les pesées et les réglages sont conservés. Si la synchronisation est configurée, les entrées disparaissent aussi de vos autres appareils.</string>
     <string name="settings_delete_all_title">Supprimer toutes les données locales ?</string>
     <string name="settings_delete_all_message">Efface le profil, le journal alimentaire, l\'historique de poids, la conversation et les clés API, puis vous ramène à l\'intégration. Les données Health Connect restent intactes.</string>
     <string name="settings_max_pinned_title">Max. 2 épinglés</string>

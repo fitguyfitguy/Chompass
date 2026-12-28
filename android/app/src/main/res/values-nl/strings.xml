@@ -511,7 +511,7 @@
 
     <!-- Settings dialogs -->
     <string name="settings_clear_food_title">Voedingsdagboek wissen?</string>
-    <string name="settings_clear_food_message">Wist alle voedingsinvoer en foto\'s. Profiel, gewichten en instellingen blijven behouden.</string>
+    <string name="settings_clear_food_message">Wist alle voedingsinvoer en foto\'s. Profiel, gewichten en instellingen blijven behouden. Als synchronisatie is ingesteld, verdwijnen de items ook van je andere apparaten.</string>
     <string name="settings_delete_all_title">Alle lokale gegevens verwijderen?</string>
     <string name="settings_delete_all_message">Wist profiel, voedingsdagboek, gewichtsgeschiedenis, chat en API-sleutels en brengt je terug naar de onboarding. Health Connect-gegevens blijven intact.</string>
     <string name="settings_max_pinned_title">Maximaal 2 vastgezet</string>

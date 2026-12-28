@@ -1230,7 +1230,7 @@
 
     <!-- Settings dialogs -->
     <string name="settings_clear_food_title">Yiyecek kaydı temizlensin mi?</string>
-    <string name="settings_clear_food_message">Tüm yiyecek kayıtlarını ve fotoğrafları siler. Profil, kilolar ve ayarlar kalır.</string>
+    <string name="settings_clear_food_message">Tüm yiyecek kayıtlarını ve fotoğrafları siler. Profil, kilolar ve ayarlar kalır. Senkronizasyon ayarlıysa kayıtlar diğer cihazlarından da silinir.</string>
     <string name="settings_delete_all_title">Tüm yerel veriler silinsin mi?</string>
     <string name="settings_delete_all_message">Profili, yiyecek kaydını, kilo geçmişini, sohbeti ve API anahtarlarını siler, ardından kayıt akışına geri götürür. Health Connect verileri korunur.</string>
     <string name="settings_max_pinned_title">En Fazla 2 Makro Kilitli</string>

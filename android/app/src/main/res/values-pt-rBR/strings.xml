@@ -514,7 +514,7 @@
 
     <!-- Settings dialogs -->
     <string name="settings_clear_food_title">Limpar diário alimentar?</string>
-    <string name="settings_clear_food_message">Apaga todos os registros de comida e fotos. Perfil, pesos e ajustes são mantidos.</string>
+    <string name="settings_clear_food_message">Apaga todos os registros de comida e fotos. Perfil, pesos e ajustes são mantidos. Com a sincronização configurada, os registros também somem dos seus outros dispositivos.</string>
     <string name="settings_delete_all_title">Apagar todos os dados locais?</string>
     <string name="settings_delete_all_message">Apaga perfil, diário alimentar, histórico de peso, chat e chaves de API, e leva você de volta à configuração inicial. Os dados do Health Connect permanecem intactos.</string>
     <string name="settings_max_pinned_title">Máx. 2 fixados</string>

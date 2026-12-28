@@ -540,7 +540,7 @@
 
     <!-- Settings dialogs -->
     <string name="settings_clear_food_title">खाद्य लॉग साफ़ करें?</string>
-    <string name="settings_clear_food_message">सभी भोजन प्रविष्टियाँ और तस्वीरें मिटा देता है। प्रोफ़ाइल, वज़न और सेटिंग्स बनी रहती हैं।</string>
+    <string name="settings_clear_food_message">सभी भोजन प्रविष्टियाँ और तस्वीरें मिटा देता है। प्रोफ़ाइल, वज़न और सेटिंग्स बनी रहती हैं। सिंक सेट होने पर प्रविष्टियाँ आपके दूसरे डिवाइस से भी हट जाती हैं।</string>
     <string name="settings_delete_all_title">सभी लोकल डेटा हटाएं?</string>
     <string name="settings_delete_all_message">प्रोफ़ाइल, खाद्य लॉग, वज़न इतिहास, चैट और API कुंजियाँ मिटा देता है, फिर आपको ऑनबोर्डिंग पर वापस ले जाता है। Health Connect डेटा सुरक्षित रहता है।</string>
     <string name="settings_max_pinned_title">अधिकतम 2 पिन</string>

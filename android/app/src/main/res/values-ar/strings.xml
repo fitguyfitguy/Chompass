@@ -544,7 +544,7 @@
 
     <!-- Settings dialogs -->
     <string name="settings_clear_food_title">مسح سجل الطعام؟</string>
-    <string name="settings_clear_food_message">يمسح جميع إدخالات الطعام والصور. يبقى الملف الشخصي والأوزان والإعدادات.</string>
+    <string name="settings_clear_food_message">يمسح جميع إدخالات الطعام والصور. يبقى الملف الشخصي والأوزان والإعدادات. إذا كانت المزامنة مُعدّة، فستختفي الإدخالات من أجهزتك الأخرى أيضًا.</string>
     <string name="settings_delete_all_title">حذف جميع البيانات المحلية؟</string>
     <string name="settings_delete_all_message">يمسح الملف الشخصي وسجل الطعام وسجل الوزن والمحادثة ومفاتيح API، ثم يعيدك إلى الإعداد. تبقى بيانات Health Connect سليمة.</string>
     <string name="settings_max_pinned_title">الحد الأقصى 2 مثبتة</string>

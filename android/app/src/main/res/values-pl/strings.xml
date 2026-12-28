@@ -1234,7 +1234,7 @@
 
     <!-- Settings dialogs -->
     <string name="settings_clear_food_title">Wyczyścić dziennik jedzenia?</string>
-    <string name="settings_clear_food_message">Usuwa wszystkie wpisy jedzenia i zdjęcia. Profil, wagi i ustawienia zostają.</string>
+    <string name="settings_clear_food_message">Usuwa wszystkie wpisy jedzenia i zdjęcia. Profil, wagi i ustawienia zostają. Jeśli synchronizacja jest skonfigurowana, wpisy znikną też z innych urządzeń.</string>
     <string name="settings_delete_all_title">Usunąć wszystkie dane lokalne?</string>
     <string name="settings_delete_all_message">Usuwa profil, dziennik jedzenia, historię wagi, czat i klucze API, a następnie wraca do onboardingu. Dane Health Connect pozostają nietknięte.</string>
     <string name="settings_max_pinned_title">Maks. 2 zablokowane makroskładniki</string>

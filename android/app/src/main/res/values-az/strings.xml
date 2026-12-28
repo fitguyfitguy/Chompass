@@ -532,7 +532,7 @@ bilirsən?</string>
 
     <!-- Settings dialogs -->
     <string name="settings_clear_food_title">Yemək qeydləri təmizlənsin?</string>
-    <string name="settings_clear_food_message">Bütün yemək qeydləri və şəkilləri silinir. Profil, çəkilər və parametrlər qalır.</string>
+    <string name="settings_clear_food_message">Bütün yemək qeydləri və şəkilləri silinir. Profil, çəkilər və parametrlər qalır. Sinxronizasiya qurulubsa, qeydlər digər cihazlarınızdan da silinir.</string>
     <string name="settings_delete_all_title">Bütün lokal məlumatlar silinsin?</string>
     <string name="settings_delete_all_message">Profil, yemək qeydləri, çəki tarixçəsi, söhbət və API açarları silinir, sonra səni qeydiyyata qaytarır. Health Connect məlumatları toxunulmaz qalır.</string>
     <string name="settings_max_pinned_title">Maks. 2 Sabitlənmiş</string>

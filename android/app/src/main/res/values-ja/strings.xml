@@ -539,7 +539,7 @@
 
     <!-- Settings dialogs -->
     <string name="settings_clear_food_title">食事ログを消去しますか？</string>
-    <string name="settings_clear_food_message">すべての食事記録と写真を削除します。プロフィール、体重、設定は保持されます。</string>
+    <string name="settings_clear_food_message">すべての食事記録と写真を削除します。プロフィール、体重、設定は保持されます。同期を設定している場合、他の端末からも記録が削除されます。</string>
     <string name="settings_delete_all_title">ローカルデータをすべて削除しますか？</string>
     <string name="settings_delete_all_message">プロフィール、食事ログ、体重履歴、チャット、APIキーを削除し、オンボーディングに戻ります。Health Connect のデータはそのまま残ります。</string>
     <string name="settings_max_pinned_title">最大2つ固定</string>

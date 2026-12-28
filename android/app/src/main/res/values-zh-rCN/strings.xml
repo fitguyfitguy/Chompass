@@ -562,7 +562,7 @@
 
     <!-- Settings dialogs -->
     <string name="settings_clear_food_title">清除饮食记录？</string>
-    <string name="settings_clear_food_message">将清除所有食物记录和照片。个人资料、体重和设置会保留。</string>
+    <string name="settings_clear_food_message">将清除所有食物记录和照片。个人资料、体重和设置会保留。如果已设置同步，其他设备上的记录也会被删除。</string>
     <string name="settings_delete_all_title">删除所有本地数据？</string>
     <string name="settings_delete_all_message">将清除个人资料、饮食记录、体重历史、聊天和 API 密钥，然后返回引导设置。Health Connect 数据保持不变。</string>
     <string name="settings_max_pinned_title">最多固定 2 个</string>

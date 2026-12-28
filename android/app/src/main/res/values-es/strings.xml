@@ -537,7 +537,7 @@
 
     <!-- Settings dialogs -->
     <string name="settings_clear_food_title">¿Borrar diario de comidas?</string>
-    <string name="settings_clear_food_message">Borra todas las entradas de comida y fotos. El perfil, los pesos y los ajustes se conservan.</string>
+    <string name="settings_clear_food_message">Borra todas las entradas de comida y fotos. El perfil, los pesos y los ajustes se conservan. Si la sincronización está configurada, las entradas también desaparecen de tus otros dispositivos.</string>
     <string name="settings_delete_all_title">¿Eliminar todos los datos locales?</string>
     <string name="settings_delete_all_message">Borra el perfil, el diario de comidas, el historial de peso, el chat y las claves API, y luego te lleva de vuelta a la configuración inicial. Los datos de Health Connect se mantienen intactos.</string>
     <string name="settings_max_pinned_title">Máx. 2 fijados</string>

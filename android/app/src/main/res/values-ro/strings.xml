@@ -517,7 +517,7 @@
 
     <!-- Settings dialogs -->
     <string name="settings_clear_food_title">Ștergi jurnalul alimentar?</string>
-    <string name="settings_clear_food_message">Șterge toate intrările alimentare și fotografiile. Profilul, greutățile și setările rămân.</string>
+    <string name="settings_clear_food_message">Șterge toate intrările alimentare și fotografiile. Profilul, greutățile și setările rămân. Dacă sincronizarea este configurată, intrările dispar și de pe celelalte dispozitive.</string>
     <string name="settings_delete_all_title">Ștergi toate datele locale?</string>
     <string name="settings_delete_all_message">Șterge profilul, jurnalul alimentar, istoricul greutății, chatul și cheile API, apoi te duce înapoi la onboarding. Datele Health Connect rămân intacte.</string>
     <string name="settings_max_pinned_title">Max 2 fixați</string>

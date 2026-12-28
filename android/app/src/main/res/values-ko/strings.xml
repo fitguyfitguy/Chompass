@@ -540,7 +540,7 @@
 
     <!-- Settings dialogs -->
     <string name="settings_clear_food_title">음식 기록을 지울까요?</string>
-    <string name="settings_clear_food_message">모든 음식 기록과 사진을 삭제해요. 프로필, 체중, 설정은 유지돼요.</string>
+    <string name="settings_clear_food_message">모든 음식 기록과 사진을 삭제해요. 프로필, 체중, 설정은 유지돼요. 동기화를 설정했다면 다른 기기에서도 기록이 삭제돼요.</string>
     <string name="settings_delete_all_title">모든 로컬 데이터를 삭제할까요?</string>
     <string name="settings_delete_all_message">프로필, 음식 기록, 체중 기록, 채팅, API 키를 모두 삭제하고 온보딩으로 돌아가요. Health Connect 데이터는 그대로 유지돼요.</string>
     <string name="settings_max_pinned_title">최대 2개 고정</string>
