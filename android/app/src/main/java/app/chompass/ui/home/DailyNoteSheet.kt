@@ -124,10 +124,13 @@ internal fun DailyNoteSheet(
     day: LocalDate,
     initialText: String,
     onDismiss: () -> Unit,
-    onSave: (String) -> Unit,
-    onClear: () -> Unit,
+    onSave: (LocalDate, String) -> Unit,
+    onClear: (LocalDate) -> Unit,
 ) {
-    var text by remember(initialText) { mutableStateOf(initialText) }
+    // Pinned at open: Home can move to the next day, or a sync can deliver
+    // another version of the note, while the user is still typing.
+    val noteDay = remember { day }
+    var text by remember { mutableStateOf(initialText) }
     val sheetState = rememberChompassSheetState()
     val focusRequester = remember { FocusRequester() }
     val keyboardController = LocalSoftwareKeyboardController.current
@@ -138,10 +141,10 @@ internal fun DailyNoteSheet(
         keyboardController?.show()
     }
 
-    val dayLabel = remember(day) {
+    val dayLabel = remember(noteDay) {
         DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
             .withLocale(Locale.getDefault())
-            .format(day)
+            .format(noteDay)
     }
 
     ChompassBottomSheet(
@@ -214,7 +217,7 @@ internal fun DailyNoteSheet(
                 if (initialText.isNotBlank()) {
                     OutlinedButton(
                         onClick = {
-                            onClear()
+                            onClear(noteDay)
                             onDismiss()
                         },
                         modifier = Modifier.weight(1f),
@@ -226,7 +229,7 @@ internal fun DailyNoteSheet(
                     text = stringResource(R.string.action_save),
                     modifier = Modifier.weight(1f),
                     onClick = {
-                        onSave(text)
+                        onSave(noteDay, text)
                         onDismiss()
                     },
                 )

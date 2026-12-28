@@ -34,6 +34,10 @@ internal const val DIARY_FUTURE_WEEKS = 8
 internal fun maxDiaryNavDate(today: LocalDate): LocalDate =
     today.plusWeeks(DIARY_FUTURE_WEEKS.toLong())
 
+/** The day Home shows once "today" changed: follows it only when Home was on the old today. */
+internal fun selectedDayAfterMidnight(selected: LocalDate, previousToday: LocalDate, today: LocalDate): LocalDate =
+    if (selected == previousToday) today else selected
+
 internal fun canAdvanceDiaryDay(from: LocalDate, today: LocalDate): Boolean =
     !from.plusDays(1).isAfter(maxDiaryNavDate(today))
 

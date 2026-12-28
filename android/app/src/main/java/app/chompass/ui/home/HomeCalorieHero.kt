@@ -292,8 +292,9 @@ private fun rememberArcAnimation(
         val spec = AppMotion.fillSpring<Float>()
         if (lastEpoch != epoch) {
             animatedRatio.snapTo(0f)
-            animatedRatio.animateTo(ratio, spec)
+            // Before the sweep: a value change cancels it and must not restart from zero.
             lastEpoch = epoch
+            animatedRatio.animateTo(ratio, spec)
         } else {
             animatedRatio.animateTo(ratio, spec)
         }

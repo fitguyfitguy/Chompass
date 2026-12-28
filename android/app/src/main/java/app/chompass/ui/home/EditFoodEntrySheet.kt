@@ -1347,6 +1347,7 @@ fun EditFoodEntrySheet(
 
         } else {
 
+            val maxDate = maxDiaryNavDate(LocalDate.now())
             var pickedDate by remember(loggedDate) { mutableStateOf(loggedDate) }
             var typedDateDigits by remember { mutableStateOf<String?>(null) }
             ChompassDialog(onDismissRequest = { showDatePicker = false }) {
@@ -1355,15 +1356,15 @@ fun EditFoodEntrySheet(
                     selected = pickedDate,
                     onSelect = { pickedDate = it },
                     minYear = LocalDate.now().year - 10,
-                    maxYear = LocalDate.now().year,
+                    maxYear = maxDate.year,
                     onTypedDraftChange = { typedDateDigits = it },
                     modifier = Modifier.fillMaxWidth()
                 )
                 ChompassDialogActions(
                     primaryText = stringResource(R.string.action_done),
                     onPrimary = {
-                        loggedDate = parseTypedDate(typedDateDigits, LocalDate.now().year - 10, LocalDate.now().year)
-                            ?: pickedDate
+                        loggedDate = (parseTypedDate(typedDateDigits, LocalDate.now().year - 10, maxDate.year) ?: pickedDate)
+                            .coerceAtMost(maxDate)
                         showDatePicker = false
                     },
                     dismissText = stringResource(R.string.action_cancel),

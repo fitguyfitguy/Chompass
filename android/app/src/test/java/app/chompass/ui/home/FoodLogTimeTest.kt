@@ -250,4 +250,14 @@ class FoodLogTimeTest {
         source = FoodSource.MANUAL,
         mealType = mealType,
     )
+
+    @Test
+    fun selectedDayAfterMidnight_followsTodayButKeepsAPickedDay() {
+        val yesterday = java.time.LocalDate.of(2026, 12, 31)
+        val today = yesterday.plusDays(1)
+        org.junit.Assert.assertEquals(today, selectedDayAfterMidnight(yesterday, yesterday, today))
+        val picked = yesterday.minusDays(3)
+        org.junit.Assert.assertEquals(picked, selectedDayAfterMidnight(picked, yesterday, today))
+        org.junit.Assert.assertEquals(today, selectedDayAfterMidnight(today, today, today))
+    }
 }

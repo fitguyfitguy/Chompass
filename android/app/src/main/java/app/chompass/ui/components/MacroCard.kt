@@ -218,8 +218,9 @@ private fun rememberMacroAnimation(progress: Float, freezeProgress: Boolean): Fl
         val spec = AppMotion.fillSpring<Float>()
         if (lastEpoch != epoch) {
             animatable.snapTo(0f)
-            animatable.animateTo(progress, spec)
+            // Before the sweep: a value change cancels it and must not restart from zero.
             lastEpoch = epoch
+            animatable.animateTo(progress, spec)
         } else {
             animatable.animateTo(progress, spec)
         }

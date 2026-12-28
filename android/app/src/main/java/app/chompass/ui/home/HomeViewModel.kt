@@ -1031,6 +1031,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
     fun setForeground(value: Boolean) {
         foreground.value = value
         if (value) {
+            followMidnight()
             refreshWaterPlan()
             refreshFastingTick()
         }
@@ -1903,6 +1904,22 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
         refreshClock()
     }
 
+    /** The "today" the selected day was last compared with, see [followMidnight]. */
+    private var followedToday = LocalDate.now()
+
+    /**
+     * Home open on today moves to the new day after midnight, so food, water
+     * and notes do not land on yesterday. A day the user picked stays, and an
+     * analysis in progress keeps its day until it is saved or dismissed.
+     */
+    private fun followMidnight() {
+        if (_ui.value.analyzing || _ui.value.pendingAnalysis != null) return
+        val today = LocalDate.now()
+        val next = selectedDayAfterMidnight(_selectedDate.value, followedToday, today)
+        followedToday = today
+        if (next != _selectedDate.value) setSelectedDate(next)
+    }
+
     /** Re-freeze the wall clock the [HomeUiState] getters read (A24). */
     private fun refreshClock() {
         val now = LocalTime.now()
@@ -1934,9 +1951,8 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
         launchSafe { container.waterRepository.delete(id) }
     }
 
-    /** Saves (or, when blank, clears) the note for the selected day. */
-    fun setDailyNote(text: String) {
-        val day = _selectedDate.value
+    /** Saves (or, when blank, clears) the note for [day], the day the sheet was opened on. */
+    fun setDailyNote(day: LocalDate, text: String) {
         launchSafe {
             // Release-visible trace (Codeberg #203): a save that lands on another
             // day or never reaches the card leaves these lines in a logcat. Day and
@@ -1952,9 +1968,8 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
         }
     }
 
-    /** Clears the note for the selected day. */
-    fun clearDailyNote() {
-        val day = _selectedDate.value
+    /** Clears the note for [day]. */
+    fun clearDailyNote(day: LocalDate) {
         viewModelScope.launch { container.notesRepository.deleteNote(day) }
     }
 
@@ -2081,6 +2096,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
             } else {
                 0L
             }
+            followMidnight()
             val clock = LocalTime.now()
             _ui.update {
                 it.copy(
