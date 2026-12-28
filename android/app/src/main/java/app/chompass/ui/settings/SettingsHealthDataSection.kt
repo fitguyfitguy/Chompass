@@ -159,6 +159,7 @@ internal fun SettingsDataTransferSection(
     onShowExportBodyMetrics: () -> Unit,
     onImportDiary: () -> Unit,
     onImportBodyMetrics: () -> Unit,
+    onImportFoodYou: () -> Unit,
     onOpenSync: () -> Unit,
     syncSummary: String?,
     onShowClearFoodDialog: () -> Unit,
@@ -249,6 +250,22 @@ internal fun SettingsDataTransferSection(
                     Spacer(Modifier.width(14.dp))
                     Text(
                         stringResource(R.string.import_body_metrics_title),
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = FontWeight.Medium
+                    )
+                }
+                HorizontalDivider()
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .clickable { onImportFoodYou() }
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    ChompassIconBubble(icon = Icons.Outlined.Restaurant, size = 22.dp, iconSize = 14.dp, tint = MaterialTheme.colorScheme.primary)
+                    Spacer(Modifier.width(14.dp))
+                    Text(
+                        stringResource(R.string.import_food_you_title),
                         style = MaterialTheme.typography.bodyLarge,
                         fontWeight = FontWeight.Medium
                     )

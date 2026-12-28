@@ -29,12 +29,15 @@ import app.chompass.export.BodyMetricsImporter
 import app.chompass.export.DiaryArchiveReader
 import app.chompass.export.DiaryImportResult
 import app.chompass.export.DiaryImporter
+import app.chompass.export.FoodYouImportResult
+import app.chompass.export.FoodYouImporter
 import app.chompass.ui.components.ChompassDialog
 import app.chompass.ui.components.ChompassDialogActions
 import app.chompass.ui.navigation.ChompassRoutes
 import app.chompass.models.CurrentMealCatalog
 import app.chompass.models.LocaleFormat
 import app.chompass.sync.SettingsExportFile
+import java.io.File
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -57,6 +60,7 @@ fun DataSettingsScreen(
     var showBodyMetricsExportSheet by remember { mutableStateOf(false) }
     var importDiaryMessage by remember { mutableStateOf<String?>(null) }
     var importBodyMetricsMessage by remember { mutableStateOf<String?>(null) }
+    var importFoodYouMessage by remember { mutableStateOf<String?>(null) }
     var settingsExportMessage by remember { mutableStateOf<String?>(null) }
     var lastSyncAt by remember { mutableStateOf<String?>(null) }
     val activityContext = LocalContext.current
@@ -68,6 +72,7 @@ fun DataSettingsScreen(
         mutableStateOf<Pair<DiaryImportResult.Success, Pair<String, Map<String, ByteArray>>?>?>(null)
     }
     var pendingBodyMetricsImport by remember { mutableStateOf<BodyMetricsImportResult.Success?>(null) }
+    var pendingFoodYouImport by remember { mutableStateOf<FoodYouImportResult.Success?>(null) }
 
     suspend fun commitDiaryImport(
         result: DiaryImportResult.Success,
@@ -106,6 +111,18 @@ fun DataSettingsScreen(
             container.notesRepository.setNote(date, noteText)
         }
         importDiaryMessage = if (imported <= 0 && result.untrackedDates.isEmpty() && result.notesByDay.isEmpty()) {
+            activityContext.getString(R.string.import_diary_empty)
+        } else {
+            activityContext.getString(R.string.import_diary_success_count, imported)
+        }
+    }
+
+    suspend fun commitFoodYouImport(result: FoodYouImportResult.Success) {
+        val importedEntries = if (result.entries.isEmpty()) 0
+            else container.foodRepository.importEntries(result.entries)
+        result.favorites.forEach { container.foodRepository.upsertFavorite(it) }
+        val imported = importedEntries + result.favorites.size
+        importFoodYouMessage = if (imported <= 0) {
             activityContext.getString(R.string.import_diary_empty)
         } else {
             activityContext.getString(R.string.import_diary_success_count, imported)
@@ -233,6 +250,51 @@ fun DataSettingsScreen(
         }
     }
 
+    val importFoodYouLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            runCatching {
+                val parseResult = withContext(Dispatchers.IO) {
+                    val cacheFile = File(activityContext.cacheDir, "foodyou-import.db")
+                    try {
+                        val input = activityContext.contentResolver.openInputStream(uri)
+                            ?: return@withContext FoodYouImportResult.Malformed("could not open file")
+                        input.use { stream ->
+                            cacheFile.outputStream().use { out -> stream.copyTo(out) }
+                        }
+                        if (cacheFile.length() == 0L) {
+                            return@withContext FoodYouImportResult.EmptyPayload
+                        }
+                        FoodYouImporter.readDatabase(cacheFile, ZoneId.systemDefault())
+                    } finally {
+                        cacheFile.delete()
+                    }
+                }
+                when (val result = parseResult) {
+                    is FoodYouImportResult.Success -> pendingFoodYouImport = result
+                    FoodYouImportResult.EmptyPayload -> {
+                        importFoodYouMessage = activityContext.getString(R.string.import_diary_empty)
+                    }
+                    FoodYouImportResult.UnsupportedFormat -> {
+                        importFoodYouMessage = activityContext.getString(R.string.import_food_you_unsupported)
+                    }
+                    is FoodYouImportResult.Malformed -> {
+                        importFoodYouMessage = activityContext.getString(
+                            R.string.import_body_metrics_malformed, result.reason
+                        )
+                    }
+                }
+            }.onFailure { t ->
+                importFoodYouMessage = activityContext.getString(
+                    R.string.import_diary_failed,
+                    t.localizedMessage ?: activityContext.getString(R.string.error_unknown)
+                )
+            }
+        }
+    }
+
     // Codeberg #117: export the raw preferences to a user-picked JSON document.
     val exportSettingsLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/json")
@@ -288,6 +350,34 @@ fun DataSettingsScreen(
         }
     }
 
+    pendingFoodYouImport?.let { result ->
+        val dates = remember(result) {
+            result.entries.map { it.timestamp.atZone(ZoneId.systemDefault()).toLocalDate() }
+        }
+        val count = result.entries.size + result.favorites.size
+        ChompassDialog(onDismissRequest = { pendingFoodYouImport = null }) {
+            Text(
+                stringResource(R.string.import_confirm_title),
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold,
+            )
+            Text(
+                importConfirmMessage(count, dates),
+                fontSize = 14.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            ChompassDialogActions(
+                primaryText = stringResource(R.string.import_confirm_action),
+                onPrimary = {
+                    pendingFoodYouImport = null
+                    scope.launch { commitFoodYouImport(result) }
+                },
+                dismissText = stringResource(R.string.action_cancel),
+                onDismiss = { pendingFoodYouImport = null },
+            )
+        }
+    }
+
     pendingBodyMetricsImport?.let { result ->
         val dates = remember(result) {
             result.weights.map { it.date.atZone(ZoneId.systemDefault()).toLocalDate() } +
@@ -334,6 +424,14 @@ fun DataSettingsScreen(
                     arrayOf(
                         "application/json", "text/csv", "text/comma-separated-values",
                         "text/plain", "application/octet-stream"
+                    )
+                )
+            },
+            onImportFoodYou = {
+                importFoodYouLauncher.launch(
+                    arrayOf(
+                        "application/octet-stream", "application/x-sqlite3",
+                        "application/vnd.sqlite3", "*/*"
                     )
                 )
             },
@@ -452,6 +550,17 @@ fun DataSettingsScreen(
             ChompassDialogActions(
                 primaryText = stringResource(R.string.action_ok),
                 onPrimary = { importBodyMetricsMessage = null }
+            )
+        }
+    }
+
+    importFoodYouMessage?.let { msg ->
+        ChompassDialog(onDismissRequest = { importFoodYouMessage = null }) {
+            Text(stringResource(R.string.import_food_you_title), fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            Text(msg, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            ChompassDialogActions(
+                primaryText = stringResource(R.string.action_ok),
+                onPrimary = { importFoodYouMessage = null }
             )
         }
     }

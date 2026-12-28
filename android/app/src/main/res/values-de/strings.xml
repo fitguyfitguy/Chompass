@@ -2767,6 +2767,10 @@ für dich ein</string>
 
     <string name="import_diary_title">JSON-Datei des Ernährungstagebuchs importieren</string>
 
+    <string name="import_food_you_title">Aus Food You importieren</string>
+
+    <string name="import_food_you_unsupported">Diese Datei ist keine Food-You-Datenbank.</string>
+
     <string name="import_diary_success_count">%1$d Ernährungseinträge wurden importiert.</string>
 
     <string name="import_diary_empty">Diese Datei enthält keine Tagebucheinträge zum Importieren.</string>
