@@ -15,6 +15,7 @@ import com.health.openscale.core.bluetooth.scales.ScaleDeviceHandler
 import com.health.openscale.core.data.GenderType
 import com.health.openscale.core.data.WeightUnit
 import com.health.openscale.core.utils.LogManager
+import java.util.UUID
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -207,7 +208,11 @@ class ScaleSyncController(
                 }
             },
             onNotification = { characteristic, data ->
-                handler?.handleNotification(characteristic, data)
+                if (isFailedMeasurementFrame(characteristic, data)) {
+                    LogManager.w(TAG, "scale reported a failed measurement, frame dropped")
+                } else {
+                    handler?.handleNotification(characteristic, data)
+                }
             },
         )
         transport = ble
@@ -470,3 +475,24 @@ internal fun normalizeChooseUser(data: Any?): Pair<List<String>, List<Int>>? {
     if (ids.isEmpty() || labels.size != ids.size) return null
     return labels to ids
 }
+
+private const val WEIGHT_MEASUREMENT_CHARACTERISTIC = 0x2A9D
+private const val BODY_COMPOSITION_CHARACTERISTIC = 0x2A9C
+
+/**
+ * Bluetooth SIG weight and body composition frames report an unsuccessful
+ * measurement as 0xFFFF, which would otherwise import as 327.68 kg. The value
+ * follows a one-byte flags field for weight, two bytes for body composition.
+ */
+internal fun isFailedMeasurementFrame(characteristic: UUID, data: ByteArray): Boolean {
+    val offset = when (characteristic) {
+        bluetoothSigUuid(WEIGHT_MEASUREMENT_CHARACTERISTIC) -> 1
+        bluetoothSigUuid(BODY_COMPOSITION_CHARACTERISTIC) -> 2
+        else -> return false
+    }
+    val unset = 0xFF.toByte()
+    return data.size >= offset + 2 && data[offset] == unset && data[offset + 1] == unset
+}
+
+private fun bluetoothSigUuid(short: Int): UUID =
+    UUID.fromString(String.format(java.util.Locale.ROOT, "%08x-0000-1000-8000-00805f9b34fb", short))
