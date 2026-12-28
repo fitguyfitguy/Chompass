@@ -33,6 +33,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AddCircle
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
@@ -47,12 +48,14 @@ import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.ui.res.stringResource
 import app.chompass.R
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -84,6 +87,7 @@ import app.chompass.models.Recipe
 import app.chompass.services.FoodImageStore
 import app.chompass.ui.components.MacroChip
 import app.chompass.ui.components.energyText
+import app.chompass.ui.components.glassDialogColor
 import app.chompass.ui.components.rememberFoodThumbnail
 import app.chompass.ui.components.isDarkTheme
 import app.chompass.ui.theme.MacroKind
@@ -143,6 +147,7 @@ fun SavedMealsSheet(
     var showMealieImport by remember { mutableStateOf(false) }
     var showTandoorImport by remember { mutableStateOf(false) }
     var showImportMenu by remember { mutableStateOf(false) }
+    var pendingDeleteRecipe by remember { mutableStateOf<Recipe?>(null) }
     LaunchedEffect(Unit) {
         recentsSort = SavedMealsSort.fromPref(container.prefs.lastSavedMealsSort.first())
         if (initialTab != null) return@LaunchedEffect
@@ -437,7 +442,8 @@ fun SavedMealsSheet(
                                 imageStore = container.imageStore,
                                 onLog = { onLogRecipe(recipe); onDismiss() },
                                 onVariant = { onLogRecipeVariant(recipe) },
-                                onEdit = { onEditRecipe(recipe) }
+                                onEdit = { onEditRecipe(recipe) },
+                                onDelete = { pendingDeleteRecipe = recipe }
                             )
                         }
                     }
@@ -455,6 +461,25 @@ fun SavedMealsSheet(
         TandoorImportSheet(
             container = container,
             onDismiss = { showTandoorImport = false },
+        )
+    }
+    pendingDeleteRecipe?.let { recipe ->
+        AlertDialog(
+            onDismissRequest = { pendingDeleteRecipe = null },
+            containerColor = glassDialogColor(MaterialTheme.colorScheme.surfaceContainerHigh),
+            title = { Text(stringResource(R.string.action_delete)) },
+            text = { Text(recipe.name) },
+            confirmButton = {
+                TextButton(onClick = {
+                    pendingDeleteRecipe = null
+                    scope.launch { container.recipeRepository.deleteRecipe(recipe) }
+                }) { Text(stringResource(R.string.action_delete)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingDeleteRecipe = null }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            },
         )
     }
  }
@@ -865,7 +890,8 @@ private fun RecipeRow(
     imageStore: FoodImageStore,
     onLog: () -> Unit,
     onVariant: () -> Unit,
-    onEdit: () -> Unit
+    onEdit: () -> Unit,
+    onDelete: () -> Unit
 ) {
     val isDark = isDarkTheme()
     val rowFill = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.92f)
@@ -925,6 +951,14 @@ private fun RecipeRow(
                 Icons.Filled.AddCircle,
                 contentDescription = stringResource(R.string.cd_log),
                 tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(22.dp)
+            )
+        }
+        androidx.compose.material3.IconButton(onClick = onDelete) {
+            Icon(
+                Icons.Filled.Delete,
+                contentDescription = stringResource(R.string.action_delete),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(22.dp)
             )
         }
