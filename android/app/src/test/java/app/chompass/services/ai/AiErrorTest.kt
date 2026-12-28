@@ -1,6 +1,7 @@
 package app.chompass.services.ai
 
 import app.chompass.R
+import app.chompass.data.sanitizeKey
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -29,6 +30,43 @@ class AiErrorTest {
     fun unauthorizedAndForbiddenReturnKeyRejectedGuidance() {
         assertEquals(keyRejected, friendlyMessage(401, "Unauthorized"))
         assertEquals(keyRejected, friendlyMessage(403, "Forbidden"))
+        assertEquals(R.string.ai_error_key_rejected, friendlyMessageRes(401, "Unauthorized"))
+        assertEquals(R.string.ai_error_key_rejected, friendlyMessageRes(403, "Forbidden"))
+    }
+
+    @Test
+    fun unauthorizedWithPlanReasonReturnsProviderMessage() {
+        val raw = "Model mistral-large is not included in your plan"
+        assertEquals(raw, friendlyMessage(401, raw))
+        assertEquals(0, friendlyMessageRes(401, raw))
+    }
+
+    @Test
+    fun forbiddenWithQuotaReasonReturnsProviderMessage() {
+        val raw = "insufficient_quota: You exceeded your current quota"
+        assertEquals(raw, friendlyMessage(403, raw))
+        assertEquals(0, friendlyMessageRes(403, raw))
+    }
+
+    @Test
+    fun unauthorizedWithModelNotFoundReturnsModelUnavailable() {
+        val raw = "model_not_found: models/mistral-large"
+        assertEquals(modelUnavailable, friendlyMessage(401, raw))
+        assertEquals(R.string.ai_error_model_unavailable, friendlyMessageRes(403, raw))
+    }
+
+    @Test
+    fun unauthorizedKeyInvalidStillReturnsKeyRejected() {
+        assertEquals(keyRejected, friendlyMessage(401, "Invalid API key"))
+        assertEquals(R.string.ai_error_key_rejected, friendlyMessageRes(401, "Invalid API key"))
+        assertEquals(keyRejected, friendlyMessage(403, "API key not found"))
+        assertEquals(R.string.ai_error_key_rejected, friendlyMessageRes(403, "API key not found"))
+    }
+
+    @Test
+    fun keySanitizationStripsWhitespaceAndInvisibleCharacters() {
+        assertEquals("sk-abc123", sanitizeKey("  sk-\u200Babc\u200C123\u200D\u2060\uFEFF  "))
+        assertEquals("", sanitizeKey("\u200B\uFEFF"))
     }
 
     @Test

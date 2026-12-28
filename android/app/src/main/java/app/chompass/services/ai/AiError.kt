@@ -126,18 +126,9 @@ internal fun friendlyMessage(status: Int, raw: String): String {
         "Gemini isn't available from this network location (country/IP). If you use a VPN, turn it off or switch to a residential exit. Datacenter/non-residential VPN IPs are often blocked. Or enable billing on the Google AI Studio project, try another network, or switch provider in Settings → AI Provider."
     val modelUnavailable =
         "Your provider couldn't find this model. It may be paid-only on the free tier, restricted in your region, or the endpoint may be wrong. Switch to the default Flash model in Settings → AI Provider, or enable billing on your AI Studio project."
-    val hasKeyInvalidMarker =
-        raw.contains("api key not valid", ignoreCase = true) ||
-            raw.contains("api_key_invalid", ignoreCase = true) ||
-            raw.contains("api key expired", ignoreCase = true) ||
-            raw.contains("api_key_expired", ignoreCase = true)
-    val hasLocationUnsupportedMarker =
-        raw.contains("location is not supported", ignoreCase = true) ||
-            raw.contains("not available in your country", ignoreCase = true)
-    val hasModelNotFoundMarker =
-        raw.contains("not found", ignoreCase = true) ||
-            raw.contains("model_not_found", ignoreCase = true) ||
-            raw.contains("not supported for", ignoreCase = true)
+    val hasKeyInvalidMarker = keyInvalidMarker(raw)
+    val hasLocationUnsupportedMarker = locationUnsupportedMarker(raw)
+    val hasModelNotFoundMarker = modelNotFoundMarker(raw)
 
     return when (status) {
         503, 529 -> "The AI provider is overloaded right now. We retried a few times. Please try again in a minute, or switch to a different provider/model in Settings → AI Provider."
@@ -149,7 +140,13 @@ internal fun friendlyMessage(status: Int, raw: String): String {
             else -> raw
         }
         404 -> if (hasModelNotFoundMarker) modelUnavailable else raw
-        401, 403 -> keyRejected
+        401, 403 -> when {
+            hasKeyInvalidMarker -> keyRejected
+            hasLocationUnsupportedMarker -> locationUnsupported
+            hasModelNotFoundMarker -> modelUnavailable
+            nonKeyRefusalMarker(raw) -> raw
+            else -> keyRejected
+        }
         else -> when {
             hasLocationUnsupportedMarker -> locationUnsupported
             hasModelNotFoundMarker -> modelUnavailable
@@ -167,29 +164,69 @@ internal fun friendlyMessageRes(status: Int, raw: String): Int = when (status) {
     503, 529 -> R.string.ai_error_provider_overloaded
     429 -> R.string.ai_error_rate_limit
     400 -> when {
-        raw.contains("api key not valid", ignoreCase = true) ||
-            raw.contains("api_key_invalid", ignoreCase = true) ||
-            raw.contains("api key expired", ignoreCase = true) ||
-            raw.contains("api_key_expired", ignoreCase = true) -> R.string.ai_error_key_rejected
-        raw.contains("location is not supported", ignoreCase = true) ||
-            raw.contains("not available in your country", ignoreCase = true) -> R.string.ai_error_location_unsupported
+        keyInvalidMarker(raw) -> R.string.ai_error_key_rejected
+        locationUnsupportedMarker(raw) -> R.string.ai_error_location_unsupported
         modelNotFoundMarker(raw) -> R.string.ai_error_model_unavailable
         else -> 0
     }
     404 -> if (modelNotFoundMarker(raw)) R.string.ai_error_model_unavailable else 0
-    401, 403 -> R.string.ai_error_key_rejected
+    401, 403 -> when {
+        keyInvalidMarker(raw) -> R.string.ai_error_key_rejected
+        locationUnsupportedMarker(raw) -> R.string.ai_error_location_unsupported
+        modelNotFoundMarker(raw) -> R.string.ai_error_model_unavailable
+        nonKeyRefusalMarker(raw) -> 0
+        else -> R.string.ai_error_key_rejected
+    }
     else -> when {
-        raw.contains("location is not supported", ignoreCase = true) ||
-            raw.contains("not available in your country", ignoreCase = true) -> R.string.ai_error_location_unsupported
+        locationUnsupportedMarker(raw) -> R.string.ai_error_location_unsupported
         modelNotFoundMarker(raw) -> R.string.ai_error_model_unavailable
         else -> 0
     }
 }
 
+private fun keyInvalidMarker(raw: String): Boolean =
+    raw.contains("api key not valid", ignoreCase = true) ||
+        raw.contains("api_key_invalid", ignoreCase = true) ||
+        raw.contains("api key expired", ignoreCase = true) ||
+        raw.contains("api_key_expired", ignoreCase = true) ||
+        raw.contains("invalid api key", ignoreCase = true) ||
+        raw.contains("invalid_api_key", ignoreCase = true) ||
+        raw.contains("incorrect api key", ignoreCase = true) ||
+        raw.contains("api key not found", ignoreCase = true) ||
+        raw.contains("api_key_not_found", ignoreCase = true)
+
+private fun locationUnsupportedMarker(raw: String): Boolean =
+    raw.contains("location is not supported", ignoreCase = true) ||
+        raw.contains("not available in your country", ignoreCase = true)
+
 private fun modelNotFoundMarker(raw: String): Boolean =
     raw.contains("not found", ignoreCase = true) ||
         raw.contains("model_not_found", ignoreCase = true) ||
         raw.contains("not supported for", ignoreCase = true)
+
+private val planOrQuotaRegex = Regex(
+    "(?<![a-z])(plans?|tiers?|credits?|limits?)(?![a-z])",
+    RegexOption.IGNORE_CASE,
+)
+
+private fun planOrQuotaMarker(raw: String): Boolean =
+    raw.contains("quota", ignoreCase = true) ||
+        raw.contains("insufficient", ignoreCase = true) ||
+        raw.contains("billing", ignoreCase = true) ||
+        raw.contains("subscription", ignoreCase = true) ||
+        raw.contains("not included", ignoreCase = true) ||
+        raw.contains("upgrade", ignoreCase = true) ||
+        planOrQuotaRegex.containsMatchIn(raw)
+
+/** Non-key refusals that should surface the provider's own message on 401/403. */
+private fun nonKeyRefusalMarker(raw: String): Boolean =
+    planOrQuotaMarker(raw) ||
+        raw.contains("permission", ignoreCase = true) ||
+        raw.contains("not enabled", ignoreCase = true) ||
+        raw.contains("unsupported", ignoreCase = true) ||
+        raw.contains("not available", ignoreCase = true) ||
+        raw.contains("region", ignoreCase = true) ||
+        raw.contains("country", ignoreCase = true)
 
 /**
  * Maps common connection failures on custom endpoints to actionable hints instead of raw

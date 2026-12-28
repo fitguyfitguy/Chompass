@@ -13,6 +13,15 @@ import { keys as keysStore } from "../db.js";
 
 const MASTER_KEY_ID = "master-key";
 
+/**
+ * Strip whitespace and invisible zero-width characters from a pasted API key.
+ * @param {string} apiKey
+ * @returns {string}
+ */
+export function sanitizeApiKey(apiKey) {
+  return String(apiKey || "").replace(/[\u200B-\u200D\u2060\uFEFF]/g, "").trim();
+}
+
 /** @typedef {"anthropic"|"gemini"|"openai_compatible"} ProviderId */
 
 /**
@@ -71,7 +80,7 @@ export async function saveProviderKey(provider, apiKey, extra = {}) {
   const ciphertext = await crypto.subtle.encrypt(
     { name: "AES-GCM", iv },
     cryptoKey,
-    new TextEncoder().encode(apiKey)
+    new TextEncoder().encode(sanitizeApiKey(apiKey))
   );
   await keysStore.put({
     id: `provider:${provider}`,
@@ -91,7 +100,7 @@ export async function loadProviderKey(provider) {
   const ciphertext = new Uint8Array(record.ciphertext).buffer;
   const plaintext = await crypto.subtle.decrypt({ name: "AES-GCM", iv }, cryptoKey, ciphertext);
   return {
-    apiKey: new TextDecoder().decode(plaintext),
+    apiKey: sanitizeApiKey(new TextDecoder().decode(plaintext)),
     provider: record.provider,
     model: record.model,
     baseUrl: record.baseUrl,

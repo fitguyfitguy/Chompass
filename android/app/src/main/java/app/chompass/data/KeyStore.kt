@@ -9,6 +9,12 @@ import app.chompass.models.AIProvider
 import app.chompass.models.SpeechProvider
 import java.util.UUID
 
+private val INVISIBLE_KEY_CHARS = setOf('\u200B', '\u200C', '\u200D', '\u2060', '\uFEFF')
+
+/** Trims a pasted key and strips zero-width/invisible characters that break auth. */
+internal fun sanitizeKey(value: String): String =
+    value.filterNot { it in INVISIBLE_KEY_CHARS }.trim()
+
 /**
  * Encrypted per-provider API key storage — the Android equivalent of iOS Keychain.
  * Backed by EncryptedSharedPreferences (AES-256).
@@ -17,10 +23,10 @@ class KeyStore(context: Context, prefsOverride: SharedPreferences? = null) {
     private val prefs: SharedPreferences = prefsOverride ?: openOrRecover(context)
 
     fun save(key: String, value: String) {
-        prefs.edit().putString(key, value.trim()).apply()
+        prefs.edit().putString(key, sanitizeKey(value)).apply()
     }
 
-    fun load(key: String): String? = prefs.getString(key, null)?.trim()?.takeIf { it.isNotEmpty() }
+    fun load(key: String): String? = prefs.getString(key, null)?.let(::sanitizeKey)?.takeIf { it.isNotEmpty() }
 
     fun delete(key: String) {
         prefs.edit().remove(key).apply()
