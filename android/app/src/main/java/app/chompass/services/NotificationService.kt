@@ -12,6 +12,7 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.widget.RemoteViews
 import android.view.View
+import app.chompass.models.eaten
 import app.chompass.services.update.AndroidUpdateChecker
 import app.chompass.utils.LocaleHelper
 import android.os.Build
@@ -903,7 +904,7 @@ class ReminderReceiver : BroadcastReceiver() {
                     val hasFoodToday = runCatching {
                         val c = (context.applicationContext as? ChompassApp)?.container
                             ?: return@runCatching false
-                        c.foodRepository.entriesForDate(LocalDate.now()).first().isNotEmpty()
+                        c.foodRepository.entriesForDate(LocalDate.now()).first().eaten().isNotEmpty()
                     }.getOrDefault(false) // fail open: post if diary read fails / app not ready
                     val todayUntracked = runCatching {
                         val c = (context.applicationContext as? ChompassApp)?.container

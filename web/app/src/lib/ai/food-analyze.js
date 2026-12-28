@@ -71,6 +71,21 @@ function constituentMicrosEnabled(appPrefs, model) {
   return mealConstituentsEnabled(appPrefs) && !isSmallCloudModel(model);
 }
 
+/** @param {unknown} v */
+const isNumeric = (v) => v != null && String(v).trim() !== "" && Number.isFinite(Number(v));
+
+/**
+ * A reply without a calorie number would log as 0 kcal, so it counts as
+ * unparseable. An explicit 0 is valid (water, diet soda); calories with no
+ * macro at all are not an estimate either. Mirrors Android FoodJsonParser.
+ * Fill replies skip this check: they may carry only the missing fields.
+ * @param {Record<string, unknown>} parsed
+ */
+export function hasUsableEnergy(parsed) {
+  if (!isNumeric(parsed.calories)) return false;
+  return Number(parsed.calories) <= 0 || [parsed.proteinG, parsed.carbsG, parsed.fatG].some(isNumeric);
+}
+
 /**
  * @param {Object} args
  * @param {keyof typeof PROVIDERS} args.providerId
@@ -201,7 +216,7 @@ async function runAnalyze(providerId, config, text, productContext, imageList, a
     if (signal?.aborted) throw abortError();
     onPhase?.(ANALYSIS_PHASE.PARSING);
     const parsed = parseJsonObject(response.text);
-    if (!parsed) throw new Error(t("errors.parse_estimate"));
+    if (!parsed || !hasUsableEnergy(parsed)) throw new Error(t("errors.parse_estimate"));
     return parsed;
   };
 

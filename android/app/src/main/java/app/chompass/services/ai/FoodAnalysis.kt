@@ -1,5 +1,6 @@
 package app.chompass.services.ai
 
+import app.chompass.BuildConfig
 import app.chompass.models.AIProvider
 import app.chompass.models.CalorieSafety
 import app.chompass.models.FoodConstituent
@@ -460,7 +461,7 @@ internal object FoodJsonParser {
      * ⇒ truncated output, the on-device token-cap signature), and newline-
      * scrubbed head/tail snippets. Same depth-walk as [extractJson].
      */
-    internal fun parseFailDiagnostics(raw: String): String {
+    internal fun parseFailDiagnostics(raw: String, includeText: Boolean = true): String {
         val extracted = extractJson(raw)
         var depth = 0
         var inString = false
@@ -478,28 +479,44 @@ internal object FoodJsonParser {
             }
         }
         fun snippet(s: String): String = s.replace('\n', ' ')
-        return "chars=${raw.length} balanced=$balanced" +
+        val shape = "chars=${raw.length} balanced=$balanced"
+        if (!includeText) return shape
+        return shape +
             " head=${snippet(raw.take(40))}" +
             " tail=${snippet(raw.takeLast(40))}"
     }
 
     /**
      * #68: log parse failures in release builds (FudAIPerf), then rethrow
-     * unchanged. Garbage vs truncation is settled by `balanced` in one line.
+     * unchanged. Release lines carry no reply text, it can name foods.
+     * Garbage vs truncation is settled by `balanced` in one line.
      */
     private inline fun <T> logParseFailure(raw: String, block: () -> T): T = try {
         block()
     } catch (e: AiError.InvalidResponse) {
-        PerfLog.warnRelease("op=entryParse phase=fail ${parseFailDiagnostics(raw)}")
+        PerfLog.warnRelease("op=entryParse phase=fail ${parseFailDiagnostics(raw, includeText = BuildConfig.DEBUG)}")
         throw e
+    }
+
+    /**
+     * A reply without a calorie number would log as 0 kcal, so it counts as
+     * unparseable. An explicit 0 is valid (water, diet soda); calories with no
+     * macro at all are not an estimate either.
+     */
+    private fun hasUsableEnergy(json: JSONObject): Boolean {
+        val calories = optDouble(json, "calories") ?: return false
+        return calories <= 0.0 || listOf("protein", "carbs", "fat").any { optDouble(json, it) != null }
     }
 
     fun parseFood(
         text: String,
         postParse: ((FoodAnalysis, JSONObject) -> FoodAnalysis)? = null,
+        /** False for fill replies, which may carry only the missing fields. */
+        requireEnergy: Boolean = true,
     ): FoodAnalysis = logParseFailure(text) {
         val json = runCatching { JSONObject(extractJson(text)) }.getOrNull()
             ?: throw AiError.InvalidResponse
+        if (requireEnergy && !hasUsableEnergy(json)) throw AiError.InvalidResponse
         // Sanitize BEFORE persistence: the model reply is untrusted output that a
         // hostile description / OFF name / shared-meal note can steer; clamp
         // numbers, drop NaN/Infinity, scrub text (InputSanitizer policy).

@@ -225,4 +225,40 @@ class FoodJsonParserTest {
         assertEquals(1, food.servingUnitOptions.size)
         assertEquals("piece", food.selectedServingUnit)
     }
+
+    private fun assertRejected(json: String) {
+        try {
+            FoodJsonParser.parseFood(json)
+            fail("expected InvalidResponse for $json")
+        } catch (_: AiError.InvalidResponse) {
+        }
+    }
+
+    @Test
+    fun parseFood_rejectsReplyWithoutUsableCalories() {
+        assertRejected("""{"name":"Oats","protein":5,"carbs":27,"fat":3}""")
+        assertRejected("""{"name":"Oats","calories":null,"protein":5,"carbs":27,"fat":3}""")
+        assertRejected("""{"name":"Oats","calories":"150 kcal","protein":5,"carbs":27,"fat":3}""")
+        assertRejected("""{"name":"Oats","calories":150}""")
+    }
+
+    @Test
+    fun parseFood_acceptsExplicitZeroAndSingleMissingMacro() {
+        assertEquals(0, FoodJsonParser.parseFood("""{"name":"Water","calories":0}""").calories)
+        val oats = FoodJsonParser.parseFood("""{"name":"Oats","calories":"150","protein":5,"carbs":27}""")
+        assertEquals(150, oats.calories)
+        assertEquals(0.0, oats.fat, 0.0)
+    }
+
+    @Test
+    fun parseFood_fillReplyMayOmitCalories() {
+        val fill = FoodJsonParser.parseFood("""{"name":"Oats","fiber":4}""", requireEnergy = false)
+        assertEquals(4.0, fill.fiber!!, 0.001)
+    }
+
+    @Test
+    fun parseFailDiagnostics_releaseShapeCarriesNoReplyText() {
+        val d = FoodJsonParser.parseFailDiagnostics("""{"name":"Secret stew"}""", includeText = false)
+        assertEquals("chars=22 balanced=true", d)
+    }
 }

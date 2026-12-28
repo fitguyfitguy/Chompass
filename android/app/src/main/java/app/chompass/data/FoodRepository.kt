@@ -6,6 +6,7 @@ import app.chompass.models.DailyFoodTotals
 import app.chompass.models.FoodEntry
 import app.chompass.models.FoodSource
 import app.chompass.models.PendingFoodAnalysisDraft
+import app.chompass.models.eaten
 import app.chompass.services.FoodImageStore
 import app.chompass.services.PerfLog
 import app.chompass.services.ReviewPrompter
@@ -46,7 +47,7 @@ internal fun yearMonthsOverlapping(start: LocalDate, end: LocalDate): List<YearM
 }
 
 /**
- * One [DailyFoodTotals] row per calendar day that has at least one entry,
+ * One [DailyFoodTotals] row per calendar day that has at least one eaten entry,
  * preserving entry order within a day so the sums are bit-identical to the
  * old per-entry Progress grouping. Builds the aggregates cache (flippidity
  * C.1) from food month content; also used by the Progress screenshot preview.
@@ -58,7 +59,7 @@ internal fun aggregateFoodEntriesByDay(
     // Single accumulating pass: per-day addition order matches the old
     // per-field sumOf passes exactly, so totals stay bit-identical.
     val byDay = LinkedHashMap<LocalDate, DailyTotalsAccumulator>()
-    for (entry in entries) {
+    for (entry in entries.eaten()) {
         val day = entry.timestamp.atZone(zone).toLocalDate()
         byDay.getOrPut(day) { DailyTotalsAccumulator(day) }.add(entry)
     }

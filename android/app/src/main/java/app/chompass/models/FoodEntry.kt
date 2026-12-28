@@ -203,3 +203,9 @@ fun Iterable<FoodEntry>.nutritionTotals(): NutrientTotals = NutrientTotals(
     fiber = sumOf { it.fiber ?: 0.0 },
     sugar = sumOf { it.sugar ?: 0.0 },
 )
+
+/**
+ * Entries that count as eaten. A planned row stays out of every total until
+ * the user confirms it with "Log now", even after its time has passed.
+ */
+fun List<FoodEntry>.eaten(): List<FoodEntry> = if (none { it.planned }) this else filterNot { it.planned }

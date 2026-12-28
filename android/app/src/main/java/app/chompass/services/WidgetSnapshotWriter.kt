@@ -9,6 +9,7 @@ import app.chompass.data.CaffeineRepository
 import app.chompass.data.PreferencesStore
 import app.chompass.data.ProfileRepository
 import app.chompass.models.FoodEntry
+import app.chompass.models.eaten
 import app.chompass.models.nutritionTotals
 import app.chompass.models.CaffeineEntry
 import app.chompass.models.HomeTopNutrient
@@ -238,7 +239,7 @@ class WidgetSnapshotWriter(
     ) {
         // API < 33: nutrient labels/units follow the in-app language.
         val ctx = LocaleHelper.wrapIfLegacy(context)
-        val todaysEntries = entries.filter {
+        val todaysEntries = entries.eaten().filter {
             it.timestamp.atZone(ZoneId.systemDefault()).toLocalDate() == LocalDate.now()
         }
         if (profile == null) {

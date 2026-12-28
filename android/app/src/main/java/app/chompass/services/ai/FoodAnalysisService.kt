@@ -8,6 +8,7 @@ import app.chompass.data.GoalRecalcTierOverride
 import app.chompass.data.PreferencesStore
 import app.chompass.data.responseCapFor
 import app.chompass.data.effectiveReadTimeoutSeconds
+import app.chompass.models.eaten
 import app.chompass.services.ai.ProviderDirectory.Companion.findEntry
 import app.chompass.models.AIProvider
 import app.chompass.models.AiFeature
@@ -975,7 +976,7 @@ class FoodAnalysisService(
             }
             if (foods.isNotEmpty()) {
                 val zone = ZoneId.systemDefault()
-                val byDay = foods.groupBy { it.timestamp.atZone(zone).toLocalDate() }
+                val byDay = foods.eaten().groupBy { it.timestamp.atZone(zone).toLocalDate() }
                 val newest = byDay.keys.maxOrNull()
                 if (newest != null) {
                     appendLine("RAW INTAKE, last 14 days (date, kcal; \"-\" = nothing logged that day):")
@@ -1229,7 +1230,7 @@ class FoodAnalysisService(
             if (BuildConfig.DEBUG && raw.length < 200) PerfLog.warn("op=$op raw=$raw")
             try {
                 return PerfLog.measure(op, "parse", "chars=${raw.length}") {
-                    parseEntryFood(raw, postParse, attempt.provider)
+                    parseEntryFood(raw, postParse, attempt.provider, requireEnergy = op != "fillEntry")
                 }
             } catch (e: AiError.InvalidResponse) {
                 val recovery = entryRecoveryFor(e, op, attempt, finishlessAvailable, downshiftAvailable) ?: throw e
@@ -1242,8 +1243,9 @@ class FoodAnalysisService(
         raw: String,
         postParse: ((FoodAnalysis, JSONObject) -> FoodAnalysis)? = null,
         provider: AIProvider? = null,
+        requireEnergy: Boolean = true,
     ): FoodAnalysis {
-        val parsed = FoodJsonParser.parseFood(raw, postParse)
+        val parsed = FoodJsonParser.parseFood(raw, postParse, requireEnergy)
         return if (mealConstituentsRequested(provider)) parsed else parsed.copy(constituents = emptyList())
     }
 
@@ -2545,7 +2547,7 @@ class FoodAnalysisService(
         internal fun recoverFromStalledStream(assembler: FoodPartialJsonAssembler): String {
             val snapshot = assembler.snapshotText()
             if (snapshot.isNotBlank()) {
-                val recovered = runCatching { FoodJsonParser.parseFood(snapshot) }.getOrNull()
+                val recovered = runCatching { FoodJsonParser.parseFood(snapshot, requireEnergy = false) }.getOrNull()
                 if (recovered != null) return snapshot
             }
             throw AiError.Timeout

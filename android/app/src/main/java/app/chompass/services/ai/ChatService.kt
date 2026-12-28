@@ -18,6 +18,7 @@ import app.chompass.models.KetoCarbMode
 import app.chompass.models.MacroPlanMode
 import app.chompass.models.MacroPlanResolver
 import app.chompass.models.WeightGoal
+import app.chompass.models.eaten
 import app.chompass.models.nutritionTotals
 import app.chompass.models.FoodEntry
 import app.chompass.models.UserProfile
@@ -120,6 +121,7 @@ class ChatService(
         // Codeberg #20 phase 2: the master AI-features switch gates the coach
         // BEFORE the system prompt (profile + diary) is even assembled.
         if (!cfg.aiFeaturesEnabled) throw AiError.Disabled
+        val eatenFoods = foods.eaten()
         val dayTypeActiveStats = run {
             val journal = prefs.goalJournal.first()
             val merged = app.chompass.models.DayTypeActiveStats.mergeDayTotals(
@@ -128,7 +130,7 @@ class ChatService(
             )
             app.chompass.models.DayTypeActiveStats.compute(journal, merged, java.time.LocalDate.now())
         }
-        val baseSystemPrompt = buildSystemPrompt(profile, weights, bodyFats, measurements, foods, heightMetric, weightMetric, fastingContext = buildFastingContext(), dayTypeActiveStats = dayTypeActiveStats)
+        val baseSystemPrompt = buildSystemPrompt(profile, weights, bodyFats, measurements, eatenFoods, heightMetric, weightMetric, fastingContext = buildFastingContext(), dayTypeActiveStats = dayTypeActiveStats)
         fun systemPromptFor(c: AiCallConfig): String {
             val userContext = c.userContext
             return if (userContext.isNotBlank()) {
@@ -145,7 +147,7 @@ class ChatService(
             val systemPrompt = systemPromptFor(c)
             // Fresh tool state per attempt: a failed primary run must not leak a
             // half-finished proposal into the fallback's result.
-            val tools = CoachTools(weights = weights, bodyFats = bodyFats, foods = foods, foodAnalysisService = foodAnalysisService)
+            val tools = CoachTools(weights = weights, bodyFats = bodyFats, foods = eatenFoods, foodAnalysisService = foodAnalysisService)
 
             val provider = c.provider
             // Coach's own slot wins for text; an image still prefers the vision

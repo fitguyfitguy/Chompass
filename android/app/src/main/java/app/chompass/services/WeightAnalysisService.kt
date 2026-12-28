@@ -298,6 +298,7 @@ object WeightAnalysisService {
         var totalRecentCal = 0
         val loggedDates = mutableSetOf<LocalDate>()
         for (food in foods) {
+            if (food.planned) continue
             val date = food.timestamp.atZone(zone).toLocalDate()
             if (date < lookbackStart || date > yesterday || date in untracked) continue
             loggedDates.add(date)

@@ -231,4 +231,14 @@ class WeightAnalysisServiceTest {
       timestamp = daysAgo(dayOffset),
       source = FoodSource.MANUAL,
     )
+
+  @Test
+  fun forecast_ignoresPlannedFood() {
+    val eaten = (1..20).map { foodEntry(calories = 2000, dayOffset = it.toLong()) }
+    val planned = (1..20).map { foodEntry(calories = 800, dayOffset = it.toLong()).copy(planned = true) }
+    val plannedOnlyDays = (21..25).map { foodEntry(calories = 800, dayOffset = it.toLong()).copy(planned = true) }
+    val forecast = WeightAnalysisService.compute(emptyList(), eaten + planned + plannedOnlyDays, profile())
+    assertEquals(20, forecast.daysOfFoodData)
+    assertEquals(2000, forecast.avgDailyCalories)
+  }
 }

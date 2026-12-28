@@ -10,6 +10,7 @@ import app.chompass.models.EnergyUnit
 import app.chompass.models.MacroPlanResolver
 import app.chompass.models.UserProfile
 import app.chompass.models.WidgetSnapshot
+import app.chompass.models.eaten
 import app.chompass.models.nutritionTotals
 import app.chompass.utils.LocaleHelper
 import kotlinx.coroutines.flow.first
@@ -41,6 +42,7 @@ internal suspend fun buildDailySummaryNotification(
     val day = DailySummaryPolicy.summaryDate(now)
     val entries = runCatching { container.foodRepository.entriesForDate(day).first() }
         .getOrDefault(emptyList())
+        .eaten()
     val profile = runCatching { container.profileRepository.current() }.getOrNull()
     val activity = runCatching { container.homeActivityReader.readForDate(day) }.getOrNull()
     val widget = runCatching { container.prefs.widgetSnapshot.first() }.getOrNull()
