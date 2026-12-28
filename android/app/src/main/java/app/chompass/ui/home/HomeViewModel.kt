@@ -85,6 +85,7 @@ import app.chompass.services.ai.toMicronutrients
 import app.chompass.services.ai.userMessage
 import app.chompass.services.ai.errorDetail
 import app.chompass.models.MicronutrientValues
+import app.chompass.models.eaten
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -99,11 +100,13 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -1692,13 +1695,14 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
             },
             container.prefs.waterFoodWaterEnabled,
             container.profileRepository.profile,
-            container.foodRepository.entriesForDate(LocalDate.now()),
+            _ui.map { it.today }.distinctUntilChanged()
+                .flatMapLatest { today -> container.foodRepository.entriesForDate(today) },
         ) { prefs, foodWater, profile, todayEntries ->
             if (!prefs.dynamicEnabled) {
                 prefs.manualGoalMl to false
             } else {
                 val todayFoodGrams = if (foodWater) {
-                    WaterGoalCalculator.estimateDiaryGrams(todayEntries)
+                    WaterGoalCalculator.estimateDiaryGrams(todayEntries.eaten())
                 } else {
                     0
                 }
@@ -1782,7 +1786,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
         ) { entries, foodEntries, day ->
             val zone = ZoneId.systemDefault()
             val dayEntries = entries.filter { it.date.atZone(zone).toLocalDate() == day }
-            CaffeineEntry.dayCaffeineMg(foodEntries, dayEntries) to dayEntries
+            CaffeineEntry.dayCaffeineMg(foodEntries.eaten(), dayEntries) to dayEntries
         }
             .onEach { (total, dayEntries) ->
                 _ui.update { it.copy(caffeineTodayMg = total, caffeineTodayEntries = dayEntries) }
@@ -1910,14 +1914,20 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
     /**
      * Home open on today moves to the new day after midnight, so food, water
      * and notes do not land on yesterday. A day the user picked stays, and an
-     * analysis in progress keeps its day until it is saved or dismissed.
+     * analysis or a multi-item meal in progress keeps its day until it is
+     * saved or dismissed. A session log time belonged to the old day: on the
+     * new one it would stamp entries hours into the future.
      */
     private fun followMidnight() {
-        if (_ui.value.analyzing || _ui.value.pendingAnalysis != null) return
+        val state = _ui.value
+        if (state.analyzing || state.pendingAnalysis != null || state.progressiveMeal?.items?.isNotEmpty() == true) return
         val today = LocalDate.now()
         val next = selectedDayAfterMidnight(_selectedDate.value, followedToday, today)
         followedToday = today
-        if (next != _selectedDate.value) setSelectedDate(next)
+        if (next != _selectedDate.value) {
+            setLogTimeOverride(null)
+            setSelectedDate(next)
+        }
     }
 
     /** Re-freeze the wall clock the [HomeUiState] getters read (A24). */
@@ -3561,7 +3571,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
             ?: return container.appContext.getString(R.string.finish_onboarding_hint)
         return container.foodAnalysis.suggestMealWhatIf(
             entry = entry,
-            dayEntries = snapshot.todayEntries,
+            dayEntries = snapshot.todayEntries.eaten(),
             profile = profile,
             weightMetric = snapshot.weightMetric,
             resolved = snapshot.resolvedDayTargets,
@@ -4228,6 +4238,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
         selectedServingQuantity: Double? = null,
         logTime: LocalTime,
         mealPrep: Boolean = false,
+        day: LocalDate = _selectedDate.value,
     ) {
         if (_ui.value.saving) return
         viewModelScope.launch {
@@ -4235,6 +4246,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
             _ui.update { it.copy(saving = true) }
             try {
                 val entry = persistManualEntry(
+                    day = day,
                     name = name,
                     calories = calories,
                     protein = protein,
@@ -4266,6 +4278,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
      * one bulk paste still get distinct identities.
      */
     private suspend fun persistManualEntry(
+        day: LocalDate,
         name: String,
         calories: Int,
         protein: Double,
@@ -4281,6 +4294,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
         mealPrep: Boolean = false,
     ): FoodEntry {
         val entry = buildManualEntry(
+            day = day,
             name = name,
             calories = calories,
             protein = protein,
@@ -4308,6 +4322,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
      * distinct identities without re-reading the diary per row.
      */
     private fun buildManualEntry(
+        day: LocalDate = _selectedDate.value,
         name: String,
         calories: Int,
         protein: Double,
@@ -4327,7 +4342,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
         takenNames += uniqueName.trim().lowercase()
         val stampNow = Instant.now()
         val stamp = timestampForLogging(
-            _selectedDate.value,
+            day,
             stampNow,
             ZoneId.systemDefault(),
             logTime,

@@ -8,6 +8,7 @@ import app.chompass.data.WaterRepository
 import app.chompass.data.WeatherRepository
 import app.chompass.models.ActivityLevel
 import app.chompass.models.WaterGoalCalculator
+import app.chompass.models.eaten
 import java.time.Instant
 import java.time.LocalTime
 import java.time.ZoneId
@@ -69,7 +70,7 @@ object WaterReminderPlanner {
 
         val goalMl = if (prefs.waterDynamicEnabled.first()) {
             val foodGrams = WaterGoalCalculator.estimateDiaryGrams(
-                foodRepository.entriesForDate(now.toLocalDate()).first(),
+                foodRepository.entriesForDate(now.toLocalDate()).first().eaten(),
             )
             val profile = profileRepository.current()
             WaterGoalCalculator.dailyNetGoalMl(

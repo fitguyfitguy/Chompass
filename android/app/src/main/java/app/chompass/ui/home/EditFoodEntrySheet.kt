@@ -1339,6 +1339,8 @@ fun EditFoodEntrySheet(
                     loggedDate.monthValue - 1,
                     loggedDate.dayOfMonth,
                 ).apply {
+                    datePicker.maxDate = maxOf(maxDiaryNavDate(LocalDate.now()), loggedDate)
+                        .atTime(12, 0).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
                     setOnCancelListener { showDatePicker = false }
                     setOnDismissListener { showDatePicker = false }
                     show()

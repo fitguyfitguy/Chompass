@@ -119,6 +119,7 @@ import app.chompass.models.HomeTrackerPosition
 import app.chompass.models.HomeTopNutrient
 import app.chompass.models.MilkKind
 import app.chompass.models.WaterEntry
+import app.chompass.models.eaten
 import app.chompass.services.FillGapsFeature
 import app.chompass.services.FoodPhotoSession
 import app.chompass.services.MealShare
@@ -1929,6 +1930,9 @@ fun HomeScreen(
     }
 
     if (showManual) {
+        // Pinned with the dialog's log time: Home can move to the next day
+        // while it is open.
+        val manualDay = rememberSaveable { ui.date }
         ManualEntryDialog(
             isSaving = ui.saving,
             initialMealType = suggestedSlotFor(
@@ -1953,6 +1957,7 @@ fun HomeScreen(
                         servingGrams, unitOptions, selUnit, selQty,
                         logTime,
                         mealPrep = mealPrep,
+                        day = manualDay,
                     )
                 }
             }
@@ -2444,7 +2449,7 @@ fun HomeScreen(
             null
         }
         NutritionDetailSheet(
-            entries = if (nutritionDetailScope == "day") ui.todayEntries else mealGroup?.entries.orEmpty(),
+            entries = if (nutritionDetailScope == "day") ui.todayEntries.eaten() else mealGroup?.entries.orEmpty(),
             profile = ui.profile,
             resolved = resolvedTargets,
             homeTopNutrients = ui.homeTopNutrients,
@@ -2584,7 +2589,7 @@ fun HomeScreen(
             profile = ui.profile,
             resolved = resolvedTargets,
             optionalGoals = ui.optionalNutrientGoals,
-            dayEntries = ui.todayEntries,
+            dayEntries = ui.todayEntries.eaten(),
             isSaving = ui.saving,
             inferringUnits = ui.inferringUnits,
             analysisPhase = ui.analysisPhase,
