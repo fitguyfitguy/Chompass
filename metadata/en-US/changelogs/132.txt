@@ -1,0 +1,13 @@
+• Import Food You history and hand-added foods from a Food You export (Android).
+• Delete saved recipes with a confirmation dialog (Android).
+• Delete selected diary entries at once, with undo (Android).
+• On-device Gemma 4 E2B and E4B start again, and engine init failures show the reason (Android).
+• Fiber now reads as a floor, not a ceiling (Android + web).
+• AI provider refusals show the provider's reason instead of "key rejected", and pasted keys are cleaned of zero-width characters (Android + web).
+• CommandCode, OpenCode, ClinePass and GitHub Copilot work as custom providers with their required headers (Android + web).
+• Daily notes stay on the day they were written (Android).
+• The time fields sit below the date wheels in Log Weight and Log Body Fat (Android).
+• "This week" export follows the Week Starts On setting (Android).
+• Diary import reads short dates and times and files saved with a byte order mark (Android + web).
+• Sodium is estimated from salt on a nutrition label (Android + web).
+• Recalculate keeps a thin-log answer near the app's own target and leaves a locked calorie target untouched (Android + web).

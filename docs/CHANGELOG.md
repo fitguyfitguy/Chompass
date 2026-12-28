@@ -8,15 +8,26 @@ Contributor credits: an entry that ships someone's pull request names them as `b
 
 ## [Unreleased]
 
+## [6.6.3] - 2026-12-28
+
+### Added
+
+- **Food You history and hand-added foods import** (Android): Settings → Data gains a Food You import that reads a Food You SQLite export. Measurement rows become diary entries and hand-added products become favorites; recipes are not imported yet. Closes Codeberg [#234](https://codeberg.org/fitguy/Chompass/issues/234) by @regorxxx
+- **Saved recipes can be deleted** (Android): each recipe row in Saved Meals → Recipes gains a delete button with a confirmation dialog. Follows Codeberg [#200](https://codeberg.org/fitguy/Chompass/issues/200) by @cilgin
+- **Selected diary entries can be deleted at once** (Android): the selection stack gains a Delete action with undo, and Cancel no longer uses the error colour. Closes Codeberg [#230](https://codeberg.org/fitguy/Chompass/issues/230) by @LeonardoKopeski
+
 ### Fixed
 
+- **On-device Gemma 4 E2B and E4B work again** (Android): the current model files need LiteRT-LM 0.21.0; the app's 0.16.1 runtime failed engine init on both models. Engine init failures now log the exception and show the reason in the error dialog. Closes Codeberg [#232](https://codeberg.org/fitguy/Chompass/issues/232) by @mcguiredg4878
+- **Fiber is a floor, not a ceiling** (Android + web): fiber now reads as a minimum like fat, so a day over the fiber goal is no longer marked as over. Closes Codeberg [#233](https://codeberg.org/fitguy/Chompass/issues/233) by @papepopa
+- **A refused AI key shows the provider's reason** (Android + web): a 401 or 403 that names a model, plan, quota, region or permission reason now shows the provider message instead of "key rejected". Pasted keys are also stripped of zero-width characters on save and load. Closes upstream [#851](https://github.com/aopv/fud-ai/issues/851).
 - **CommandCode, OpenCode, ClinePass and GitHub Copilot work as custom providers** (Android + web): these OpenAI-compatible endpoints need provider-specific request headers. CommandCode and OpenCode now receive a stable per-conversation session ID, ClinePass receives its OpenAI response-format header, and GitHub Copilot receives its client headers. OpenRouter attribution and optional Eden AI / Synthorai session affinity headers are sent too. By DontBlameMe.
 - **Daily notes stay on the day they were written** (Android): a note saved today showed again on the next day in place of that day's own note. Notes saved before this fix move back to their own day. Closes Codeberg [#131](https://codeberg.org/fitguy/Chompass/issues/131) by @sothisismeok
 - **The time fields sit below the date wheels in Log Weight and Log Body Fat** (Android): with Advanced open, the hour and minute fields were drawn on top of the date wheels. By DontBlameMe. Closes Codeberg [#231](https://codeberg.org/fitguy/Chompass/issues/231)
 - **"This week" export follows the Week Starts On setting** (Android): the diary export ranged This week began on Monday whatever the week start was set to. It now begins on the day chosen under Settings → Display → Week Starts On. By DontBlameMe.
 - **Diary import reads short dates and times** (Android + web): a hand-edited diary file with a date like 2026-8-5 or a time like 7:05 now imports as written. Before, the app refused such a file, and the web app stored the short date as written, so the entry showed on no day. By DontBlameMe.
 - **Sodium from salt on a nutrition label** (Android + web): when a photographed label prints salt and no sodium, the estimate now derives sodium from the salt value. The Android label scan also leaves a nutrient the label does not list empty, instead of entering 0. By DontBlameMe.
-- **Recalculate keeps a thin-log answer near the app's own target** (Android + web): until there are enough weigh-ins and logged days, an AI calorie target now stays within 12% of the formula target, or of the measured burn plus goal pace. An answer far below or above is pulled to the edge of that range, and the result sheet shows the change. With enough logs the model's judgment stands as before. By DontBlameMe.
+- **Recalculate keeps a thin-log answer near the app's own target** (Android + web): until there are enough weigh-ins and logged days, an AI calorie target now stays within 12% of the formula target, or of the measured burn plus goal pace. An answer far below or above is pulled to the edge of that range, and the result sheet shows the change. With enough logs the model's judgment stands as before. A locked calorie target is left untouched. By DontBlameMe.
 - **Every file import reads a file saved with a byte order mark** (Android + web): a diary file edited on Windows and saved as UTF-8 was refused as invalid. The diary, body metrics and sync document imports now read it. On Android, a calories value written as 500.0 was read as 0; it now reads as 500. By DontBlameMe.
 
 ## [6.6.2] - 2026-12-17
