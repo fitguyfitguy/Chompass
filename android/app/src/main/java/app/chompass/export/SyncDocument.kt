@@ -257,7 +257,7 @@ object SyncDocument {
                 },
             )
             put("food_entries", foodArray(foodEntries, revisions, zone))
-            put("favorites", foodArray(favorites, revisions, zone))
+            put("favorites", foodArray(favorites, revisions, zone, kind = "favorite"))
             put(
                 "weights",
                 buildJsonArray {
@@ -476,7 +476,12 @@ object SyncDocument {
                         val date = runCatching { LocalDate.parse(e.date) }.getOrNull()
                         val id = date?.let { GoalJournal.idFor(it).toString() } ?: e.date
                         val fallback = Instant.ofEpochMilli(e.updatedAtMillis).toString()
-                        val meta = metaFor(id, revisions, fallback)
+                        // Journal writers never touch the revision map, so an entry
+                        // changed after the last sync carries the newer stamp itself.
+                        val meta = metaFor(id, revisions, fallback).let { rev ->
+                            val revMillis = parseInstant(rev.updatedAt)?.toEpochMilli() ?: 0L
+                            if (e.updatedAtMillis > revMillis) Revision(updatedAt = fallback) else rev
+                        }
                         add(
                             buildJsonObject {
                                 put("id", id)
@@ -622,12 +627,13 @@ object SyncDocument {
         entries: List<FoodEntry>,
         revisions: Map<String, Revision>,
         zone: ZoneId,
+        kind: String = "food",
     ): JsonArray = buildJsonArray {
         for (e in entries) {
             val localDate = e.timestamp.atZone(zone).toLocalDate()
             val localTime = e.timestamp.atZone(zone).toLocalTime()
             val fallback = "${localDate}T${localTime.withSecond(0).withNano(0)}Z"
-            val meta = metaFor(e.id.toString(), revisions, fallback)
+            val meta = metaFor(revisionKey(e.id.toString(), kind), revisions, fallback)
             add(foodToWire(e, meta.updatedAt, meta.deletedAt, zone))
         }
     }
@@ -1142,6 +1148,16 @@ object SyncDocument {
         )
     }
 
+    /**
+     * Key of a row in the revision map. A favorite keeps the id of the diary
+     * row it was starred from, so it needs its own key: with a shared one,
+     * deleting the diary row also deleted the favorite on every device.
+     */
+    fun revisionKey(id: String, kind: String): String =
+        if (kind == "favorite") FAVORITE_KEY_PREFIX + id else id
+
+    private const val FAVORITE_KEY_PREFIX = "favorite:"
+
     private fun metaFor(id: String, revisions: Map<String, Revision>, fallback: String): Revision {
         return revisions[id] ?: Revision(updatedAt = fallback)
     }
@@ -1180,8 +1196,9 @@ object SyncDocument {
             if (id != null && id !in indexById) indexById[id] = idx
         }
         var changed = false
-        for ((id, rev) in revisions) {
+        for ((revisionKey, rev) in revisions) {
             if (rev.kind != kind || rev.deletedAt.isNullOrBlank()) continue
+            val id = revisionKey.removePrefix(FAVORITE_KEY_PREFIX)
             if (id in present) {
                 val idx = indexById[id] ?: -1
                 if (idx >= 0) {

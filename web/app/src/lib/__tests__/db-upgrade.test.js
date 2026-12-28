@@ -239,10 +239,10 @@ describe("db upgrade chain (#112)", () => {
 
     const revisions = await getSyncRevisions();
     assert.ok(revisions["f2"]?.deletedAt, "diary row tombstoned");
-    assert.equal(revisions["fav1"]?.deletedAt, null, "kept favorite stays live");
+    assert.equal(revisions["favorite:fav1"]?.deletedAt, null, "kept favorite stays live");
     const promoted = favs.find((f) => f.name === "Apple");
-    assert.equal(revisions[promoted?.id ?? "missing"]?.kind, "favorite");
-    assert.equal(revisions[promoted?.id ?? "missing"]?.deletedAt, null);
+    assert.equal(revisions[`favorite:${promoted?.id}`]?.kind, "favorite");
+    assert.equal(revisions[`favorite:${promoted?.id}`]?.deletedAt, null);
     // An id-less goal journal row tombstones under its deterministic sync id.
     const journalId = goalJournalIdFor("2026-01-03");
     assert.equal(revisions[journalId]?.kind, "goal_journal");

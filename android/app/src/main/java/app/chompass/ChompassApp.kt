@@ -252,6 +252,8 @@ class ChompassApp : Application() {
 
 class AppContainer(app: ChompassApp) {
     val appContext = app.applicationContext
+    /** For work that must finish after its screen is gone. */
+    val applicationScope: CoroutineScope = app.applicationScope
     val prefs = PreferencesStore(app)
     val keyStore: KeyStore by lazy {
         // KeyStore init still runs at every start: ensureAiProfilesMigrated

@@ -10,6 +10,7 @@ import {
   migrateLegacyCaffeineLimit,
 } from "./home-nutrients.js";
 import { goalJournalIdFor } from "./chompass-core/macro-plan.js";
+import { revisionKey, separateFavoriteRevisions } from "./chompass-core/sync-format.js";
 
 // Marketing hero (web/app/demo.html) runs the real app shell against a throwaway
 // database (window.CHOMPASS_DEMO is set by demo.html before this module evaluates).
@@ -155,7 +156,7 @@ async function ensureSyncRevisionsCache() {
   if (!syncRevisionsLoadPromise) {
     syncRevisionsLoadPromise = (async () => {
       const p = await prefs.load();
-      syncRevisionsCache = p.syncRevisions ?? {};
+      syncRevisionsCache = separateFavoriteRevisions(p.syncRevisions ?? {});
       return syncRevisionsCache;
     })();
   }
@@ -205,7 +206,7 @@ async function flushSyncRevisionsOnce() {
     toSave = { ...cache };
   } else {
     const p = await prefs.load();
-    toSave = { ...(p.syncRevisions ?? {}) };
+    toSave = separateFavoriteRevisions(p.syncRevisions ?? {});
     for (const [id, rev] of dirtyValues) toSave[id] = rev;
   }
   await prefs.save({ syncRevisions: toSave });
@@ -238,7 +239,7 @@ async function reloadSyncRevisionsIfClean() {
   if (!cache || syncRevisionsDirty || syncRevisionsReplaceAll) return;
   const p = await prefs.load();
   if (syncRevisionsCache !== cache || syncRevisionsDirty || syncRevisionsReplaceAll) return;
-  syncRevisionsCache = p.syncRevisions ?? {};
+  syncRevisionsCache = separateFavoriteRevisions(p.syncRevisions ?? {});
   syncRevisionsLoadPromise = Promise.resolve(syncRevisionsCache);
 }
 
@@ -269,9 +270,10 @@ function scheduleSyncRevisionsFlush() {
 async function recordRevision(id, kind, deleted) {
   const revisions = await ensureSyncRevisionsCache();
   const now = new Date().toISOString();
-  revisions[id] = { updatedAt: now, deletedAt: deleted ? now : null, kind };
+  const key = revisionKey(id, kind);
+  revisions[key] = { updatedAt: now, deletedAt: deleted ? now : null, kind };
   syncRevisionsDirty = true;
-  syncRevisionsDirtyKeys.add(id);
+  syncRevisionsDirtyKeys.add(key);
   if (deleted) {
     // A tombstone reaches prefs at once, ahead of the debounce kept for live
     // touches. A kill inside the debounce window would lose it, and nothing

@@ -119,8 +119,8 @@ class SyncRepositoryWipeTest {
 
         assertNotNull(revisions[foodId.toString()]?.deletedAt)
         assertEquals("food", revisions[foodId.toString()]?.kind)
-        assertNull(revisions[favoriteId.toString()]?.deletedAt)
-        assertEquals("favorite", revisions[favoriteId.toString()]?.kind)
+        assertNull(revisions["favorite:$favoriteId"]?.deletedAt)
+        assertEquals("favorite", revisions["favorite:$favoriteId"]?.kind)
         assertNull(revisions[recipeId.toString()]?.deletedAt)
         assertNotNull(revisions[deadId.toString()]?.deletedAt)
 

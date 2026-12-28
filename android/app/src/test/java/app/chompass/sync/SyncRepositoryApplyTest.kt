@@ -2,6 +2,7 @@ package app.chompass.sync
 
 import app.chompass.data.FreshDataStoreRule
 import app.chompass.data.PreferencesStore
+import app.chompass.data.SyncRevision
 import app.chompass.export.SyncDocument
 import app.chompass.models.FoodEntry
 import app.chompass.models.FoodSource
@@ -169,9 +170,9 @@ class SyncRepositoryApplyTest {
         val server = repo.exportDocumentJson(zone)
         Thread.sleep(5)
 
-        val revisions = repo.foodLogClearRevisions()
+        repo.tombstoneFoodLog()
         prefs.replaceAllFoodEntries(emptyList())
-        repo.applyWipeTombstones(revisions)
+        val revisions = repo.currentRevisions()
         val local = parse(repo.exportDocumentJson(zone))
         repo.applyMergedDocument(SyncDocument.mergeRawDocuments(local.raw, parse(server).raw).toString(), zone, local)
 
@@ -188,6 +189,118 @@ class SyncRepositoryApplyTest {
         repo.applyMergedDocument(snapshot, zone, parse(snapshot))
 
         assertTrue(prefs.foodEntries.first().single().planned)
+    }
+
+    private suspend fun mergeAndApply(remote: SyncDocument.Parsed) {
+        val local = parse(repo.exportDocumentJson(zone))
+        repo.applyMergedDocument(SyncDocument.mergeRawDocuments(local.raw, remote.raw).toString(), zone, local)
+    }
+
+    @Test
+    fun `clearing the food log keeps a favorite that shares its id`() = runBlocking {
+        val a = food("A")
+        save(a)
+        repo.touch(a.id, "food")
+        prefs.setFavoriteFoodEntries(listOf(a))
+        repo.touch(a.id, "favorite")
+        val server = parse(repo.exportDocumentJson(zone))
+        Thread.sleep(5)
+
+        repo.tombstoneFoodLog()
+        prefs.replaceAllFoodEntries(emptyList())
+        val doc = parse(repo.exportDocumentJson(zone))
+        assertNotNull(doc.foodEntries.single().deletedAt)
+        assertEquals(null, doc.favorites.single().deletedAt)
+        mergeAndApply(server)
+
+        assertTrue(prefs.foodEntries.first().isEmpty())
+        assertEquals(listOf(a.id), prefs.favoriteFoodEntries.first().map { it.id })
+        prefs.setFavoriteFoodEntries(emptyList())
+    }
+
+    @Test
+    fun `removing a favorite keeps the diary row that shares its id`() = runBlocking {
+        val a = food("A")
+        save(a)
+        repo.touch(a.id, "food")
+        repo.tombstone(a.id, "favorite")
+
+        val doc = parse(repo.exportDocumentJson(zone))
+
+        assertEquals(null, doc.foodEntries.single().deletedAt)
+        assertEquals(a.id.toString(), doc.favorites.single().id)
+        assertNotNull(doc.favorites.single().deletedAt)
+    }
+
+    @Test
+    fun `stored favorite revisions move to their own key`() {
+        val live = SyncRevision("2026-08-01T00:00:00Z", null, "favorite")
+        val deleted = SyncRevision("2026-08-01T00:00:00Z", "2026-08-01T00:00:00Z", "favorite")
+
+        val moved = separateFavoriteRevisions(mapOf("a" to live, "b" to deleted, "c" to live.copy(kind = "food")))
+
+        assertEquals(
+            mapOf(
+                "favorite:a" to live,
+                "a" to live.copy(kind = "food"),
+                "favorite:b" to deleted,
+                "c" to live.copy(kind = "food"),
+            ),
+            moved,
+        )
+        assertEquals(moved, separateFavoriteRevisions(moved))
+    }
+
+    @Test
+    fun `a food moved to another month on another device is not duplicated`() = runBlocking {
+        val a = food("A").copy(timestamp = Instant.parse("2026-07-15T12:00:00Z"))
+        save(a)
+        repo.touch(a.id, "food")
+        val moved = a.copy(timestamp = Instant.parse("2026-08-15T12:00:00Z"))
+        val remote = SyncDocument.buildJson(
+            foodEntries = listOf(moved), favorites = emptyList(), weights = emptyList(), bodyFats = emptyList(),
+            measurements = emptyList(), water = emptyList(), recipes = emptyList(), zone = zone,
+            revisions = mapOf(a.id.toString() to SyncDocument.Revision("2099-01-01T00:00:00Z", null, "food")),
+        )
+
+        mergeAndApply(parse(remote))
+
+        assertEquals(listOf(moved.timestamp), prefs.foodEntries.first().map { it.timestamp })
+    }
+
+    @Test
+    fun `clearing without WebDAV lets a sync file restore the log`() = runBlocking {
+        prefs.setWebDavUrl("")
+        val a = food("A")
+        save(a)
+        val file = repo.exportDocumentJson(zone)
+
+        repo.tombstoneFoodLog()
+        prefs.replaceAllFoodEntries(emptyList())
+        repo.importDocumentJson(file, zone)
+
+        assertEquals(listOf("A"), prefs.foodEntries.first().map { it.name })
+    }
+
+    @Test
+    fun `a goal day changed after the last sync is exported with its new stamp`() = runBlocking {
+        val day = java.time.LocalDate.now()
+        val id = app.chompass.models.GoalJournal.idFor(day)
+        repo.touch(id, "goal_journal")
+        val changedAt = Instant.now().plusSeconds(60).toEpochMilli()
+        prefs.setGoalJournal(
+            listOf(
+                app.chompass.models.GoalJournalEntry(
+                    date = day.toString(), calories = 1800, proteinG = 100, carbsG = 180, fatG = 60,
+                    updatedAtMillis = changedAt, source = app.chompass.models.GoalJournalSource.PLAN,
+                ),
+            ),
+        )
+
+        val row = parse(repo.exportDocumentJson(zone)).goalJournal.single()
+
+        assertEquals(changedAt, Instant.parse(row.updatedAt).toEpochMilli())
+        prefs.setGoalJournal(emptyList())
     }
 
     private fun monthOf(entry: FoodEntry): YearMonth =

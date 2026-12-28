@@ -8,7 +8,7 @@ import {
   pickNewer,
   partitionLiveAndDeleted,
 } from "../sync-merge.js";
-import { exportSyncDocument, appendTombstones } from "../sync-format.js";
+import { exportSyncDocument, appendTombstones, separateFavoriteRevisions } from "../sync-format.js";
 import { goalJournalIdFor } from "../macro-plan.js";
 
 test("pickNewer prefers higher updated_at", () => {
@@ -370,15 +370,15 @@ test("reset diary round trip: tombstones delete diary rows, favorites stay live"
     favorites: [soup],
     weights: [{ id: "w1", date: "2026-01-01T08:00:00Z", weightKg: 80 }],
     goalJournal: [{ date: "2026-01-01", calories: 2000, proteinG: 100, carbsG: 200, fatG: 70, updatedAtMillis: Date.parse("2026-01-01T00:00:00Z"), source: "PLAN" }],
-    revisions: { f1: before, fav1: before, w1: before, [journalId]: before },
+    revisions: { f1: before, "favorite:fav1": before, w1: before, [journalId]: before },
     generatedAt: "2026-01-01T13:05:00Z",
   });
   const localRevisions = {
     f1: { updatedAt: after, deletedAt: after, kind: "food" },
     w1: { updatedAt: after, deletedAt: after, kind: "weight" },
     [journalId]: { updatedAt: after, deletedAt: after, kind: "goal_journal" },
-    fav1: before,
-    fav2: { updatedAt: after, deletedAt: null, kind: "favorite" },
+    "favorite:fav1": before,
+    "favorite:fav2": { updatedAt: after, deletedAt: null, kind: "favorite" },
   };
   const local = exportSyncDocument({
     foodEntries: [],
@@ -403,4 +403,17 @@ test("reset diary round trip: tombstones delete diary rows, favorites stay live"
   const favorites = partitionLiveAndDeleted(merged.favorites ?? []);
   assert.deepEqual(favorites.live.map((r) => r.id).sort(), ["fav1", "fav2"]);
   assert.deepEqual(favorites.deletedIds, []);
+});
+
+test("deleting a diary row keeps a favorite that shares its id", () => {
+  const row = { id: "x1", name: "Apple", date: "2026-01-01", time: "12:00", mealType: "lunch", calories: 95, proteinG: 0, carbsG: 25, fatG: 0, source: "manual" };
+  const at = "2026-01-02T13:00:00Z";
+  const revisions = separateFavoriteRevisions({
+    x1: { updatedAt: at, deletedAt: at, kind: "food" },
+    x2: { updatedAt: at, deletedAt: at, kind: "favorite" },
+  });
+  const doc = exportSyncDocument({ foodEntries: [], favorites: [/** @type {any} */ (row)], revisions, generatedAt: at });
+  appendTombstones(doc, revisions);
+  assert.deepEqual(doc.food_entries.map((/** @type {any} */ r) => [r.id, r.deleted_at]), [["x1", at]]);
+  assert.deepEqual(doc.favorites.map((/** @type {any} */ r) => [r.id, r.deleted_at]), [["x1", null], ["x2", at]]);
 });
