@@ -18,6 +18,8 @@ import {
   migrateLegacyCaffeineLimit,
   chipGlyph,
   formatMacroChip,
+  tubeStatus,
+  isFloorNutrient,
 } from "../home-nutrients.js";
 import { setActiveLocale } from "../i18n/index.js";
 import { loadCatalog } from "../i18n/catalogs/index.js";
@@ -339,6 +341,20 @@ test("offMapProduct_normalizesScoresAndClampsNova", () => {
   const pkg = mapped.servingUnitOptions.find((o) => o.unit === "package");
   assert.ok(pkg);
   assert.equal(pkg.gramsPerUnit, 330);
+});
+
+test("tubeStatus_treatsFiberAsFloor", () => {
+  assert.equal(tubeStatus(50, 30, "g", true), "minimum met");
+  assert.equal(tubeStatus(30, 30, "g", true), "minimum met");
+  assert.equal(tubeStatus(20, 30, "g", true), "10g left");
+  assert.equal(tubeStatus(50, 30, "g", false), "20g over");
+});
+
+test("isFloorNutrient_marksFatAndFiberOnly", () => {
+  assert.equal(isFloorNutrient("fat"), true);
+  assert.equal(isFloorNutrient("fiber"), true);
+  assert.equal(isFloorNutrient("protein"), false);
+  assert.equal(isFloorNutrient("carbs"), false);
 });
 
 test("macro chip glyphs follow the active locale (Codeberg #111)", async () => {

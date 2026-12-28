@@ -78,6 +78,47 @@ class FoodRepositoryDeleteUndoImageTest {
     }
 
     /**
+     * Codeberg #230: multi-select delete removes every selected row in one
+     * write, and the undo restores all of them.
+     */
+    @Test
+    fun `bulk delete removes every selected row and addEntries restores them`() = runBlocking {
+        val context = RuntimeEnvironment.getApplication()
+        val prefs = PreferencesStore(context)
+        val repo = FoodRepository(prefs)
+        val first = FoodEntry(
+            id = UUID.randomUUID(),
+            name = "Bulk A",
+            calories = 100,
+            protein = 1.0,
+            carbs = 1.0,
+            fat = 1.0,
+            timestamp = Instant.parse("2026-08-01T12:00:00Z"),
+            source = FoodSource.MANUAL,
+            mealType = MealType.LUNCH.id,
+        )
+        val second = FoodEntry(
+            id = UUID.randomUUID(),
+            name = "Bulk B",
+            calories = 200,
+            protein = 2.0,
+            carbs = 2.0,
+            fat = 2.0,
+            timestamp = Instant.parse("2026-09-01T12:00:00Z"),
+            source = FoodSource.MANUAL,
+            mealType = MealType.DINNER.id,
+        )
+        repo.addEntries(listOf(first, second))
+        assertEquals(setOf(first.id, second.id), prefs.foodEntries.first().map { it.id }.toSet())
+
+        repo.deleteEntries(listOf(first, second))
+        assertEquals(emptyList<FoodEntry>(), prefs.foodEntries.first())
+
+        repo.addEntries(listOf(first, second))
+        assertEquals(setOf(first.id, second.id), prefs.foodEntries.first().map { it.id }.toSet())
+    }
+
+    /**
      * A16: deleting a food row clears the caffeine sidecar's link; the undo
      * must put it back, or the milk log loses its food row for good.
      */

@@ -331,6 +331,11 @@ export function nutritionGoalText(goal, percent) {
   return percent != null ? `/ ${shown} (${percent}%)` : `/ ${shown}`;
 }
 
+/** Nutrients whose goal is a minimum (fat, fiber): at/above it reads "minimum met". */
+export function isFloorNutrient(key) {
+  return key === "fat" || key === "fiber";
+}
+
 /**
  * Status text for a tube (unit-aware; Android macro_status_left/over formats:
  * "64g left" / "24g over" — no space between value and unit).

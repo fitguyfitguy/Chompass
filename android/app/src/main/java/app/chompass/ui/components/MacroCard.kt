@@ -72,7 +72,7 @@ fun MacroCard(
     freezeProgress: Boolean = false,
     /** Planned (not eaten) amount; faint fill under the logged bar. */
     planned: Double = 0.0,
-    /** Fat is a floor target: at or above it reads "minimum met", never over. */
+    /** Floor targets (fat, fiber): at or above the goal reads "minimum met", never over. */
     fatFloor: Boolean = false,
     isEnergy: Boolean = false,
     layout: HomeMacroCardLayout? = null,

@@ -40,6 +40,7 @@ import androidx.compose.material.icons.automirrored.outlined.Reply
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AddCircle
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Today
@@ -898,7 +899,8 @@ fun HomeScreen(
                                 ),
                                 current = current,
                                 goal = goal,
-                                fatFloor = nutrient == HomeTopNutrient.FAT,
+                                fatFloor = nutrient == HomeTopNutrient.FAT ||
+                                    nutrient == HomeTopNutrient.FIBER,
                                 isEnergy = nutrient == HomeTopNutrient.CALORIES,
                                 unit = stringResource(nutrient.unitRes),
                                 accentColor = nutrientAccentColor(nutrient),
@@ -1175,13 +1177,38 @@ fun HomeScreen(
                 }
                 FloatingActionButton(
                     onClick = {
+                        val entries = selectedEntries
+                        selectedEntryIds = emptySet()
+                        vm.deleteEntries(entries)
+                        scope.launch {
+                            val result = snackbarHostState.showSnackbar(
+                                message = foodRemovedMessage,
+                                actionLabel = undoLabel,
+                                duration = SnackbarDuration.Long,
+                            )
+                            if (result == SnackbarResult.ActionPerformed) {
+                                haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+                                vm.restoreEntries(entries)
+                            }
+                        }
+                    },
+                    containerColor = MaterialTheme.colorScheme.errorContainer,
+                    contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                ) {
+                    Icon(
+                        Icons.Filled.Delete,
+                        contentDescription = stringResource(R.string.action_delete),
+                    )
+                }
+                FloatingActionButton(
+                    onClick = {
                         vm.clearCopiedEntries()
                         selectedEntryIds = emptySet()
                         resetPasteTargets()
                         showPasteActions = false
                     },
-                    containerColor = MaterialTheme.colorScheme.errorContainer,
-                    contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                 ) {
                     Icon(
                         Icons.Filled.Close,
@@ -2911,7 +2938,7 @@ internal fun HomeScreenPreviewContent(
                                     } else {
                                         nutrient.goal(previewResolvedTargets, ui.profile, ui.optionalNutrientGoals, ui.macroGoalScale)
                                     },
-                                    fatFloor = nutrient == HomeTopNutrient.FAT,
+                                    fatFloor = nutrient == HomeTopNutrient.FAT || nutrient == HomeTopNutrient.FIBER,
                                     isEnergy = nutrient == HomeTopNutrient.CALORIES,
                                     unit = stringResource(nutrient.unitRes),
                                     accentColor = nutrientAccentColor(nutrient),

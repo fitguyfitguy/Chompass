@@ -3965,19 +3965,29 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
      */
     private val pendingCaffeineRelinks = mutableMapOf<UUID, List<UUID>>()
 
-    fun deleteEntry(entry: FoodEntry) {
+    fun deleteEntry(entry: FoodEntry) = deleteEntries(listOf(entry))
+
+    fun deleteEntries(entries: List<FoodEntry>) {
+        if (entries.isEmpty()) return
         launchSafe {
-            container.foodRepository.deleteEntry(entry)
-            val cleared = container.caffeineRepository.clearLinkedFood(entry.id)
-            if (cleared.isNotEmpty()) pendingCaffeineRelinks[entry.id] = cleared
+            container.foodRepository.deleteEntries(entries)
+            for (entry in entries) {
+                val cleared = container.caffeineRepository.clearLinkedFood(entry.id)
+                if (cleared.isNotEmpty()) pendingCaffeineRelinks[entry.id] = cleared
+            }
         }
     }
 
-    fun restoreEntry(entry: FoodEntry) {
+    fun restoreEntry(entry: FoodEntry) = restoreEntries(listOf(entry))
+
+    fun restoreEntries(entries: List<FoodEntry>) {
+        if (entries.isEmpty()) return
         launchSafe {
-            container.foodRepository.addEntry(entry)
-            val cleared = pendingCaffeineRelinks.remove(entry.id)
-            if (!cleared.isNullOrEmpty()) container.caffeineRepository.relinkFood(cleared, entry.id)
+            container.foodRepository.addEntries(entries)
+            for (entry in entries) {
+                val cleared = pendingCaffeineRelinks.remove(entry.id)
+                if (!cleared.isNullOrEmpty()) container.caffeineRepository.relinkFood(cleared, entry.id)
+            }
         }
     }
 

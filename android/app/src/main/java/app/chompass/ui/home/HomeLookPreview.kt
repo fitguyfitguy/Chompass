@@ -139,7 +139,8 @@ internal fun HomeLookPreview(
                         modifier = Modifier.weight(1f),
                         freezeProgress = true,
                         planned = 0.0,
-                        fatFloor = nutrient == HomeTopNutrient.FAT,
+                        fatFloor = nutrient == HomeTopNutrient.FAT ||
+                            nutrient == HomeTopNutrient.FIBER,
                         accentColor = nutrientAccentColor(nutrient),
                         layout = display.macroCardLayout,
                     )
