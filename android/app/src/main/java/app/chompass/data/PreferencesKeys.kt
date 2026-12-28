@@ -158,6 +158,7 @@ internal object Keys {
          *  contains a comma), insertion order, capped at 1000 per kind. */
         val HEALTH_DELETED_WEIGHT_IDS = stringPreferencesKey("healthDeletedWeightIds")
         val HEALTH_DELETED_BODY_FAT_IDS = stringPreferencesKey("healthDeletedBodyFatIds")
+        val HEALTH_DELETED_COMPOSITION_IDS = stringPreferencesKey("healthDeletedCompositionIds")
         val HEALTH_ENERGY_GOALS_ENABLED = booleanPreferencesKey("healthEnergyGoalsEnabled")
         /** Measured Health Connect active kcal/day average used to split the Energy Burn goal
          *  into a sedentary base for the ADD_ACTIVE home gauge. 0 = not available. */
@@ -326,12 +327,14 @@ internal object Keys {
          * Daily-aggregate cache shape (one-time rebuild gate in
          * [migrateBucketsToFilesIfNeeded]). 2 = fiber/sugar/sodium extras;
          * 3 = all optional nutrients (Codeberg #75) — month files cached by
-         * older builds decode the new fields as 0 without the rebuild.
+         * older builds decode the new fields as 0 without the rebuild;
+         * 4 = planned rows no longer count.
          */
         val FOOD_AGGREGATES_SCHEMA = intPreferencesKey("foodAggregatesSchema")
         const val FOOD_AGGREGATES_SCHEMA_MICROS = 2
         const val FOOD_AGGREGATES_SCHEMA_ALL_NUTRIENTS = 3
-        const val FOOD_AGGREGATES_SCHEMA_LATEST = FOOD_AGGREGATES_SCHEMA_ALL_NUTRIENTS
+        const val FOOD_AGGREGATES_SCHEMA_EATEN_ONLY = 4
+        const val FOOD_AGGREGATES_SCHEMA_LATEST = FOOD_AGGREGATES_SCHEMA_EATEN_ONLY
 
         fun foodEntriesBucket(month: YearMonth): Preferences.Key<String> =
             stringPreferencesKey(FOOD_ENTRIES_BUCKET_PREFIX + month.toString())

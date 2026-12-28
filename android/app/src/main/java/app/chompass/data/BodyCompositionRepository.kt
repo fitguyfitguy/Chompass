@@ -96,6 +96,9 @@ class BodyCompositionRepository(
     suspend fun deleteEntry(id: UUID) {
         writeMutex.withLock {
             val existing = prefs.bodyCompositions.first().firstOrNull { it.id == id } ?: return@withLock
+            // Before the removal, like the weight store: a later Health Connect
+            // import mapping onto this id must not bring the reading back.
+            prefs.setHealthDeletedCompositionIds(appendTombstoneId(prefs.healthDeletedCompositionIds.first(), id))
             prefs.applyCompositionBucketChanges(
                 removalIdsByMonth = mapOf(existing.month() to setOf(id)),
             )
@@ -150,6 +153,7 @@ class BodyCompositionRepository(
      */
     suspend fun importExternal(external: List<ExternalBodyComposition>) {
         val manager = health ?: return
+        val tombstoned = prefs.healthDeletedCompositionIds.first()
         val incoming = external
             .asSequence()
             .map { row ->
@@ -164,7 +168,7 @@ class BodyCompositionRepository(
                     visceralFatRating = row.visceralFatRating,
                 ).sanitizedComposition()
             }
-            .filter { it.hasAnyValue }
+            .filter { it.hasAnyValue && it.id !in tombstoned }
             .toList()
         if (incoming.isEmpty()) return
         writeMutex.withLock {

@@ -385,6 +385,8 @@ class PreferencesStore(private val appContext: Context) : NutritionSyncStore {
     suspend fun setHealthDeletedWeightIds(ids: List<UUID>) = setHealthDeletedWeightIdsImpl(ids)
     val healthDeletedBodyFatIds: Flow<List<UUID>> get() = healthDeletedBodyFatIdsImpl
     suspend fun setHealthDeletedBodyFatIds(ids: List<UUID>) = setHealthDeletedBodyFatIdsImpl(ids)
+    val healthDeletedCompositionIds: Flow<List<UUID>> get() = healthDeletedCompositionIdsImpl
+    suspend fun setHealthDeletedCompositionIds(ids: List<UUID>) = setHealthDeletedCompositionIdsImpl(ids)
     val healthFoodRestoreDone: Flow<Boolean> get() = healthFoodRestoreDoneImpl
     suspend fun setHealthFoodRestoreDone(v: Boolean) = setHealthFoodRestoreDoneImpl(v)
     val healthHydrationRestoreDone: Flow<Boolean> get() = healthHydrationRestoreDoneImpl

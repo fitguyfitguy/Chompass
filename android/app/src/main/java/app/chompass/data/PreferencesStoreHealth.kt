@@ -81,6 +81,12 @@ internal val PreferencesStore.healthDeletedBodyFatIdsImpl: Flow<List<UUID>> get(
 internal suspend fun PreferencesStore.setHealthDeletedBodyFatIdsImpl(ids: List<UUID>) =
     setStringPref(Keys.HEALTH_DELETED_BODY_FAT_IDS, ids.joinToString(","))
 
+internal val PreferencesStore.healthDeletedCompositionIdsImpl: Flow<List<UUID>> get() = dataStore.data.map {
+    it[Keys.HEALTH_DELETED_COMPOSITION_IDS]?.split(",")?.mapNotNull(::tombstoneIdOrNull) ?: emptyList()
+}
+internal suspend fun PreferencesStore.setHealthDeletedCompositionIdsImpl(ids: List<UUID>) =
+    setStringPref(Keys.HEALTH_DELETED_COMPOSITION_IDS, ids.joinToString(","))
+
 private fun tombstoneIdOrNull(raw: String): UUID? =
     raw.takeIf { it.isNotBlank() }?.let { runCatching { UUID.fromString(it) }.getOrNull() }
 
