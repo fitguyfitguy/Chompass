@@ -10,6 +10,7 @@ Contributor credits: an entry that ships someone's pull request names them as `b
 
 ### Fixed
 
+- **CommandCode, OpenCode, ClinePass and GitHub Copilot work as custom providers** (Android + web): these OpenAI-compatible endpoints need provider-specific request headers. CommandCode and OpenCode now receive a stable per-conversation session ID, ClinePass receives its OpenAI response-format header, and GitHub Copilot receives its client headers. OpenRouter attribution and optional Eden AI / Synthorai session affinity headers are sent too. By DontBlameMe.
 - **Daily notes stay on the day they were written** (Android): a note saved today showed again on the next day in place of that day's own note. Notes saved before this fix move back to their own day. Closes Codeberg [#131](https://codeberg.org/fitguy/Chompass/issues/131) by @sothisismeok
 - **The time fields sit below the date wheels in Log Weight and Log Body Fat** (Android): with Advanced open, the hour and minute fields were drawn on top of the date wheels. By DontBlameMe. Closes Codeberg [#231](https://codeberg.org/fitguy/Chompass/issues/231)
 - **"This week" export follows the Week Starts On setting** (Android): the diary export ranged This week began on Monday whatever the week start was set to. It now begins on the day chosen under Settings → Display → Week Starts On. By DontBlameMe.

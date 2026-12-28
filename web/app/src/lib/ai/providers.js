@@ -350,8 +350,56 @@ function needsReasoningNoneForTools(model) {
   return model.startsWith("gpt-5") || model.startsWith("gpt-6");
 }
 
+/** New per-conversation id for providers that require a session header. */
+export function newSessionId() {
+  if (globalThis.crypto?.randomUUID) return globalThis.crypto.randomUUID();
+  return `chompass-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+}
+
 /**
- * @param {{apiKey: string, model?: string, baseUrl?: string, reasoningEffort?: string, visionModel?: string}} config
+ * Provider-specific request headers for OpenAI-compatible endpoints that need
+ * more than Authorization/Content-Type. Mirrors Android ProviderHeaders.
+ * @param {string|undefined} baseUrl
+ * @param {string} [sessionId]
+ * @returns {Record<string, string>}
+ */
+export function providerHeaders(baseUrl, sessionId) {
+  /** @type {Record<string, string>} */
+  const headers = {};
+  if (!baseUrl) return headers;
+  let url;
+  try {
+    url = new URL(baseUrl);
+  } catch {
+    return headers;
+  }
+  const host = url.hostname.toLowerCase();
+  const path = url.pathname;
+  if (host === "openrouter.ai" && path.startsWith("/api/v1")) {
+    headers["HTTP-Referer"] = "https://codeberg.org/fitguy/chompass";
+    headers["X-Title"] = "Fud AI";
+  } else if (host === "api.commandcode.ai" && path.startsWith("/provider/v1")) {
+    headers["CommandCode-Session-Id"] = sessionId || newSessionId();
+  } else if (host === "opencode.ai") {
+    headers["x-opencode-session"] = sessionId || newSessionId();
+    headers["User-Agent"] = "Chompass";
+  } else if (host === "api.cline.bot" && path.startsWith("/api/v1")) {
+    headers["X-Response-Format"] = "openai";
+  } else if (host === "api.githubcopilot.com") {
+    headers["Copilot-Integration-Id"] = "vscode-chat";
+    headers["Editor-Version"] = "vscode/1.98.0";
+    headers["Editor-Plugin-Version"] = "copilot-chat/0.26.7";
+    headers["User-Agent"] = "GitHubCopilotChat/0.26.7";
+  } else if (host === "api.edenai.run" && path.startsWith("/v3")) {
+    headers["x-session-id"] = sessionId || newSessionId();
+  } else if (host === "synthorai.io" && path.startsWith("/v1")) {
+    headers["x-session-id"] = sessionId || newSessionId();
+  }
+  return headers;
+}
+
+/**
+ * @param {{apiKey: string, model?: string, baseUrl?: string, reasoningEffort?: string, visionModel?: string, sessionId?: string}} config
  * @param {AiRequest} req
  * @returns {Promise<AiResponse>}
  */
@@ -382,7 +430,11 @@ export async function openAiCompatibleSend(config, req) {
   }
   const res = await fetch(`${base}/chat/completions`, {
     method: "POST",
-    headers: { "content-type": "application/json", authorization: `Bearer ${config.apiKey}` },
+    headers: {
+      "content-type": "application/json",
+      authorization: `Bearer ${config.apiKey}`,
+      ...providerHeaders(base, config.sessionId),
+    },
     body: JSON.stringify(body),
     signal: req.signal,
   });
@@ -394,7 +446,7 @@ export async function openAiCompatibleSend(config, req) {
 }
 
 /**
- * @param {{apiKey: string, model?: string, baseUrl?: string, reasoningEffort?: string, visionModel?: string}} config
+ * @param {{apiKey: string, model?: string, baseUrl?: string, reasoningEffort?: string, visionModel?: string, sessionId?: string}} config
  * @param {AiRequest} req
  * @returns {Promise<AiResponse>}
  */
@@ -416,6 +468,7 @@ async function openAiCompatibleSendStreaming(config, req) {
       "content-type": "application/json",
       accept: "text/event-stream",
       authorization: `Bearer ${config.apiKey}`,
+      ...providerHeaders(base, config.sessionId),
     },
     body: JSON.stringify(body),
     signal: req.signal,

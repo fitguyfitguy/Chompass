@@ -4,7 +4,7 @@
  * AI path pins customCalories from the model; without a configured provider the caller
  * should fall back to clearing customCalories (live formula targets).
  */
-import { PROVIDERS, resolveProviderModel, assertCleartextAllowed } from "./providers.js";
+import { PROVIDERS, resolveProviderModel, assertCleartextAllowed, newSessionId } from "./providers.js";
 import { prefs } from "../db.js";
 import { loadProviderKey, listConfiguredProviders } from "./key-storage.js";
 import { t } from "../i18n/index.js";
@@ -190,7 +190,7 @@ export function parseGoalCalculation(text) {
 /**
  * @param {Object} args
  * @param {keyof typeof PROVIDERS} args.providerId
- * @param {{apiKey: string, model?: string, baseUrl?: string, reasoningEffort?: string, visionModel?: string}} args.config
+ * @param {{apiKey: string, model?: string, baseUrl?: string, reasoningEffort?: string, visionModel?: string, sessionId?: string}} args.config
  * @param {UserProfile} args.profile
  * @param {WeightForecast|null} [args.forecast]
  * @param {boolean} [args.heightMetric]
@@ -226,6 +226,7 @@ export async function calculateGoalsWithAi({
   }
   assertCleartextAllowed(config.baseUrl, appPrefs.allowInsecureHttp === true);
   config = { ...config, model: resolveProviderModel(providerId, config.model, "primary") };
+  config = { ...config, sessionId: config.sessionId || newSessionId() };
 
   const prompt = buildCalculateGoalsPrompt(profile, forecast, heightMetric, weightMetric);
   let systemPrompt =

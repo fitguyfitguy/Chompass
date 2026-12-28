@@ -267,6 +267,7 @@ class CoachViewModel(private val container: AppContainer) : ViewModel() {
     }
 
     fun resetConversation() {
+        container.chatService.resetSession()
         viewModelScope.launch { container.chatRepository.clear() }
     }
 

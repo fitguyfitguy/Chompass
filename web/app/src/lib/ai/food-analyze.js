@@ -1,7 +1,7 @@
 // @ts-check
 // Diary-oriented food analysis (photo or text) — separate from Coach chat.
 // Always returns a proposal object for entry-form review; never writes.
-import { PROVIDERS, resolveProviderModel, resolveVisionModel, assertCleartextAllowed } from "./providers.js";
+import { PROVIDERS, resolveProviderModel, resolveVisionModel, assertCleartextAllowed, newSessionId } from "./providers.js";
 import { prefs } from "../db.js";
 import { loadProviderKey } from "./key-storage.js";
 import { guessMealTypeFromPrefs } from "../meal-schedule.js";
@@ -74,7 +74,7 @@ function constituentMicrosEnabled(appPrefs, model) {
 /**
  * @param {Object} args
  * @param {keyof typeof PROVIDERS} args.providerId
- * @param {{apiKey: string, model?: string, baseUrl?: string, reasoningEffort?: string, visionModel?: string}} args.config
+ * @param {{apiKey: string, model?: string, baseUrl?: string, reasoningEffort?: string, visionModel?: string, sessionId?: string}} args.config
  * @param {string} [args.text]
  * @param {string} [args.productContext] OFF barcode soft context for the user message
  * @param {{mimeType: string, base64: string}} [args.image]
@@ -122,7 +122,7 @@ export async function analyzeFoodEntry({
 
 /**
  * @param {keyof typeof PROVIDERS} providerId
- * @param {{apiKey: string, model?: string, baseUrl?: string, reasoningEffort?: string, visionModel?: string}} config
+ * @param {{apiKey: string, model?: string, baseUrl?: string, reasoningEffort?: string, visionModel?: string, sessionId?: string}} config
  * @param {string|undefined} text
  * @param {string|undefined} productContext
  * @param {{mimeType: string, base64: string}[]} imageList
@@ -139,6 +139,7 @@ async function runAnalyze(providerId, config, text, productContext, imageList, a
   if (providerId === "openai_compatible") {
     config.reasoningEffort = appPrefs.openrouterReasoningEffort || "auto";
   }
+  config = { ...config, sessionId: config.sessionId || newSessionId() };
   if (imageList.length) {
     config.model = resolveVisionModel(providerId, config.visionModel, config.model);
   }
@@ -287,7 +288,7 @@ async function runAnalyze(providerId, config, text, productContext, imageList, a
  *
  * @param {Object} args
  * @param {keyof typeof PROVIDERS} args.providerId
- * @param {{apiKey: string, model?: string, baseUrl?: string, reasoningEffort?: string, visionModel?: string}} args.config
+ * @param {{apiKey: string, model?: string, baseUrl?: string, reasoningEffort?: string, visionModel?: string, sessionId?: string}} args.config
  * @param {import('../chompass-core/models.js').FoodEntry} args.entry
  * @param {AbortSignal} [args.signal]
  * @param {(phase: string) => void} [args.onPhase]
@@ -324,7 +325,7 @@ export async function fillFoodEntry({
  *
  * @param {Object} args
  * @param {keyof typeof PROVIDERS} args.providerId
- * @param {{apiKey: string, model?: string, baseUrl?: string, reasoningEffort?: string, visionModel?: string}} args.config
+ * @param {{apiKey: string, model?: string, baseUrl?: string, reasoningEffort?: string, visionModel?: string, sessionId?: string}} args.config
  * @param {import('../chompass-core/models.js').FoodEntry} args.entry
  * @param {AbortSignal} [args.signal]
  * @param {(phase: string) => void} [args.onPhase]
@@ -509,7 +510,7 @@ function reestimateUserText(entry) {
 
 /**
  * @param {keyof typeof PROVIDERS} providerId
- * @param {{apiKey: string, model?: string, baseUrl?: string, reasoningEffort?: string, visionModel?: string}} config
+ * @param {{apiKey: string, model?: string, baseUrl?: string, reasoningEffort?: string, visionModel?: string, sessionId?: string}} config
  * @param {import('../chompass-core/models.js').FoodEntry} entry
  * @param {import('../db.js').AppPrefs} appPrefs
  * @param {string} userText fill/recalculate user prompt
@@ -525,6 +526,7 @@ async function runFill(providerId, config, entry, appPrefs, userText, signal, on
   if (providerId === "openai_compatible") {
     config.reasoningEffort = appPrefs.openrouterReasoningEffort || "auto";
   }
+  config = { ...config, sessionId: config.sessionId || newSessionId() };
   const constituentsOn = mealConstituentsEnabled(appPrefs);
   const microsOn = constituentMicrosEnabled(appPrefs, config.model);
 

@@ -40,6 +40,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Base64
 import java.util.Locale
+import java.util.UUID
 import app.chompass.models.UnitFormat
 import app.chompass.models.resolveModelForRequest
 
@@ -84,6 +85,13 @@ class ChatService(
     }
 
     private val resolvedKeyStore: KeyStore? get() = keyStoreProvider?.invoke() ?: keyStore
+    /** Stable per-conversation id for providers that require a session header. */
+    private var openAiSessionId: String = UUID.randomUUID().toString()
+
+    /** Starts a new provider session after the coach conversation is cleared. */
+    fun resetSession() {
+        openAiSessionId = UUID.randomUUID().toString()
+    }
     /** Result of a coach turn: the assistant's reply text, plus at most one pending
      *  write action the model proposed (via a `propose_log_*` tool) awaiting user
      *  confirmation — see [CoachProposal]. Nothing is persisted at this point. */
@@ -257,10 +265,7 @@ class ChatService(
                     .addHeader("Content-Type", "application/json")
                     .post(body.toString().toRequestBody(JSON_MEDIA))
                 if (!apiKey.isNullOrEmpty()) builder.addHeader("Authorization", "Bearer $apiKey")
-                if (provider == AIProvider.OPENROUTER) {
-                    builder.addHeader("HTTP-Referer", "https://codeberg.org/fitguy/chompass")
-                    builder.addHeader("X-Title", "Fud AI")
-                }
+                ProviderHeaders.apply(builder, baseUrl, openAiSessionId)
                 val http = RetryPolicy.executeText { client.newCall(builder.build()) }
                 return OpenAIResponseParser.parseBody(http.body, http.contentType)
             }

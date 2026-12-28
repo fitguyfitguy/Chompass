@@ -2,7 +2,7 @@
 import { foodEntries, weights, water, bodyFat, profile as profileStore, prefs, goalJournal } from "../db.js";
 import { dailyTargets, bmr, tdee } from "../chompass-core/formulas.js";
 import { averageForward, resolveDayJournaled } from "../chompass-core/macro-plan.js";
-import { PROVIDERS, resolveVisionModel, resolveProviderModel, assertCleartextAllowed } from "./providers.js";
+import { PROVIDERS, resolveVisionModel, resolveProviderModel, assertCleartextAllowed, newSessionId } from "./providers.js";
 import { AI_TOOLS, READ_ONLY_TOOLS, WRITE_TOOLS } from "./tools.js";
 import { t } from "../i18n/index.js";
 import { localIsoDate, todayIso } from "../date.js";
@@ -141,7 +141,7 @@ function fmtFastDuration(millis) {
 /**
  * @param {Object} args
  * @param {keyof typeof PROVIDERS} args.providerId
- * @param {{apiKey: string, model?: string, baseUrl?: string, reasoningEffort?: string, visionModel?: string}} args.config
+ * @param {{apiKey: string, model?: string, baseUrl?: string, reasoningEffort?: string, visionModel?: string, sessionId?: string}} args.config
  * @param {import('./providers.js').AiMessage[]} args.history
  * @param {string} args.userText
  * @param {{mimeType: string, base64: string}} [args.image]
@@ -159,6 +159,7 @@ export async function runCoachTurn({ providerId, config, history, userText, imag
   if (providerId === "openai_compatible") {
     config = { ...config, reasoningEffort: appPrefs.openrouterReasoningEffort || "auto" };
   }
+  config = { ...config, sessionId: config.sessionId || newSessionId() };
   if (image) {
     config = {
       ...config,

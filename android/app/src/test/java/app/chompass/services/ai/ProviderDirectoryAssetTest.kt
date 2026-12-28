@@ -118,6 +118,24 @@ class ProviderDirectoryAssetTest {
     }
 
     @Test
+    fun `header-requiring directory entries are recognized`() {
+        val ids = listOf(
+            "commandcode",
+            "opencode",
+            "opencode-go",
+            "cline-pass",
+            "github-copilot",
+            "edenai",
+            "synthorai",
+        )
+        ids.forEach { id ->
+            val entry = directory.entries.firstOrNull { it.id == id }
+            assertNotNull("missing directory entry $id", entry)
+            assertTrue("$id baseUrl not recognized", ProviderHeaders.recognizes(entry!!.baseUrl))
+        }
+    }
+
+    @Test
     fun `findEntry misses unknown blank and null urls`() {
         assertNull(directory.findEntry("https://not-in-the-directory.example/v1"))
         assertNull(directory.findEntry(""))
