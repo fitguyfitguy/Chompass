@@ -3,10 +3,12 @@ package app.chompass.services.ondevice
 import android.app.ActivityManager
 import android.app.Application
 import android.content.Context
+import android.util.Log
 import app.chompass.data.FreshDataStoreRule
 import app.chompass.data.PreferencesStore
 import app.chompass.models.AIProvider
 import app.chompass.services.ai.AiError
+import app.chompass.services.ai.ON_DEVICE_LLM_TAG
 import com.google.ai.edge.litertlm.Backend
 import java.io.File
 import kotlinx.coroutines.runBlocking
@@ -23,6 +25,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowBuild
+import org.robolectric.shadows.ShadowLog
 
 /**
  * #46 gateway behavior: GPU→CPU retry, no retry for vision, and the
@@ -149,6 +152,33 @@ class OnDeviceLlmGatewayTest {
         assertTrue(backends[0] is Backend.GPU)
         assertEquals(1, engines.size)
         assertTrue(engines[0].closed)
+    }
+
+    @Test
+    fun visionInitFailure_logsEngineInitFailed_andThrowsOnDeviceEngineInit() = runBlocking {
+        withEnoughFreeMemoryForVision()
+        ShadowLog.clear()
+        val engines = mutableListOf<FakeEngine>()
+        val backends = mutableListOf<Backend>()
+        val paths = mutableListOf<String>()
+        val g = gateway(listOf(IllegalStateException("OpenCL init failed")), engines, backends, paths)
+
+        try {
+            g.generateWithImage("user", byteArrayOf(1, 2, 3))
+            fail("expected AiError.OnDeviceEngineInit")
+        } catch (e: AiError.OnDeviceEngineInit) {
+            // expected — vision never retries on CPU (upstream #2056)
+        }
+
+        val failureLog = ShadowLog.getLogs().single {
+            it.type == Log.ERROR && it.tag == ON_DEVICE_LLM_TAG && it.msg.contains("phase=engineInit_failed")
+        }
+        assertTrue(failureLog.msg.contains("backend=gpu"))
+        assertTrue(failureLog.msg.contains("vision=true"))
+        assertTrue(failureLog.msg.contains("model=${ModelCatalog.E2B.modelId}"))
+        assertTrue(failureLog.msg.contains("err=IllegalStateException"))
+        assertTrue(failureLog.msg.contains("msg=OpenCL init failed"))
+        assertTrue(failureLog.throwable is IllegalStateException)
     }
 
     @Test

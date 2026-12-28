@@ -167,7 +167,17 @@ class OnDeviceLlmGateway(
                 // documented fallback for devices without working OpenCL.
                 // Vision never retries on CPU (2nd-image crash, #2056) and
                 // surfaces a catchable error instead.
-                if (vision || preferred !is Backend.GPU) throw AiError.OnDeviceEngineInit(gpuFailure)
+                if (vision || preferred !is Backend.GPU) {
+                    Log.e(
+                        ON_DEVICE_LLM_TAG,
+                        "op=ondevice_llm phase=engineInit_failed backend=${OnDeviceLlmClient.backendLabel(preferred)} " +
+                            "vision=$vision model=${entry.modelId} " +
+                            "err=${gpuFailure::class.java.simpleName} msg=${gpuFailure.message} " +
+                            "cause=${gpuFailure.cause?.let { "${it::class.java.simpleName}: ${it.message}" }}",
+                        gpuFailure,
+                    )
+                    throw AiError.OnDeviceEngineInit(gpuFailure)
+                }
                 Log.w(
                     ON_DEVICE_LLM_TAG,
                     "op=ondevice_llm phase=engineInit_fallback backend=cpu reason=${gpuFailure.message}"
@@ -175,6 +185,14 @@ class OnDeviceLlmGateway(
                 try {
                     createAndLoad(modelPath, cacheDir, Backend.CPU(numOfThreads = 4), vision)
                 } catch (cpuFailure: Throwable) {
+                    Log.e(
+                        ON_DEVICE_LLM_TAG,
+                        "op=ondevice_llm phase=engineInit_failed backend=cpu " +
+                            "vision=$vision model=${entry.modelId} " +
+                            "err=${cpuFailure::class.java.simpleName} msg=${cpuFailure.message} " +
+                            "cause=${cpuFailure.cause?.let { "${it::class.java.simpleName}: ${it.message}" }}",
+                        cpuFailure,
+                    )
                     throw AiError.OnDeviceEngineInit(cpuFailure)
                 }
             }

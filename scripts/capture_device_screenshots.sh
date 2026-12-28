@@ -231,7 +231,7 @@ trap 'rm -f "${UI_XML}"; restore_device' EXIT
 dump_ui() {
   local target="$1" attempt
   for attempt in 1 2 3 4; do
-    device shell "rm -f /sdcard/chompass_ui.xml; uiautomator dump /sdcard/chompass_ui.xml" >/dev/null 2>&1 || true
+    timeout 20 "${ADB[@]}" shell "rm -f /sdcard/chompass_ui.xml; uiautomator dump /sdcard/chompass_ui.xml" < /dev/null >/dev/null 2>&1 || true
     device shell cat /sdcard/chompass_ui.xml 2>/dev/null | tr -d '\r' > "${target}" || true
     if [ -s "${target}" ] && ! grep -q 'ERROR' "${target}"; then
       return 0

@@ -29,9 +29,14 @@
     pkgs.typescript
     pkgs.ktlint
     pkgs.uv
+    pkgs.jdk25
   ];
 
   enterShell = ''
+    # LiteRT-LM 0.21.0 ships Java 25 class files; the Gradle build and unit
+    # tests run on JDK 25.
+    export JAVA_HOME="${pkgs.jdk25}"
+    export PATH="${pkgs.jdk25}/bin:$PATH"
     mkdir -p android
     printf 'sdk.dir=%s\n' "$ANDROID_HOME" > android/local.properties
     # Avoid hanging adb commands when Windows also runs adb on the shared WSL localhost.

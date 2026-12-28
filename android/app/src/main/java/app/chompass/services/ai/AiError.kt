@@ -109,6 +109,14 @@ internal fun errorDetail(e: Throwable): String? {
             e.httpStatus?.let { "HTTP $it" },
             e.providerMessage?.takeIf { it.isNotBlank() },
         ).joinToString(" · ")
+        is AiError.OnDeviceEngineInit -> generateSequence(e.cause) { it.cause }
+            .take(5)
+            .joinToString(" ← ") { t ->
+                listOfNotNull(
+                    t::class.java.simpleName,
+                    t.message?.takeIf { it.isNotBlank() },
+                ).joinToString(": ")
+            }
         is AiError -> return null
         else -> listOfNotNull(
             e::class.java.simpleName,

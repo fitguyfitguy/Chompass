@@ -183,6 +183,36 @@ class AiErrorTest {
     }
 
     @Test
+    fun onDeviceEngineInitDetailIncludesCauseClassAndMessage() {
+        val detail = errorDetail(
+            AiError.OnDeviceEngineInit(
+                IllegalStateException("LiteRT-LM engine init failed (backend=gpu): OpenCL init failed")
+            )
+        )
+        assertEquals(
+            "IllegalStateException: LiteRT-LM engine init failed (backend=gpu): OpenCL init failed",
+            detail,
+        )
+    }
+
+    @Test
+    fun onDeviceEngineInitDetailIncludesCauseChain() {
+        val root = IllegalStateException("OpenCL init failed")
+        val wrapped = RuntimeException("engine init", root)
+        assertEquals(
+            "RuntimeException: engine init ← IllegalStateException: OpenCL init failed",
+            errorDetail(AiError.OnDeviceEngineInit(wrapped)),
+        )
+    }
+
+    @Test
+    fun onDeviceEngineInitDetailIsCapped() {
+        val detail = errorDetail(AiError.OnDeviceEngineInit(IllegalStateException("x".repeat(700))))
+        assertEquals(601, detail!!.length)
+        assertEquals("IllegalStateException: " + "x".repeat(577) + "…", detail)
+    }
+
+    @Test
     fun foreignThrowableDetailUsesClassNameAndMessage() {
         assertEquals("SocketTimeoutException: timeout", errorDetail(SocketTimeoutException("timeout")))
     }

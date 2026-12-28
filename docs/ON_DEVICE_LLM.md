@@ -4,7 +4,7 @@ Status: shipped in 1.14.0 (2026-07-15)
 
 Runs **Gemma 4 E2B-it** locally via [Google AI Edge LiteRT-LM](https://developers.google.com/edge/litert-lm/android). Tier A (text) and Tier B (photo) are wired into production dispatch as `AIProvider.ON_DEVICE`, gated behind a default-off Settings toggle (`onDeviceFeatureVisible`). Tier C (coach) stays debug-only.
 
-**Validation (2026-09-08):** Smoke-validated on **Pixel 9a / GrapheneOS** with GPU backend (`litertlm-android` **0.16.1**). Recommended daily-driver: **`preset=daily`** (`gpu` + `fewshot_units` + MTP when cache warm). The RAM floor and CPU-fallback latency are provisional until a second, non-Tensor device is tested. Settings notes this on the on-device model download sheet.
+**Validation (2026-12-28):** Smoke-validated on **Pixel 9a / GrapheneOS** with `litertlm-android` **0.21.0** (Kotlin 2.4.0). Tier B 4/4 `jsonOk=true` + multi-turn `status=ok` for both **Gemma 4 E2B-it** and **Gemma 4 E4B-it** on GPU; E4B CPU LM + GPU vision also passes. Recommended daily-driver: **`preset=daily`** (`gpu` + `fewshot_units` + MTP when cache warm). The RAM floor and CPU-fallback latency are provisional until a second, non-Tensor device is tested. Settings notes this on the on-device model download sheet.
 
 The model is **not bundled** in the APK (2.6 GB E2B / 3.7 GB E4B). Users download it in-app from Hugging Face (`litert-community`, native/mobile `.litertlm` build) into `filesDir/models/`. SHA-256 is verified before the file is renamed into place.
 
@@ -40,7 +40,7 @@ Hugging Face listings can include both **web** and **native/mobile** builds. Web
 
 | Component | Detail |
 |---|---|
-| Library | `com.google.ai.edge.litertlm:litertlm-android:0.16.1` |
+| Library | `com.google.ai.edge.litertlm:litertlm-android:0.21.0` (current Gemma 4 artifacts require 0.21.0; 0.16.1 fails engine init) |
 | Default backend | `Backend.GPU()` (OpenCL via vendor drivers) |
 | CPU fallback | `Backend.CPU(numOfThreads = 4)` |
 | GPU prerequisites | `uses-native-library` for `libOpenCL.so` and `libvndksupport.so` in the manifest (Android 12+ linker namespace) |

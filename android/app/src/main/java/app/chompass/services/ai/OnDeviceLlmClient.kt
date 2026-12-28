@@ -90,13 +90,21 @@ class OnDeviceLlmClient(
                 }
             }
         } catch (e: Throwable) {
+            Log.e(
+                ON_DEVICE_LLM_TAG,
+                "op=ondevice_llm phase=engineInit_failed backend=$backendName vision=$enableVision " +
+                    "visionBackend=${if (enableVision) "gpu" else "none"} " +
+                    "err=${e::class.java.simpleName} msg=${e.message} " +
+                    "cause=${e.cause?.let { "${it::class.java.simpleName}: ${it.message}" }}",
+                e,
+            )
             throw IllegalStateException("LiteRT-LM engine init failed (backend=$backendName): ${e.message}", e)
         }
         val loadMs = (System.nanoTime() - start) / 1_000_000
         Log.i(ON_DEVICE_LLM_TAG, "op=ondevice_llm phase=engineInit backend=$backendName cacheDir=$cacheDir ms=$loadMs")
         loadMs
     }
-    /** #68: raise the output cap now that 0.16.1 exposes it; low temperature for JSON. Double the cap when MTP is on (#2816). */
+    /** #68: raise the output cap now that 0.16.1+ exposes it; low temperature for JSON. Double the cap when MTP is on (#2816). */
     private fun entryConversationConfig(systemPrompt: String) = ConversationConfig(
         systemInstruction = Contents.of(systemPrompt),
         samplerConfig = SamplerConfig(topK = 40, topP = 0.95, temperature = 0.1),
