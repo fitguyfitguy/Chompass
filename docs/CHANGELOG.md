@@ -15,11 +15,14 @@ Contributor credits: an entry that ships someone's pull request names them as `b
 
 ### Fixed
 
-- **Entries logged during a photo sync are kept** (Android): food logged, edited or deleted while WebDAV sync was loading photos could be reverted. By DontBlameMe.
-- **Planned meals count only after Log now** (Android): the widget, daily summary, Progress, weight forecast and Coach counted planned meals as eaten, and a sync could turn a plan into an eaten meal. Past days in Progress are corrected as well. By DontBlameMe.
+- **Entries logged during a sync are kept** (Android): food logged, edited or deleted while WebDAV sync was running could be reverted. By DontBlameMe.
+- **Deleting a diary entry no longer deletes its favorite on synced devices** (Android + web): a starred food and its diary entry were treated as one item. Removing the favorite could delete the entry in the same way. By DontBlameMe.
+- **A meal or weigh-in moved to another month no longer appears twice after a sync** (Android). By DontBlameMe.
+- **Daily goal changes keep syncing** (Android): after the first sync, later changes to a day's goal were not sent to other devices. By DontBlameMe.
+- **Planned meals count only after Log now** (Android): the widget, daily summary, Progress, weight forecast, Coach, caffeine total, water goal and the Health Connect export counted planned meals as eaten, and a sync could turn a plan into an eaten meal. Past days in Progress are corrected as well. By DontBlameMe.
 - **An AI estimate without calories is no longer saved as 0 kcal** (Android + web): the app asks again or shows an error. Foods with a real 0, such as water, still log. By DontBlameMe.
 - **Home moves to the new day after midnight** (Android): with the app left open, food, water and notes went to the day before. By DontBlameMe.
-- **Meals can be moved into the new year** (Android): the date wheel in Edit Food stopped at 31 December. By DontBlameMe.
+- **Meals can be moved into the new year** (Android): the date wheel in Edit Food stopped at 31 December. The system date picker now has the same limit as the wheel. By DontBlameMe.
 - **A failed weigh-in is ignored** (Android): a Bluetooth scale that reported a failed measurement could add a reading of about 328 kg. By DontBlameMe.
 - **Deleted scale readings stay deleted** (Android): body composition values came back with the next Health Connect import. By DontBlameMe.
 - **The calorie and macro bars fill once at launch** (Android): a value change during the animation restarted it from zero. By DontBlameMe.

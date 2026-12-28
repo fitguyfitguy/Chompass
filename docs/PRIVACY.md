@@ -64,11 +64,11 @@ Chompass routes all AI features to the provider you choose in **Settings → AI 
 
 | Feature | What is sent to the cloud provider |
 |---------|-------------------------------------|
-| Food analysis (photo or note) | The food photo(s) and/or meal text you submit, and your custom AI instructions if you saved any |
-| "What if?" meal impact | The meal being reviewed, today's logged diary totals before/after, and your profile |
-| Coach chat | Your message, chat history, your profile, food/weight/body-fat logs, body measurements, fasting status, day-type targets with your average active calories, and your custom AI instructions. Active calories can come from Health Connect if you enable sync |
-| AI goal estimation (onboarding plan, Settings → Recalculate, weekly Adaptive Goals) | Your profile (gender, age, weight, height, body fat, activity, goal, diet mode), logged food/weight trends, body measurements, day-type targets, and energy-burn averages. Energy burn can come from Health Connect if you enable sync. Your custom AI instructions are included if you saved any |
-| Optional nutrient goals | Your profile |
+| Food analysis (photo or note) | The food photo(s) and/or meal text you submit, and your custom AI instructions if you saved any. Fill missing and Recalculate on a saved entry send its name, serving, nutrients and ingredients. In the web app, a scanned barcode also sends the product data from Open Food Facts |
+| "What if?" meal impact | The meal being reviewed, today's logged diary totals before/after, your profile, and your custom AI instructions if you saved any |
+| Coach chat | Your message and any photo you attach, chat history, your profile, food/weight/body-fat logs, body measurements, fasting status, day-type targets with your average active calories, and your custom AI instructions. Active calories can come from Health Connect if you enable sync |
+| AI goal estimation (onboarding plan, Settings → Recalculate) | Your profile (gender, age, weight, height, body fat, activity, goal, diet mode), logged food/weight trends, body measurements, day-type targets, and energy-burn averages. Energy burn can come from Health Connect if you enable sync. Your custom AI instructions are included if you saved any |
+| Optional nutrient goals | Your profile, and your custom AI instructions if you saved any |
 | Gemini Google Search (if enabled) | The AI request context is additionally sent to Google Search |
 
 Your API key goes only to the provider you configured; Chompass has no server in between. Providers' own privacy policies govern how they store or train on data you send them.
