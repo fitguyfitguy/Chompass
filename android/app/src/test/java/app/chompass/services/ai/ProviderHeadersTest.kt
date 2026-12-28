@@ -18,8 +18,8 @@ import org.junit.Test
 
 /**
  * Provider-specific headers for OpenAI-compatible endpoints: CommandCode and
- * OpenCode session ids, ClinePass response format, GitHub Copilot client
- * headers, OpenRouter attribution, and optional session affinity on Eden AI /
+ * OpenCode session ids, ClinePass response format, OpenRouter
+ * attribution, and optional session affinity on Eden AI /
  * Synthorai.
  */
 class ProviderHeadersTest {
@@ -92,12 +92,11 @@ class ProviderHeadersTest {
     }
 
     @Test
-    fun githubCopilot_sendsRequiredClientHeaders() {
+    fun githubCopilot_isNotSentAnotherClientsIdentity() {
         val request = requestFor("https://api.githubcopilot.com")
-        assertEquals("vscode-chat", request.header("Copilot-Integration-Id"))
-        assertEquals("vscode/1.98.0", request.header("Editor-Version"))
-        assertEquals("copilot-chat/0.26.7", request.header("Editor-Plugin-Version"))
-        assertEquals("GitHubCopilotChat/0.26.7", request.header("User-Agent"))
+        assertNull(request.header("Copilot-Integration-Id"))
+        assertNull(request.header("Editor-Version"))
+        assertNull(request.header("Editor-Plugin-Version"))
     }
 
     @Test

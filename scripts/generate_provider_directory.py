@@ -89,6 +89,7 @@ LOCAL_HOSTS = frozenset({"localhost", "127.0.0.1", "::1", "0.0.0.0"})
 # would be junk (and one breaks strict URI parsing).
 EXCLUDE_PROVIDER_IDS: frozenset[str] = frozenset(
     {
+        "github-copilot",  # only answers clients that identify as a supported editor
         "cloudflare-workers-ai",
         "databricks",
         "infomaniak",

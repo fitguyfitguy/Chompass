@@ -46,15 +46,6 @@ internal object ProviderHeaders {
             staticHeaders = listOf("X-Response-Format" to "openai"),
         ),
         Rule(
-            host = "api.githubcopilot.com",
-            staticHeaders = listOf(
-                "Copilot-Integration-Id" to "vscode-chat",
-                "Editor-Version" to "vscode/1.98.0",
-                "Editor-Plugin-Version" to "copilot-chat/0.26.7",
-                "User-Agent" to "GitHubCopilotChat/0.26.7",
-            ),
-        ),
-        Rule(
             host = "api.edenai.run",
             pathPrefix = "/v3",
             sessionHeader = "x-session-id",

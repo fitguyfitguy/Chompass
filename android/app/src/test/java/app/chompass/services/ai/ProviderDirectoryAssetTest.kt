@@ -124,7 +124,6 @@ class ProviderDirectoryAssetTest {
             "opencode",
             "opencode-go",
             "cline-pass",
-            "github-copilot",
             "edenai",
             "synthorai",
         )

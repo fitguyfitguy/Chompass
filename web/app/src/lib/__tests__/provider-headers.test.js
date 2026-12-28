@@ -30,12 +30,8 @@ test("providerHeaders_clinePass_sendsOpenAiResponseFormat", () => {
   assert.equal(headers["X-Response-Format"], "openai");
 });
 
-test("providerHeaders_githubCopilot_sendsRequiredClientHeaders", () => {
-  const headers = providerHeaders("https://api.githubcopilot.com");
-  assert.equal(headers["Copilot-Integration-Id"], "vscode-chat");
-  assert.equal(headers["Editor-Version"], "vscode/1.98.0");
-  assert.equal(headers["Editor-Plugin-Version"], "copilot-chat/0.26.7");
-  assert.equal(headers["User-Agent"], "GitHubCopilotChat/0.26.7");
+test("providerHeaders_githubCopilot_sendsNoOtherClientsIdentity", () => {
+  assert.deepEqual(providerHeaders("https://api.githubcopilot.com"), {});
 });
 
 test("providerHeaders_openRouter_sendsAttributionHeaders", () => {

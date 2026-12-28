@@ -385,11 +385,6 @@ export function providerHeaders(baseUrl, sessionId) {
     headers["User-Agent"] = "Chompass";
   } else if (host === "api.cline.bot" && path.startsWith("/api/v1")) {
     headers["X-Response-Format"] = "openai";
-  } else if (host === "api.githubcopilot.com") {
-    headers["Copilot-Integration-Id"] = "vscode-chat";
-    headers["Editor-Version"] = "vscode/1.98.0";
-    headers["Editor-Plugin-Version"] = "copilot-chat/0.26.7";
-    headers["User-Agent"] = "GitHubCopilotChat/0.26.7";
   } else if (host === "api.edenai.run" && path.startsWith("/v3")) {
     headers["x-session-id"] = sessionId || newSessionId();
   } else if (host === "synthorai.io" && path.startsWith("/v1")) {
