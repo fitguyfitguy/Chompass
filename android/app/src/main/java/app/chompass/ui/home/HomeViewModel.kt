@@ -1435,6 +1435,12 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
         return true
     }
 
+    /**
+     * The "today" the selected day was last compared with, see [followMidnight].
+     * Declared above init: its fasting collector runs [followMidnight] at once.
+     */
+    private var followedToday = LocalDate.now()
+
     init {
         observePerfBench()
         // Debug-only Codeberg #84 repro: seed the meal-builder sheet with
@@ -1907,9 +1913,6 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
         _selectedDate.value = date
         refreshClock()
     }
-
-    /** The "today" the selected day was last compared with, see [followMidnight]. */
-    private var followedToday = LocalDate.now()
 
     /**
      * Home open on today moves to the new day after midnight, so food, water
