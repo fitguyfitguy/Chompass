@@ -1,0 +1,13 @@
+• Food You import puts the right foods in your diary, with recent days included. Import again to replace wrong entries (Android).
+• Change a saved meal before logging it, and swap toppings with one tap (Android + web).
+• Foods you usually log around this time come first (Android + web).
+• Select several foods to log together or combine into one meal (Android).
+• Turn diary entries into a recipe (Android).
+• Photos analyze without a confirmation, and portion buttons adjust the result (Android; portions also on web).
+• Keep using the app while a photo is analyzed. The next analysis waits in line (Android).
+• New setting to analyze right after taking a photo (Android).
+• Log water from Home, with Undo (Android).
+• Duplicate, copy or delete from the edit sheet (Android).
+• Planned meals stay planned on synced devices (Android + web).
+• Cancel stops the AI request, and photos and notes are no longer lost (Android).
+• Ingredient edits count correctly (Android + web).
