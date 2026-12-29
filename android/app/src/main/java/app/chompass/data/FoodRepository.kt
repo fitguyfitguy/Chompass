@@ -487,6 +487,38 @@ class FoodRepository(
         return incoming.size
     }
 
+    /** Stored rows [importReplacing] would overwrite with other content, or remove. */
+    suspend fun countReplacedByImport(entries: List<FoodEntry>, removeIds: Set<UUID>): Int {
+        val incoming = entries.associateBy { it.id }
+        return prefs.foodEntries.first().count { row ->
+            row.id in removeIds || incoming[row.id]?.let { it != row } == true
+        }
+    }
+
+    /**
+     * Like [importEntries], but the file wins over rows an earlier import of
+     * the same source stored, and [removeIds] go: Food You imports by 6.6.4
+     * stored wrong foods under these ids (#234). Returns the rows written.
+     */
+    suspend fun importReplacing(entries: List<FoodEntry>, removeIds: Set<UUID>): Int {
+        val ids = entries.mapTo(HashSet()) { it.id }
+        val stored = prefs.foodEntries.first().filter { it.id in ids || it.id in removeIds }
+        deleteEntries(stored.filter { it.id in removeIds && it.id !in ids })
+        val storedById = stored.associateBy { it.id }
+        val incoming = entries.filter { storedById[it.id] != it }
+        if (incoming.isEmpty()) return 0
+        prefs.applyFoodEntryBucketChanges(
+            upsertsByMonth = incoming.groupBy { it.month() },
+            // A row the user moved to another month would otherwise stay there too.
+            removalIdsByMonth = incoming
+                .mapNotNull { row -> storedById[row.id]?.takeIf { it.month() != row.month() } }
+                .groupBy { it.month() }
+                .mapValues { (_, rows) -> rows.mapTo(mutableSetOf()) { it.id } },
+        )
+        sync?.touchMany(incoming.map { it.id to "food" })
+        return incoming.size
+    }
+
     suspend fun clear() {
         healthRetry.retainAll(emptyList())
         prefs.replaceAllFoodEntries(emptyList())
@@ -642,6 +674,32 @@ class FoodRepository(
         )
         sync?.touch(stored.id, "favorite")
         return stored
+    }
+
+    /**
+     * [upsertFavorite] for a whole import in one write. [renamedFrom] holds the
+     * key an earlier import stored a favorite under; such a favorite is renamed
+     * in place instead of added twice. One the user renamed is left alone.
+     */
+    suspend fun importFavorites(favorites: List<FoodEntry>, renamedFrom: Map<UUID, String>) {
+        if (favorites.isEmpty()) return
+        ensureFavoritesMigrated()
+        val current = prefs.favoriteFoodEntries.first().toMutableList()
+        val touched = mutableListOf<UUID>()
+        for (favorite in favorites) {
+            val sameKey = current.indexOfFirst { it.favoriteKey == favorite.favoriteKey }
+            val sameId = current.indexOfFirst { it.id == favorite.id }
+            val stored = when {
+                sameKey >= 0 -> favorite.copy(id = current[sameKey].id).also { current[sameKey] = it }
+                sameId < 0 -> favorite.also { current.add(it) }
+                current[sameId].favoriteKey == renamedFrom[favorite.id] -> favorite.also { current[sameId] = it }
+                else -> continue
+            }
+            touched += stored.id
+        }
+        prefs.setFavoritesAtomic(current)
+        sync?.touchMany(touched.map { it to "favorite" })
+        pruneOrphanedImages()
     }
 
     /**

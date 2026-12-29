@@ -30,6 +30,7 @@ data class FoodYouProductRow(
     val packageWeight: Double? = null,
     val servingWeight: Double? = null,
     val sourceType: Int = 0,
+    val brand: String? = null,
     val energy: Double? = null,
     val proteins: Double? = null,
     val fats: Double? = null,
@@ -74,6 +75,10 @@ sealed class FoodYouImportResult {
     data class Success(
         val entries: List<FoodEntry>,
         val favorites: List<FoodEntry>,
+        /** Diary rows of the file that cannot be imported; 6.6.4 may have stored a wrong food for them. */
+        val skippedIds: Set<UUID> = emptySet(),
+        /** Favorite keys 6.6.4 gave the foods that now carry their brand, by favorite id. */
+        val unbrandedKeys: Map<UUID, String> = emptyMap(),
     ) : FoodYouImportResult()
     object EmptyPayload : FoodYouImportResult()
     object UnsupportedFormat : FoodYouImportResult()
@@ -83,9 +88,14 @@ sealed class FoodYouImportResult {
 /**
  * Imports history and hand-added foods from a Food You (Room/SQLite) database.
  *
- * Scope: `Measurement` rows that reference a `Product` become diary entries;
+ * Scope: `Measurement` rows that reference a product become diary entries;
  * `Product` rows with `sourceType = 0` (hand-added) become favorites. Recipe
- * rows (`recipeId`) are skipped for now.
+ * rows (`recipeId`) and quick entries (`ManualDiaryEntry`) are skipped for now.
+ *
+ * Since schema 26 the diary has its own copy of each logged food:
+ * `Measurement.productId` is a `DiaryProduct` id, not a `Product` id. The two
+ * tables number their rows independently, so mixing them up yields a wrong
+ * food for every entry (#234). Older databases have no `DiaryProduct`.
  *
  * Food You stores only an epoch day plus a meal slot, not a per-entry time, so
  * each imported entry is timestamped at the meal's `fromHour:fromMinute` on
@@ -155,6 +165,13 @@ object FoodYouImporter {
         return date.atTime(time).atZone(zone).toInstant()
     }
 
+    /** "Tofu (Brand)", the form Food You shows and stores in its diary. Null without a name. */
+    fun displayName(product: FoodYouProductRow): String? {
+        val name = product.name.trim().ifEmpty { return null }
+        val brand = product.brand?.trim().orEmpty()
+        return if (brand.isEmpty()) name else "$name ($brand)"
+    }
+
     /** Maps one history row to a diary entry, or null when it must be skipped. */
     fun mapMeasurement(
         row: FoodYouMeasurementRow,
@@ -165,8 +182,7 @@ object FoodYouImporter {
         if (row.recipeId != null) return null
         if (row.productId == null) return null
         if (product == null) return null
-        val name = product.name.trim()
-        if (name.isEmpty()) return null
+        val name = displayName(product) ?: return null
         val grams = measurementGrams(
             row.measurement,
             row.quantity,
@@ -190,8 +206,7 @@ object FoodYouImporter {
      */
     fun mapFavorite(product: FoodYouProductRow): FoodEntry? {
         if (product.sourceType != HAND_ADDED_SOURCE_TYPE) return null
-        val name = product.name.trim()
-        if (name.isEmpty()) return null
+        val name = displayName(product) ?: return null
         val servingGrams = product.servingWeight
             ?.takeIf { it.isFinite() && it > 0.0 }
             ?: 100.0
@@ -205,25 +220,37 @@ object FoodYouImporter {
         )
     }
 
-    /** Pure row-to-result mapping shared by the SQLite reader and JVM tests. */
+    /**
+     * Pure row-to-result mapping shared by the SQLite reader and JVM tests.
+     * [diaryProducts] are the rows `Measurement.productId` refers to.
+     */
     fun mapRows(
         meals: List<FoodYouMealRow>,
         products: List<FoodYouProductRow>,
         measurements: List<FoodYouMeasurementRow>,
         zone: ZoneId = ZoneId.systemDefault(),
+        diaryProducts: List<FoodYouProductRow> = products,
     ): FoodYouImportResult {
         val mealsById = meals.associateBy { it.id }
-        val productsById = products.associateBy { it.id }
+        val productsById = diaryProducts.associateBy { it.id }
         val entries = measurements.mapNotNull { row ->
             val product = row.productId?.let { productsById[it] }
             mapMeasurement(row, product, mealsById[row.mealId], zone)
         }.sortedBy { it.timestamp }
-        val favorites = products
-            .filter { it.sourceType == HAND_ADDED_SOURCE_TYPE }
+        val handAdded = products.filter { it.sourceType == HAND_ADDED_SOURCE_TYPE }
+        val favorites = handAdded
             .mapNotNull { mapFavorite(it) }
             .sortedBy { it.name.lowercase() }
         if (entries.isEmpty() && favorites.isEmpty()) return FoodYouImportResult.EmptyPayload
-        return FoodYouImportResult.Success(entries, favorites)
+        val importedIds = entries.mapTo(HashSet()) { it.id }
+        return FoodYouImportResult.Success(
+            entries = entries,
+            favorites = favorites,
+            skippedIds = measurements.map { measurementId(it.id) }.filterTo(HashSet()) { it !in importedIds },
+            unbrandedKeys = handAdded.filter { !it.brand.isNullOrBlank() }
+                .mapNotNull { product -> mapFavorite(product.copy(brand = null))?.let { it.id to it.favoriteKey } }
+                .toMap(),
+        )
     }
 
     /**
@@ -245,9 +272,10 @@ object FoodYouImporter {
             if (!hasRequiredTables(db)) return FoodYouImportResult.UnsupportedFormat
             mapRows(
                 meals = queryMeals(db),
-                products = queryProducts(db),
+                products = queryProducts(db, "Product"),
                 measurements = queryMeasurements(db),
                 zone = zone,
+                diaryProducts = queryProducts(db, if (hasColumn(db, "DiaryProduct", "id")) "DiaryProduct" else "Product"),
             )
         } catch (t: Throwable) {
             FoodYouImportResult.Malformed(t.localizedMessage ?: "could not read database")
@@ -268,6 +296,13 @@ object FoodYouImporter {
         return found.containsAll(required)
     }
 
+    /** False when the table itself is missing. Both names are our own constants. */
+    private fun hasColumn(db: SQLiteDatabase, table: String, column: String): Boolean =
+        db.rawQuery("PRAGMA table_info($table)", null).use { c ->
+            val name = c.getColumnIndexOrThrow("name")
+            generateSequence { if (c.moveToNext()) c.getString(name) else null }.any { it == column }
+        }
+
     private fun queryMeals(db: SQLiteDatabase): List<FoodYouMealRow> {
         val out = mutableListOf<FoodYouMealRow>()
         db.rawQuery("SELECT id, fromHour, fromMinute FROM Meal", null).use { c ->
@@ -282,15 +317,18 @@ object FoodYouImporter {
         return out
     }
 
-    private fun queryProducts(db: SQLiteDatabase): List<FoodYouProductRow> {
+    private fun queryProducts(db: SQLiteDatabase, table: String): List<FoodYouProductRow> {
+        // The diary copy has no brand column: its name already includes the brand.
+        val brand = if (hasColumn(db, table, "brand")) "brand" else "NULL"
         val sql = """
             SELECT id, name, packageWeight, servingWeight, sourceType,
                 energy, proteins, fats, saturatedFats, transFats, monounsaturatedFats,
                 polyunsaturatedFats, omega3, carbohydrates, sugars, addedSugars, dietaryFiber,
                 cholesterolMilli, caffeineMilli, vitaminAMicro, vitaminB9Micro,
                 vitaminB12Micro, vitaminCMilli, vitaminDMicro, vitaminEMilli, vitaminKMicro,
-                magnesiumMilli, potassiumMilli, calciumMilli, zincMilli, sodiumMilli, ironMilli
-            FROM Product
+                magnesiumMilli, potassiumMilli, calciumMilli, zincMilli, sodiumMilli, ironMilli,
+                $brand
+            FROM $table
         """.trimIndent()
         val out = mutableListOf<FoodYouProductRow>()
         db.rawQuery(sql, null).use { c ->
@@ -328,6 +366,7 @@ object FoodYouImporter {
                     zincMilli = c.getDoubleOrNull(29),
                     sodiumMilli = c.getDoubleOrNull(30),
                     ironMilli = c.getDoubleOrNull(31),
+                    brand = c.getStringOrNull(32),
                 )
             }
         }
@@ -336,8 +375,10 @@ object FoodYouImporter {
 
     private fun queryMeasurements(db: SQLiteDatabase): List<FoodYouMeasurementRow> {
         val out = mutableListOf<FoodYouMeasurementRow>()
+        // Before schema 26 a deleted diary row stayed in the table, only marked.
+        val deleted = if (hasColumn(db, "Measurement", "isDeleted")) " WHERE isDeleted = 0" else ""
         db.rawQuery(
-            "SELECT id, mealId, epochDay, productId, recipeId, measurement, quantity FROM Measurement",
+            "SELECT id, mealId, epochDay, productId, recipeId, measurement, quantity FROM Measurement$deleted",
             null,
         ).use { c ->
             while (c.moveToNext()) {

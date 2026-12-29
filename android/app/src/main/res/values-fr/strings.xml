@@ -1250,6 +1250,7 @@
     <string name="import_diary_title">Importer le JSON du journal alimentaire</string>
     <string name="import_food_you_title">Importer depuis Food You</string>
     <string name="import_food_you_unsupported">Ce fichier n\'est pas une base de données Food You.</string>
+    <string name="import_food_you_replaces">Remplace les entrées d\'un précédent import Food You : %1$d. Vos modifications seront perdues.</string>
     <string name="import_note">Ajoute à votre journal les nutriments exacts de l\'expéditeur. Aucune photo n\'est incluse.</string>
     <string name="import_sync_failed">Échec de l\'import de synchronisation : %1$s</string>
     <string name="import_sync_success">Document de synchronisation importé.</string>

@@ -2440,6 +2440,7 @@
     <string name="import_diary_title">Import Food Diary JSON</string>
     <string name="import_food_you_title">Import from Food You</string>
     <string name="import_food_you_unsupported">This file isn\'t a Food You database.</string>
+    <string name="import_food_you_replaces">Replaces entries from an earlier Food You import: %1$d. Your changes to them are lost.</string>
     <string name="import_diary_success_count">Imported %1$d food entries.</string>
     <string name="import_diary_empty">This file has no diary entries to import.</string>
     <string name="import_diary_unsupported">Use a Chompass diary export (JSON) or a compatible export from a supported app.</string>

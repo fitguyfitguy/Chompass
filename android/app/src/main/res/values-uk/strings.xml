@@ -1144,6 +1144,7 @@
     <string name="import_diary_empty">У цьому файлі немає записів щоденника для імпорту.</string>
     <string name="import_diary_failed">Не вдалося імпортувати: %1$s</string>
     <string name="import_diary_success_count">Імпортовано записів про їжу: %1$d.</string>
+    <string name="import_food_you_replaces">Замінює записи з попереднього імпорту Food You: %1$d. Ваші зміни в них буде втрачено.</string>
     <string name="import_diary_title">Імпорт щоденника харчування (JSON)</string>
     <string name="import_note">Додається до твого журналу з точними поживними даними від відправника. Фото не включається.</string>
     <string name="import_sync_failed">Помилка імпорту синхронізації: %1$s</string>

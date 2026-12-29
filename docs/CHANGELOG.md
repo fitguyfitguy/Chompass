@@ -8,6 +8,10 @@ Contributor credits: an entry that ships someone's pull request names them as `b
 
 ## [Unreleased]
 
+### Fixed
+
+- **Food You import puts the right foods in your diary** (Android): with a current Food You database, most entries got the name and calories of another food, and later days stayed empty. If you already imported, import the file again: it replaces those entries, including changes you made to them. Foods now carry their brand, such as "Tofu (Brand)", and entries you deleted in Food You stay out. Recipes and quick entries are still not imported. Reported in Codeberg [#234](https://codeberg.org/fitguy/Chompass/issues/234) by @regorxxx
+
 ## [6.6.4] - 2026-12-29
 
 ### Changed
