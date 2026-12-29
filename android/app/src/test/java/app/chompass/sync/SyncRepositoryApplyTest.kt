@@ -6,6 +6,8 @@ import app.chompass.data.SyncRevision
 import app.chompass.export.SyncDocument
 import app.chompass.models.FoodEntry
 import app.chompass.models.FoodSource
+import app.chompass.models.Recipe
+import app.chompass.models.RecipeIngredient
 import java.time.Instant
 import java.time.YearMonth
 import java.time.ZoneId
@@ -301,6 +303,30 @@ class SyncRepositoryApplyTest {
 
         assertEquals(changedAt, Instant.parse(row.updatedAt).toEpochMilli())
         prefs.setGoalJournal(emptyList())
+    }
+
+    @Test
+    fun `a sync keeps recipe nutrients the wire does not carry`() = runBlocking {
+        val oats = RecipeIngredient(
+            name = "Oats", emoji = "🌾", amountText = "50", unitText = "g",
+            baseCalories = 180, baseProtein = 6.0, baseCarbs = 30.0, baseFat = 3.0,
+            baseFiber = 5.0, baseIron = 2.1, baseMagnesium = 60.0,
+        )
+        val recipe = Recipe(
+            name = "Porridge", emoji = "🥣", servingsPerRecipe = 2.0, ingredients = listOf(oats),
+            createdAt = Instant.parse("2026-12-01T08:00:00Z"),
+        )
+        prefs.setRecipes(listOf(recipe))
+        val snapshot = repo.exportDocumentJson(zone)
+        // Another device changed the amount and the fiber value.
+        val remote = snapshot
+            .replace(Regex("\"quantity_scale\":\\s*1(\\.0)?"), "\"quantity_scale\": 1.5")
+            .replace(Regex("\"base_fiber_g\":\\s*5(\\.0)?"), "\"base_fiber_g\": 7")
+
+        repo.applyMergedDocument(remote, zone, parse(snapshot))
+
+        val expected = recipe.copy(ingredients = listOf(oats.copy(quantityScale = 1.5, baseFiber = 7.0)))
+        assertEquals(listOf(expected), prefs.recipes.first())
     }
 
     private fun monthOf(entry: FoodEntry): YearMonth =

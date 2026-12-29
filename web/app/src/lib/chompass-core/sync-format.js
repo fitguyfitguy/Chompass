@@ -906,3 +906,30 @@ export function liveRecipesFromSync(wires) {
       })),
     }));
 }
+
+/**
+ * The recipe wire carries only macros, fiber, sugar and sodium per ingredient.
+ * Keep this device's other nutrients, or every sync strips them. Fields that
+ * are on the wire always come from `recipe`. Mirrors Android SyncRepository.
+ * @param {any} recipe
+ * @param {any} [local]
+ */
+export function reattachRecipeFields(recipe, local) {
+  if (!local) return recipe;
+  const byId = new Map((local.ingredients ?? []).map((/** @type {any} */ ing) => [ing.id, ing]));
+  return {
+    ...recipe,
+    ingredients: recipe.ingredients.map((/** @type {any} */ wire) => {
+      const own = byId.get(wire.id);
+      if (!own) return wire;
+      return {
+        ...wire,
+        // Android does not send the ingredient weight.
+        baseQuantityG: wire.baseQuantityG ?? own.baseQuantityG ?? null,
+        ...(own.baseMicros && {
+          baseMicros: { ...own.baseMicros, fiberG: wire.baseFiberG, sugarG: wire.baseSugarG, sodiumMg: wire.baseSodiumMg },
+        }),
+      };
+    }),
+  };
+}

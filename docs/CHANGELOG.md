@@ -15,6 +15,8 @@ Contributor credits: an entry that ships someone's pull request names them as `b
 
 ### Fixed
 
+- **Recipes keep all their nutrients** (Android): a logged recipe kept only sugar, fiber and sodium. Vitamins, minerals, caffeine and the rest now reach the diary too, including the values you type for an ingredient by hand. By DontBlameMe.
+- **A sync no longer strips nutrients from recipes** (Android + web): every sync removed most vitamins and minerals from your recipe ingredients, and on Android their emoji and amounts too. Values that are already gone do not come back, and a second device still receives only macros, fiber, sugar and sodium. By DontBlameMe.
 - **Entries logged during a sync are kept** (Android): food logged, edited or deleted while WebDAV sync was running could be reverted. By DontBlameMe.
 - **Deleting a diary entry no longer deletes its favorite on synced devices** (Android + web): a starred food and its diary entry were treated as one item. Removing the favorite could delete the entry in the same way. By DontBlameMe.
 - **A meal or weigh-in moved to another month no longer appears twice after a sync** (Android). By DontBlameMe.
