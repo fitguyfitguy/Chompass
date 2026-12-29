@@ -1,0 +1,15 @@
+• Recipes keep all their nutrients when logged and synced (Android + web).
+• Entries logged, edited or deleted during a sync are kept, and Clear Food Log clears synced devices too (Android).
+• Deleting a diary entry no longer deletes its favorite on synced devices, and daily goal changes keep syncing (Android + web).
+• Planned meals count only after Log now, and a sync no longer turns a plan into an eaten meal (Android).
+• An AI estimate without calories is no longer saved as 0 kcal (Android + web).
+• Home moves to the new day after midnight, and meals can be moved into the new year (Android).
+• A failed weigh-in is ignored, and deleted scale readings stay deleted (Android).
+• The calorie and macro bars fill once at launch (Android).
+• Custom calories no longer change your protein target, and fat fills the calories when you set your own carbs (Android + web).
+• Macro targets no longer add up to more than the calorie target, and protein per kg matches Android (web).
+• Coach works with DeepSeek's own API, and the fallback provider uses its own settings (Android + web).
+• The fallback provider respects the insecure HTTP setting (web).
+• GitHub Copilot is no longer supported as a custom provider (Android + web).
+• Three misleading texts corrected (Android).
+• The privacy policy lists all data sent to AI providers.
