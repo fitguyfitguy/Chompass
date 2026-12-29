@@ -17,7 +17,7 @@ Repo: https://codeberg.org/fitguy/chompass.git
 Builds:
   - versionName: 6.6.4
     versionCode: 133
-    commit: PENDING
+    commit: 827e17ae8e2bef1ea855ee333af3e2b53a73af69
     subdir: android/app
     gradle:
       - yes
