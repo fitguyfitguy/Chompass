@@ -2740,6 +2740,7 @@
     <string name="cd_add_food">Add food</string>
     <string name="cd_share_meal">Share meal</string>
     <string name="cd_copy_entries">Copy entries</string>
+    <string name="cd_make_recipe">Make this into a recipe</string>
     <string name="cd_dismiss_paste">Dismiss paste</string>
     <plurals name="paste_n_entries">
         <item quantity="one">Paste 1 entry</item>

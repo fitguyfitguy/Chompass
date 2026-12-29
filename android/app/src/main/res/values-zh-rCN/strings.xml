@@ -956,6 +956,7 @@
     <string name="cd_close">关闭</string>
     <string name="cd_close_camera">关闭相机</string>
     <string name="cd_copy_entries">复制条目</string>
+    <string name="cd_make_recipe">制作成食谱</string>
     <string name="cd_dismiss_paste">关闭粘贴</string>
     <string name="cd_edit_recipe">编辑食谱</string>
     <string name="cd_edit_serving">编辑份量</string>

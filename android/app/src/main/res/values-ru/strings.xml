@@ -1550,6 +1550,7 @@
     <string name="cd_apply_serving_edit">Применить правку порции</string>
     <string name="cd_remove_serving_unit">Удалить эту единицу</string>
     <string name="cd_copy_entries">Копировать записи</string>
+    <string name="cd_make_recipe">Сделать рецепт</string>
     <string name="cd_dismiss_paste">Закрыть вставку</string>
     <string name="cd_edit_recipe">Изменить рецепт</string>
     <string name="cd_edit_serving">Изменить порцию</string>

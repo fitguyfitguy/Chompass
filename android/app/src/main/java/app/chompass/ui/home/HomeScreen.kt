@@ -42,6 +42,7 @@ import androidx.compose.material.icons.filled.AddCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Restaurant
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Today
 import androidx.compose.material.icons.outlined.ContentCopy
@@ -1275,6 +1276,17 @@ fun HomeScreen(
                     Icon(
                         Icons.Outlined.ContentCopy,
                         contentDescription = stringResource(R.string.cd_copy_entries),
+                    )
+                }
+                FloatingActionButton(
+                    onClick = {
+                        editingRecipe = app.chompass.models.Recipe.fromDiaryEntries(selectedEntries)
+                        selectedEntryIds = emptySet()
+                    },
+                ) {
+                    Icon(
+                        Icons.Filled.Restaurant,
+                        contentDescription = stringResource(R.string.cd_make_recipe),
                     )
                 }
                 FloatingActionButton(

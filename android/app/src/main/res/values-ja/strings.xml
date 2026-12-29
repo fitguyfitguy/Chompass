@@ -920,6 +920,7 @@
     <string name="cd_close">閉じる</string>
     <string name="cd_close_camera">カメラを閉じる</string>
     <string name="cd_copy_entries">記録をコピー</string>
+    <string name="cd_make_recipe">レシピにする</string>
     <string name="cd_dismiss_paste">貼り付けを閉じる</string>
     <string name="cd_edit_recipe">レシピを編集</string>
     <string name="cd_edit_serving">分量を編集</string>

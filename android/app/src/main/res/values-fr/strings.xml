@@ -1014,6 +1014,7 @@
     <string name="cd_close">Fermer</string>
     <string name="cd_close_camera">Fermer la caméra</string>
     <string name="cd_copy_entries">Copier les entrées</string>
+    <string name="cd_make_recipe">Transformer en recette</string>
     <string name="cd_dismiss_paste">Fermer le collage</string>
     <string name="cd_edit_recipe">Modifier la recette</string>
     <string name="cd_edit_serving">Modifier la portion</string>

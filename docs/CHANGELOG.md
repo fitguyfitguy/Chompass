@@ -15,6 +15,7 @@ Contributor credits: an entry that ships someone's pull request names them as `b
 - **Usual foods come first** (Android + web): foods you usually log around this time lead the recent foods. On Android, variants of one meal share a row. By DontBlameMe.
 - **Log several foods at once** (Android): tap Select in Add Food, pick saved foods and recipes, then log them together with one Undo. By DontBlameMe.
 - **Combine foods into one meal** (Android): selected foods open as one meal, so you can check amounts and name before logging. By DontBlameMe.
+- **Turn diary entries into a recipe** (Android): select entries on Home and tap the new recipe button. The recipe opens with each entry as an ingredient, nutrients included, ready to name and save. Your diary stays as it is. Follows Codeberg [#200](https://codeberg.org/fitguy/Chompass/issues/200) by @cilgin
 - **Portion buttons for photo estimates** (Android + web): set a photo result to ½, ¾, 1, 1½ or 2 portions with one tap. By DontBlameMe.
 - **Keep using the app during an analysis** (Android): swipe the sheet away and Home shows when the result is ready. The next analysis waits in line and starts by itself. Nothing is logged until you review it. By DontBlameMe.
 - **Analyze right after taking a photo** (Android): a new setting, off by default, skips the note screen for camera photos. By DontBlameMe.

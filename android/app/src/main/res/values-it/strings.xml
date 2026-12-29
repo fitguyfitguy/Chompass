@@ -947,6 +947,7 @@
     <string name="cd_close">Chiudi</string>
     <string name="cd_close_camera">Chiudi fotocamera</string>
     <string name="cd_copy_entries">Copia voci</string>
+    <string name="cd_make_recipe">Trasforma in ricetta</string>
     <string name="cd_dismiss_paste">Chiudi incolla</string>
     <string name="cd_edit_recipe">Modifica ricetta</string>
     <string name="cd_edit_serving">Modifica porzione</string>

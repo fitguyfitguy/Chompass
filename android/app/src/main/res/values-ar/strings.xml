@@ -925,6 +925,7 @@
     <string name="cd_close">إغلاق</string>
     <string name="cd_close_camera">إغلاق الكاميرا</string>
     <string name="cd_copy_entries">نسخ السجلات</string>
+    <string name="cd_make_recipe">تحويل إلى وصفة</string>
     <string name="cd_dismiss_paste">إغلاق اللصق</string>
     <string name="cd_edit_recipe">تعديل الوصفة</string>
     <string name="cd_edit_serving">تعديل الحصة</string>

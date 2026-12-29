@@ -896,6 +896,7 @@
     <string name="cd_close">Закрити</string>
     <string name="cd_close_camera">Закрити камеру</string>
     <string name="cd_copy_entries">Копіювати записи</string>
+    <string name="cd_make_recipe">Зробити рецепт</string>
     <string name="cd_dismiss_paste">Закрити вставку</string>
     <string name="cd_edit_recipe">Змінити рецепт</string>
     <string name="cd_edit_serving">Змінити порцію</string>
