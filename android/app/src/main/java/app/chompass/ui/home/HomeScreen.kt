@@ -1563,7 +1563,7 @@ fun HomeScreen(
                     .align(Alignment.BottomCenter)
                     .navigationBarsPadding()
                     .padding(start = 16.dp, end = 16.dp, bottom = BottomOverlayPadding + 64.dp)
-                    .onSizeChanged { homeRowsHeight = with(density) { it.height.toDp() } }
+                    .onSizeChanged { homeRowsHeight = with(density) { it.height.toDp() + 8.dp } }
                     .zIndex(1f),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
