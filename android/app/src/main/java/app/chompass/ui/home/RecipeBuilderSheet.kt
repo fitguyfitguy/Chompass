@@ -111,7 +111,7 @@ fun RecipeBuilderSheet(
 
     val canSave = name.isNotBlank()
     val canLog = canSave && ingredients.isNotEmpty()
-    val isNew = recipe.ingredients.isEmpty() && recipe.name.isBlank()
+    val isNew = recipe.name.isBlank()
 
     // WP2 fill-missing: ingredients whose base (1x) macro values are gapped
     // (Mealie-style zeros — the manual-entry dialog refuses 0 kcal, so gaps

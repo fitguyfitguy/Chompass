@@ -907,6 +907,7 @@
     <string name="cd_close">Fechar</string>
     <string name="cd_close_camera">Fechar câmera</string>
     <string name="cd_copy_entries">Copiar registros</string>
+    <string name="cd_make_recipe">Transformar em receita</string>
     <string name="cd_dismiss_paste">Fechar colar</string>
     <string name="cd_edit_recipe">Editar receita</string>
     <string name="cd_edit_serving">Editar porção</string>

@@ -928,6 +928,7 @@
     <string name="cd_close">Închide</string>
     <string name="cd_close_camera">Închide camera</string>
     <string name="cd_copy_entries">Copiază înregistrările</string>
+    <string name="cd_make_recipe">Transformă în rețetă</string>
     <string name="cd_dismiss_paste">Închide lipirea</string>
     <string name="cd_edit_recipe">Editează rețeta</string>
     <string name="cd_edit_serving">Editează porția</string>

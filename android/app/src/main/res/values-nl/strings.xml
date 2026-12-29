@@ -904,6 +904,7 @@
     <string name="cd_close">Sluiten</string>
     <string name="cd_close_camera">Camera sluiten</string>
     <string name="cd_copy_entries">Items kopiëren</string>
+    <string name="cd_make_recipe">Recept hiervan maken</string>
     <string name="cd_dismiss_paste">Plakken sluiten</string>
     <string name="cd_edit_recipe">Recept bewerken</string>
     <string name="cd_edit_serving">Portie bewerken</string>

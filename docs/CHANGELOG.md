@@ -8,6 +8,10 @@ Contributor credits: an entry that ships someone's pull request names them as `b
 
 ## [Unreleased]
 
+### Added
+
+- **Turn diary entries into a recipe** (Android): select entries on Home and tap the new recipe button. The recipe opens with each entry as an ingredient, nutrients included, ready to name and save. Your diary stays as it is. Follows Codeberg [#200](https://codeberg.org/fitguy/Chompass/issues/200) by @cilgin
+
 ## [6.6.4] - 2026-12-29
 
 ### Changed

@@ -343,6 +343,16 @@ data class Recipe(
     }
 
     companion object {
+        /**
+         * Unsaved recipe with one ingredient per diary entry, each at its logged
+         * amount. The meal type is kept only when every entry shares it.
+         */
+        fun fromDiaryEntries(entries: List<FoodEntry>): Recipe = Recipe(
+            name = "",
+            mealType = entries.map { it.mealType }.distinct().singleOrNull() ?: MealType.OTHER.id,
+            ingredients = entries.map(RecipeIngredient::fromFoodEntry),
+        )
+
         const val MEALIE_SOURCE_PREFIX = "mealie:"
         const val TANDOOR_SOURCE_PREFIX = "tandoor:"
     }

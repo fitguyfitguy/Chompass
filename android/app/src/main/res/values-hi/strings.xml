@@ -934,6 +934,7 @@
     <string name="cd_close">बंद करें</string>
     <string name="cd_close_camera">कैमरा बंद करें</string>
     <string name="cd_copy_entries">प्रविष्टियां कॉपी करें</string>
+    <string name="cd_make_recipe">इससे रेसिपी बनाएं</string>
     <string name="cd_dismiss_paste">पेस्ट बंद करें</string>
     <string name="cd_edit_recipe">रेसिपी संपादित करें</string>
     <string name="cd_edit_serving">सर्विंग संपादित करें</string>

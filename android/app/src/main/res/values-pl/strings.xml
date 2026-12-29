@@ -1626,6 +1626,7 @@
     <string name="cd_add_food">Dodaj jedzenie</string>
     <string name="cd_share_meal">Udostępnij posiłek</string>
     <string name="cd_copy_entries">Kopiuj wpisy</string>
+    <string name="cd_make_recipe">Utwórz z tego przepis</string>
     <string name="cd_dismiss_paste">Odrzuć wklejanie</string>
     <plurals name="paste_n_entries">
         <item quantity="one">Wklej 1 wpis</item>

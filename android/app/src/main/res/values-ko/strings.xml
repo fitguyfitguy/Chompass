@@ -933,6 +933,7 @@
     <string name="cd_close">닫기</string>
     <string name="cd_close_camera">카메라 닫기</string>
     <string name="cd_copy_entries">기록 복사</string>
+    <string name="cd_make_recipe">레시피로 만들기</string>
     <string name="cd_dismiss_paste">붙여넣기 닫기</string>
     <string name="cd_edit_recipe">레시피 편집</string>
     <string name="cd_edit_serving">1인분 편집</string>
