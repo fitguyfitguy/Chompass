@@ -287,6 +287,7 @@
     <string name="home_kcal_of_format">/ %1$s %2$s</string>
     <string name="home_kcal_left_format">残り %1$s</string>
     <string name="home_view_more">もっと見る</string>
+    <string name="home_view_nutrition_details">もっと見る</string>
     <string name="home_todays_food">今日の食事</string>
     <string name="home_no_foods_logged">記録された食事はありません</string>
     <string name="home_swipe_delete">削除</string>
@@ -369,7 +370,7 @@
     <string name="saved_meals_tab_frequent">よく使う</string>
     <string name="saved_meals_tab_favorites">お気に入り</string>
     <string name="saved_meals_no_logs">まだ食事が記録されていません</string>
-    <string name="saved_meals_no_favorites">お気に入りはまだありません\n食事を左にスワイプして追加してください</string>
+    <string name="saved_meals_no_favorites">お気に入りはまだありません\n食事を右にスワイプして追加してください</string>
     <string name="saved_meals_count_format">%1$d回 記録</string>
     <string name="saved_meals_log_action">記録</string>
     <string name="saved_meals_remove_favorite">お気に入りを削除</string>
@@ -1655,7 +1656,7 @@
     <string name="settings_suggestion_water_tracking">水分補給目標達成のため水を記録</string>
     <string name="settings_suggestions">提案</string>
     <string name="settings_suggestions_dismiss">却下</string>
-    <string name="settings_sync_blurb">任意の自己ホスト同期。Android と PWA を同じ WebDAV ファイル（例：Nextcloud）に向けるか、同期 JSON を共有します。Chompass は同期サーバーを運営しません。API キーと食品の写真は含まれません。</string>
+    <string name="settings_sync_blurb">任意の自己ホスト同期。Android と PWA を同じ WebDAV ファイル（例：Nextcloud）に向けるか、同期 JSON を共有します。Chompass は同期サーバーを運営しません。API キーは含まれません。食品の写真は「写真を同期」がオンのときに WebDAV 経由でのみ同期されます。</string>
     <string name="settings_sync_now">今すぐ同期</string>
     <string name="settings_sync_section">同期</string>
     <string name="settings_tap_to_update">タップして更新</string>

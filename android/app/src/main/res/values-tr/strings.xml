@@ -516,6 +516,7 @@
     <string name="home_kcal_of_format">%1$s %2$s üzerinden</string>
     <string name="home_kcal_left_format">%1$s kaldı</string>
     <string name="home_view_more">Daha fazla göster</string>
+    <string name="home_view_nutrition_details">Daha fazla göster</string>
     <string name="home_todays_food">Bugünün Yiyecekleri</string>
     <string name="home_no_foods_logged">Yiyecek kaydedilmedi</string>
     <string name="home_swipe_delete">Sil</string>
@@ -730,7 +731,7 @@
     <string name="saved_meals_tab_frequent">Sık</string>
     <string name="saved_meals_tab_favorites">Favoriler</string>
     <string name="saved_meals_no_logs">Henüz yiyecek kaydedilmedi</string>
-    <string name="saved_meals_no_favorites">Henüz favori yok\nBir yiyeceği eklemek için sola kaydır</string>
+    <string name="saved_meals_no_favorites">Henüz favori yok\nBir yiyeceği eklemek için sağa kaydır</string>
     <string name="saved_meals_count_format">%1$d× kaydedildi</string>
     <string name="saved_meals_log_action">Ekle</string>
     <string name="saved_meals_remove_favorite">Favoriden çıkar</string>
@@ -1268,7 +1269,7 @@
     <string name="settings_health_background_sync_unsupported">Arka plan senkronizasyonu bu cihazın Health Connect modülünde desteklenmiyor. Chompass\'ı açtığında ön plan senkronizasyonu yine de çalışır.</string>
     <string name="settings_health_background_denied">Arka plan senkronizasyonu, Chompass kapalıyken Health Connect\'i okuma izni gerektirir. Anahtara tekrar dokun ve izni ver.</string>
     <string name="settings_sync_section">Senkronizasyon</string>
-    <string name="settings_sync_blurb">İsteğe bağlı, kullanıcı barındırmalı senkronizasyon. Android ve PWA\'yı aynı WebDAV dosyasına yönlendir (ör. Nextcloud) veya bir senkronizasyon JSON\'u paylaş. Chompass bir senkronizasyon sunucusu çalıştırmaz. API anahtarları ve yemek fotoğrafları dahil edilmez.</string>
+    <string name="settings_sync_blurb">İsteğe bağlı, kullanıcı barındırmalı senkronizasyon. Android ve PWA\'yı aynı WebDAV dosyasına yönlendir (ör. Nextcloud) veya bir senkronizasyon JSON\'u paylaş. Chompass bir senkronizasyon sunucusu çalıştırmaz. API anahtarları dahil edilmez. Yemek fotoğrafları yalnızca WebDAV üzerinden ve yalnızca “Fotoğrafları senkronize et” açıkken senkronize edilir.</string>
     <string name="settings_webdav_url">WebDAV dosya URL\'si</string>
     <string name="settings_webdav_url_hint">https://uXXXXX.depolama-kutun.com/sync.json</string>
     <string name="settings_webdav_username">Kullanıcı adı</string>

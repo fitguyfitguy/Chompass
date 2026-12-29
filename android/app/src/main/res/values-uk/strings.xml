@@ -294,6 +294,7 @@
     <string name="home_kcal_of_format">з %1$s %2$s</string>
     <string name="home_kcal_left_format">Залишилось %1$s</string>
     <string name="home_view_more">Показати більше</string>
+    <string name="home_view_nutrition_details">Показати більше</string>
     <string name="home_todays_food">Їжа сьогодні</string>
     <string name="home_no_foods_logged">Їжу ще не внесено</string>
     <string name="home_swipe_delete">Видалити</string>
@@ -423,7 +424,7 @@
     <string name="saved_meals_tab_frequent">Часте</string>
     <string name="saved_meals_tab_favorites">Улюблене</string>
     <string name="saved_meals_no_logs">Їжу ще не внесено</string>
-    <string name="saved_meals_no_favorites">Улюбленого ще немає\nПроведи пальцем ліворуч по будь-якій страві, щоб додати</string>
+    <string name="saved_meals_no_favorites">Улюбленого ще немає\nПроведи пальцем праворуч по будь-якій страві, щоб додати</string>
     <string name="saved_meals_count_format">Внесено %1$d×</string>
     <string name="saved_meals_remove_favorite">Прибрати з улюбленого</string>
     <string name="saved_meals_move_up">Вище</string>
@@ -1616,7 +1617,7 @@ LBM = вага × (1 − %жиру)</string>
     <string name="settings_suggestion_water_tracking">Відстежуй воду, щоб досягати цілі гідратації</string>
     <string name="settings_suggestions">Рекомендації</string>
     <string name="settings_suggestions_dismiss">Сховати</string>
-    <string name="settings_sync_blurb">Необов\'язкова синхронізація на твоєму сервері. Вкажи Android і PWA один і той самий WebDAV-файл (наприклад, Nextcloud) або обміняйся sync JSON. Chompass не запускає сервер синхронізації. API-ключі та фото їжі не включаються.</string>
+    <string name="settings_sync_blurb">Необов\'язкова синхронізація на твоєму сервері. Вкажи Android і PWA один і той самий WebDAV-файл (наприклад, Nextcloud) або обміняйся sync JSON. Chompass не запускає сервер синхронізації. API-ключі не включаються. Фото їжі синхронізуються лише через WebDAV і лише коли ввімкнено «Синхронізувати фото».</string>
     <string name="settings_sync_now">Синхронізувати зараз</string>
     <string name="settings_sync_section">Синхронізація</string>
     <string name="settings_tap_to_update">Натисни, щоб оновити</string>

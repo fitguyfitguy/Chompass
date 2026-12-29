@@ -310,6 +310,7 @@
     <string name="home_kcal_of_format">/ %1$s %2$s</string>
     <string name="home_kcal_left_format">还剩 %1$s</string>
     <string name="home_view_more">查看更多</string>
+    <string name="home_view_nutrition_details">查看更多</string>
     <string name="home_todays_food">今日饮食</string>
     <string name="home_no_foods_logged">尚未记录食物</string>
     <string name="home_swipe_delete">删除</string>
@@ -392,7 +393,7 @@
     <string name="saved_meals_tab_frequent">常用</string>
     <string name="saved_meals_tab_favorites">收藏</string>
     <string name="saved_meals_no_logs">尚未记录食物</string>
-    <string name="saved_meals_no_favorites">尚未收藏\n向左滑动任意食物即可添加</string>
+    <string name="saved_meals_no_favorites">尚未收藏\n向右滑动任意食物即可添加</string>
     <string name="saved_meals_count_format">已记录 %1$d 次</string>
     <string name="saved_meals_log_action">记录</string>
     <string name="saved_meals_remove_favorite">移除收藏</string>
@@ -1691,7 +1692,7 @@
     <string name="settings_suggestion_water_tracking">跟踪饮水以达到补水目标</string>
     <string name="settings_suggestions">建议</string>
     <string name="settings_suggestions_dismiss">忽略</string>
-    <string name="settings_sync_blurb">可选的自托管同步。将 Android 和 PWA 指向同一 WebDAV 文件（例如 Nextcloud），或分享同步 JSON。Chompass 不运行同步服务器。API 密钥和食物照片不包含在内。</string>
+    <string name="settings_sync_blurb">可选的自托管同步。将 Android 和 PWA 指向同一 WebDAV 文件（例如 Nextcloud），或分享同步 JSON。Chompass 不运行同步服务器。API 密钥不包含在内。食物照片仅在开启“同步照片”时通过 WebDAV 同步。</string>
     <string name="settings_sync_now">立即同步</string>
     <string name="settings_sync_section">同步</string>
     <string name="settings_tap_to_update">点按更新</string>

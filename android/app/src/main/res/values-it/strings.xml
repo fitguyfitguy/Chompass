@@ -284,6 +284,7 @@
     <string name="home_kcal_of_format">di %1$s %2$s</string>
     <string name="home_kcal_left_format">%1$s rimaste</string>
     <string name="home_view_more">Vedi di più</string>
+    <string name="home_view_nutrition_details">Vedi di più</string>
     <string name="home_todays_food">Cibo di oggi</string>
     <string name="home_no_foods_logged">Nessun cibo registrato</string>
     <string name="home_swipe_delete">Elimina</string>
@@ -366,7 +367,7 @@
     <string name="saved_meals_tab_frequent">Frequenti</string>
     <string name="saved_meals_tab_favorites">Preferiti</string>
     <string name="saved_meals_no_logs">Nessun cibo ancora registrato</string>
-    <string name="saved_meals_no_favorites">Ancora nessun preferito\nScorri a sinistra su un cibo per aggiungerlo</string>
+    <string name="saved_meals_no_favorites">Ancora nessun preferito\nScorri a destra su un cibo per aggiungerlo</string>
     <string name="saved_meals_count_format">%1$d× registrato</string>
     <string name="saved_meals_log_action">Registra</string>
     <string name="saved_meals_remove_favorite">Rimuovi preferito</string>
@@ -1612,7 +1613,7 @@
     <string name="settings_suggestion_water_tracking">Monitora l\'acqua per raggiungere il tuo obiettivo di idratazione</string>
     <string name="settings_suggestions">Suggerimenti</string>
     <string name="settings_suggestions_dismiss">Ignora</string>
-    <string name="settings_sync_blurb">Sincronizzazione facoltativa sul tuo server. Punta Android e PWA sullo stesso file WebDAV (ad esempio Nextcloud) oppure condividi un JSON di sincronizzazione. Chompass non gestisce un server di sincronizzazione. Chiavi API e foto alimentari non sono incluse.</string>
+    <string name="settings_sync_blurb">Sincronizzazione facoltativa sul tuo server. Punta Android e PWA sullo stesso file WebDAV (ad esempio Nextcloud) oppure condividi un JSON di sincronizzazione. Chompass non gestisce un server di sincronizzazione. Le chiavi API non sono incluse. Le foto alimentari vengono sincronizzate solo tramite WebDAV e solo se “Sincronizza foto” è attivo.</string>
     <string name="settings_sync_now">Sincronizza ora</string>
     <string name="settings_sync_section">Sincronizzazione</string>
     <string name="settings_tap_to_update">Tocca per aggiornare</string>

@@ -288,6 +288,7 @@
     <string name="home_kcal_of_format">/ %1$s %2$s</string>
     <string name="home_kcal_left_format">%1$s 남음</string>
     <string name="home_view_more">더 보기</string>
+    <string name="home_view_nutrition_details">더 보기</string>
     <string name="home_todays_food">오늘의 음식</string>
     <string name="home_no_foods_logged">기록된 음식 없음</string>
     <string name="home_swipe_delete">삭제</string>
@@ -370,7 +371,7 @@
     <string name="saved_meals_tab_frequent">자주</string>
     <string name="saved_meals_tab_favorites">즐겨찾기</string>
     <string name="saved_meals_no_logs">아직 기록된 음식이 없어요</string>
-    <string name="saved_meals_no_favorites">즐겨찾기가 아직 없어요\n음식을 왼쪽으로 스와이프하여 추가하세요</string>
+    <string name="saved_meals_no_favorites">즐겨찾기가 아직 없어요\n음식을 오른쪽으로 스와이프하여 추가하세요</string>
     <string name="saved_meals_count_format">%1$d회 기록됨</string>
     <string name="saved_meals_log_action">기록</string>
     <string name="saved_meals_remove_favorite">즐겨찾기 제거</string>
@@ -1655,7 +1656,7 @@
     <string name="settings_suggestion_water_tracking">수분 목표 달성을 위한 물 기록</string>
     <string name="settings_suggestions">제안</string>
     <string name="settings_suggestions_dismiss">닫기</string>
-    <string name="settings_sync_blurb">선택적 자체 호스팅 동기화. Android와 PWA를 동일한 WebDAV 파일(예: Nextcloud)로 지정하거나 동기화 JSON을 공유하세요. Chompass는 동기화 서버를 운영하지 않아요. API 키와 음식 사진은 포함되지 않아요.</string>
+    <string name="settings_sync_blurb">선택적 자체 호스팅 동기화. Android와 PWA를 동일한 WebDAV 파일(예: Nextcloud)로 지정하거나 동기화 JSON을 공유하세요. Chompass는 동기화 서버를 운영하지 않아요. API 키는 포함되지 않아요. 음식 사진은 ‘사진 동기화’가 켜져 있을 때 WebDAV로만 동기화돼요.</string>
     <string name="settings_sync_now">지금 동기화</string>
     <string name="settings_sync_section">동기화</string>
     <string name="settings_tap_to_update">탭하여 업데이트</string>

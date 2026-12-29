@@ -266,6 +266,7 @@
     <string name="home_kcal_of_format">sur %1$s %2$s</string>
     <string name="home_kcal_left_format">%1$s restantes</string>
     <string name="home_view_more">Voir plus</string>
+    <string name="home_view_nutrition_details">Voir plus</string>
     <string name="home_today">Aujourd\'hui</string>
     <string name="home_jump_to_today">Revenir à aujourd\'hui</string>
     <string name="home_todays_food">Aliments du jour</string>
@@ -347,7 +348,7 @@
     <string name="saved_meals_tab_frequent">Fréquents</string>
     <string name="saved_meals_tab_favorites">Favoris</string>
     <string name="saved_meals_no_logs">Aucun aliment enregistré pour le moment</string>
-    <string name="saved_meals_no_favorites">Aucun favori pour le moment\nGlissez vers la gauche sur un aliment pour l\'ajouter</string>
+    <string name="saved_meals_no_favorites">Aucun favori pour le moment\nGlissez vers la droite sur un aliment pour l\'ajouter</string>
     <string name="saved_meals_count_format">%1$d× enregistré</string>
     <string name="saved_meals_log_action">Journal</string>
     <string name="saved_meals_remove_favorite">Retirer des favoris</string>
@@ -1737,7 +1738,7 @@
     <string name="settings_suggestion_water_tracking">Suivez votre eau pour atteindre votre objectif d\'hydratation</string>
     <string name="settings_suggestions">Suggestions</string>
     <string name="settings_suggestions_dismiss">Fermer</string>
-    <string name="settings_sync_blurb">Synchronisation facultative hébergée par l\'utilisateur. Pointez Android et la PWA vers le même fichier WebDAV (par exemple Nextcloud), ou partagez un JSON de synchronisation. Chompass n\'exécute pas de serveur de synchronisation. Les clés API et les photos d\'aliments ne sont pas incluses.</string>
+    <string name="settings_sync_blurb">Synchronisation facultative hébergée par l\'utilisateur. Pointez Android et la PWA vers le même fichier WebDAV (par exemple Nextcloud), ou partagez un JSON de synchronisation. Chompass n\'exécute pas de serveur de synchronisation. Les clés API ne sont pas incluses. Les photos d\'aliments ne sont synchronisées que via WebDAV et uniquement si « Synchroniser les photos » est activé.</string>
     <string name="settings_sync_now">Synchroniser maintenant</string>
     <string name="settings_sync_section">Synchronisation</string>
     <string name="settings_tap_to_update">Touchez pour mettre à jour</string>

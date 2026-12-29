@@ -891,6 +891,7 @@ für dich ein</string>
     <string name="home_kcal_left_format">%1$s übrig</string>
 
     <string name="home_view_more">Mehr anzeigen</string>
+    <string name="home_view_nutrition_details">Mehr anzeigen</string>
 
     <string name="home_todays_food">Das heutige Essen</string>
 
@@ -1272,7 +1273,7 @@ für dich ein</string>
 
     <string name="saved_meals_no_logs">Noch keine Mahlzeiten erfasst</string>
 
-    <string name="saved_meals_no_favorites">Noch keine Favoriten\nWische bei einer beliebigen Mahlzeit nach links, um sie hinzuzufügen</string>
+    <string name="saved_meals_no_favorites">Noch keine Favoriten\nWische bei einer beliebigen Mahlzeit nach rechts, um sie hinzuzufügen</string>
 
     <string name="saved_meals_count_format">%1$d× erfasst</string>
 
@@ -2331,7 +2332,7 @@ für dich ein</string>
 
     <string name="settings_sync_section">Synchronisierung</string>
 
-    <string name="settings_sync_blurb">Optionale, vom Nutzer gehostete Synchronisierung. Verweise Android und die PWA auf dieselbe WebDAV-Datei (z. B. Nextcloud) oder gib eine Synchronisierungs-JSON-Datei frei. Chompass betreibt keinen Synchronisierungsserver. API-Schlüssel und Fotos von Lebensmitteln sind nicht enthalten.</string>
+    <string name="settings_sync_blurb">Optionale, vom Nutzer gehostete Synchronisierung. Verweise Android und die PWA auf dieselbe WebDAV-Datei (z. B. Nextcloud) oder gib eine Synchronisierungs-JSON-Datei frei. Chompass betreibt keinen Synchronisierungsserver. API-Schlüssel sind nicht enthalten. Fotos von Lebensmitteln werden nur über WebDAV synchronisiert und nur, wenn „Fotos synchronisieren“ aktiviert ist.</string>
 
     <string name="settings_webdav_url">WebDAV-Datei-URL</string>
 

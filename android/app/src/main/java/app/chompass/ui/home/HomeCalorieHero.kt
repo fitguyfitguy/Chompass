@@ -2503,7 +2503,7 @@ internal fun ViewMoreButton() {
             .padding(horizontal = 10.dp)
     ) {
         Text(
-            stringResource(R.string.home_view_more),
+            stringResource(R.string.home_view_nutrition_details),
             fontSize = 14.sp,
             fontWeight = FontWeight.Medium,
             color = MaterialTheme.colorScheme.primary

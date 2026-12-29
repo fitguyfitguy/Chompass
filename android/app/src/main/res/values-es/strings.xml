@@ -285,6 +285,7 @@
     <string name="home_kcal_of_format">de %1$s %2$s</string>
     <string name="home_kcal_left_format">%1$s restantes</string>
     <string name="home_view_more">Ver más</string>
+    <string name="home_view_nutrition_details">Ver más</string>
     <string name="home_today">Hoy</string>
     <string name="home_jump_to_today">Saltar a hoy</string>
     <string name="home_todays_food">Comida de hoy</string>
@@ -369,7 +370,7 @@
     <string name="saved_meals_tab_frequent">Frecuentes</string>
     <string name="saved_meals_tab_favorites">Favoritos</string>
     <string name="saved_meals_no_logs">Aún no hay alimentos registrados</string>
-    <string name="saved_meals_no_favorites">Aún no hay favoritos\nDesliza a la izquierda en cualquier alimento para añadirlo</string>
+    <string name="saved_meals_no_favorites">Aún no hay favoritos\nDesliza a la derecha en cualquier alimento para añadirlo</string>
     <string name="saved_meals_count_format">%1$d× registrados</string>
     <string name="saved_meals_log_action">Registrar</string>
     <string name="saved_meals_remove_favorite">Quitar de favoritos</string>
@@ -1752,7 +1753,7 @@
     <string name="settings_suggestion_water_tracking">Registra agua para alcanzar tu objetivo de hidratación</string>
     <string name="settings_suggestions">Sugerencias</string>
     <string name="settings_suggestions_dismiss">Descartar</string>
-    <string name="settings_sync_blurb">Sincronización opcional alojada por el usuario. Apunta Android y la PWA al mismo archivo WebDAV (por ejemplo Nextcloud) o comparte un JSON de sincronización. Chompass no ejecuta un servidor de sincronización. Las claves API y las fotos de comida no se incluyen.</string>
+    <string name="settings_sync_blurb">Sincronización opcional alojada por el usuario. Apunta Android y la PWA al mismo archivo WebDAV (por ejemplo Nextcloud) o comparte un JSON de sincronización. Chompass no ejecuta un servidor de sincronización. Las claves API no se incluyen. Las fotos de comida solo se sincronizan por WebDAV y solo si «Sincronizar fotos» está activado.</string>
     <string name="settings_sync_now">Sincronizar ahora</string>
     <string name="settings_sync_section">Sincronización</string>
     <string name="settings_tap_to_update">Toca para actualizar</string>

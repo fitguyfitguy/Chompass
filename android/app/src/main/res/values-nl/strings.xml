@@ -273,6 +273,7 @@
     <string name="home_kcal_of_format">van %1$s %2$s</string>
     <string name="home_kcal_left_format">%1$s over</string>
     <string name="home_view_more">Meer bekijken</string>
+    <string name="home_view_nutrition_details">Meer bekijken</string>
     <string name="home_todays_food">Eten van vandaag</string>
     <string name="home_no_foods_logged">Geen voedsel geregistreerd</string>
     <string name="home_swipe_delete">Verwijder</string>
@@ -352,7 +353,7 @@
     <string name="saved_meals_tab_frequent">Vaak</string>
     <string name="saved_meals_tab_favorites">Favorieten</string>
     <string name="saved_meals_no_logs">Nog geen voedsel geregistreerd</string>
-    <string name="saved_meals_no_favorites">Nog geen favorieten\nVeeg naar links op een gerecht om het toe te voegen</string>
+    <string name="saved_meals_no_favorites">Nog geen favorieten\nVeeg naar rechts op een gerecht om het toe te voegen</string>
     <string name="saved_meals_count_format">%1$d× geregistreerd</string>
     <string name="saved_meals_remove_favorite">Favoriet verwijderen</string>
     <string name="saved_meals_move_up">Omhoog</string>
@@ -1637,7 +1638,7 @@
     <string name="settings_suggestion_water_tracking">Volg water om je hydratatiedoel te halen</string>
     <string name="settings_suggestions">Suggesties</string>
     <string name="settings_suggestions_dismiss">Negeren</string>
-    <string name="settings_sync_blurb">Optionele synchronisatie op jouw server. Wijs Android en de PWA naar hetzelfde WebDAV-bestand (bijvoorbeeld Nextcloud) of deel een sync-JSON. Chompass draait geen synchronisatieserver. API-sleutels en voedselfoto\'s zijn niet inbegrepen.</string>
+    <string name="settings_sync_blurb">Optionele synchronisatie op jouw server. Wijs Android en de PWA naar hetzelfde WebDAV-bestand (bijvoorbeeld Nextcloud) of deel een sync-JSON. Chompass draait geen synchronisatieserver. API-sleutels zijn niet inbegrepen. Voedselfoto\'s worden alleen via WebDAV gesynchroniseerd en alleen als ‘Foto\'s synchroniseren’ aanstaat.</string>
     <string name="settings_sync_now">Nu synchroniseren</string>
     <string name="settings_sync_section">Synchronisatie</string>
     <string name="settings_tap_to_update">Tik om bij te werken</string>

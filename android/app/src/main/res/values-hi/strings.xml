@@ -288,6 +288,7 @@
     <string name="home_kcal_of_format">%1$s %2$s में से</string>
     <string name="home_kcal_left_format">%1$s शेष</string>
     <string name="home_view_more">और देखें</string>
+    <string name="home_view_nutrition_details">और देखें</string>
     <string name="home_todays_food">आज का भोजन</string>
     <string name="home_no_foods_logged">कोई भोजन लॉग नहीं किया गया</string>
     <string name="home_swipe_delete">हटाएं</string>
@@ -370,7 +371,7 @@
     <string name="saved_meals_tab_frequent">अक्सर</string>
     <string name="saved_meals_tab_favorites">पसंदीदा</string>
     <string name="saved_meals_no_logs">अभी तक कोई भोजन लॉग नहीं किया गया</string>
-    <string name="saved_meals_no_favorites">अभी तक कोई पसंदीदा नहीं\nजोड़ने के लिए किसी भी भोजन पर बाएँ स्वाइप करें</string>
+    <string name="saved_meals_no_favorites">अभी तक कोई पसंदीदा नहीं\nजोड़ने के लिए किसी भी भोजन पर दाएँ स्वाइप करें</string>
     <string name="saved_meals_count_format">%1$d× लॉग किया गया</string>
     <string name="saved_meals_log_action">लॉग</string>
     <string name="saved_meals_remove_favorite">पसंदीदा से हटाएं</string>
@@ -1657,7 +1658,7 @@
     <string name="settings_suggestion_water_tracking">अपने हाइड्रेशन लक्ष्य तक पहुंचने के लिए पानी ट्रैक करें</string>
     <string name="settings_suggestions">सुझाव</string>
     <string name="settings_suggestions_dismiss">खारिज करें</string>
-    <string name="settings_sync_blurb">वैकल्पिक उपयोगकर्ता-होस्टेड सिंक। Android और PWA को एक ही WebDAV फ़ाइल (जैसे Nextcloud) पर इंगित करें, या सिंक JSON साझा करें। Chompass सिंक सर्वर नहीं चलाता। API कुंजियां और खाद्य फोटो शामिल नहीं हैं।</string>
+    <string name="settings_sync_blurb">वैकल्पिक उपयोगकर्ता-होस्टेड सिंक। Android और PWA को एक ही WebDAV फ़ाइल (जैसे Nextcloud) पर इंगित करें, या सिंक JSON साझा करें। Chompass सिंक सर्वर नहीं चलाता। API कुंजियां शामिल नहीं हैं। खाद्य फोटो केवल WebDAV से और केवल “फ़ोटो सिंक करें” चालू होने पर सिंक होते हैं।</string>
     <string name="settings_sync_now">अभी सिंक करें</string>
     <string name="settings_sync_section">सिंक</string>
     <string name="settings_tap_to_update">अपडेट करने के लिए टैप करें</string>

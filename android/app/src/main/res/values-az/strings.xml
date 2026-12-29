@@ -285,6 +285,7 @@ bilirsən?</string>
     <string name="home_kcal_of_format">%1$s %2$s-dan</string>
     <string name="home_kcal_left_format">%1$s qalıb</string>
     <string name="home_view_more">Daha Çoxuna Bax</string>
+    <string name="home_view_nutrition_details">Daha Çoxuna Bax</string>
     <string name="home_todays_food">Bu günün yeməyi</string>
     <string name="home_no_foods_logged">Heç bir yemək qeyd edilməyib</string>
     <string name="home_swipe_delete">Sil</string>
@@ -365,7 +366,7 @@ bilirsən?</string>
     <string name="saved_meals_tab_frequent">Tez-tez</string>
     <string name="saved_meals_tab_favorites">Sevimlilər</string>
     <string name="saved_meals_no_logs">Hələ heç bir yemək qeyd edilməyib</string>
-    <string name="saved_meals_no_favorites">Hələ sevimli yoxdur\nƏlavə etmək üçün hər hansı yeməyi sola sürüşdür</string>
+    <string name="saved_meals_no_favorites">Hələ sevimli yoxdur\nƏlavə etmək üçün hər hansı yeməyi sağa sürüşdür</string>
     <string name="saved_meals_count_format">%1$d× qeyd edildi</string>
     <string name="saved_meals_log_action">Qeyd Et</string>
     <string name="saved_meals_remove_favorite">Sevimlidən çıxar</string>
@@ -1656,7 +1657,7 @@ bilirsən?</string>
     <string name="settings_suggestion_water_tracking">Hidratasiya məqsədinə çatmaq üçün suyu izlə</string>
     <string name="settings_suggestions">Təkliflər</string>
     <string name="settings_suggestions_dismiss">Rədd et</string>
-    <string name="settings_sync_blurb">İstəyə bağlı, sənin serverində sinxronizasiya. Android və PWA-nı eyni WebDAV faylına (məsələn Nextcloud) yönəlt və ya sinxronizasiya JSON paylaş. Chompass sinxronizasiya serveri işlətmir. API açarları və yemək şəkilləri daxil deyil.</string>
+    <string name="settings_sync_blurb">İstəyə bağlı, sənin serverində sinxronizasiya. Android və PWA-nı eyni WebDAV faylına (məsələn Nextcloud) yönəlt və ya sinxronizasiya JSON paylaş. Chompass sinxronizasiya serveri işlətmir. API açarları daxil deyil. Yemək şəkilləri yalnız WebDAV ilə və yalnız “Şəkilləri sinxronlaşdır” aktiv olduqda sinxronlaşdırılır.</string>
     <string name="settings_sync_now">İndi sinxronlaşdır</string>
     <string name="settings_sync_section">Sinxronizasiya</string>
     <string name="settings_tap_to_update">Yeniləmək üçün toxun</string>

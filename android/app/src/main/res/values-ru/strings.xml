@@ -372,6 +372,7 @@
     <string name="home_kcal_of_format">из %1$s %2$s</string>
     <string name="home_kcal_left_format">осталось %1$s</string>
     <string name="home_view_more">Показать больше</string>
+    <string name="home_view_nutrition_details">Показать больше</string>
     <string name="home_todays_food">Еда за сегодня</string>
     <string name="home_no_foods_logged">Нет записей о еде</string>
     <string name="home_swipe_delete">Удалить</string>
@@ -465,7 +466,7 @@
     <string name="saved_meals_tab_frequent">Частые</string>
     <string name="saved_meals_tab_favorites">Избранное</string>
     <string name="saved_meals_no_logs">Пока нет записей о еде</string>
-    <string name="saved_meals_no_favorites">Пока нет избранного\nСмахни влево по любой еде, чтобы добавить</string>
+    <string name="saved_meals_no_favorites">Пока нет избранного\nСмахни вправо по любой еде, чтобы добавить</string>
     <string name="saved_meals_count_format">%1$d× записей</string>
     <string name="saved_meals_log_action">Запись</string>
     <string name="saved_meals_remove_favorite">Убрать из избранного</string>
@@ -1894,7 +1895,7 @@
     <string name="settings_suggestion_water_tracking">Отслеживай воду, чтобы достигать цели гидратации</string>
     <string name="settings_suggestions">Рекомендации</string>
     <string name="settings_suggestions_dismiss">Скрыть</string>
-    <string name="settings_sync_blurb">Необязательная синхронизация на твоём сервере. Укажи Android и PWA один и тот же WebDAV-файл (например, Nextcloud) или обменяйся sync JSON. Chompass не запускает сервер синхронизации. API-ключи и фото еды не включаются.</string>
+    <string name="settings_sync_blurb">Необязательная синхронизация на твоём сервере. Укажи Android и PWA один и тот же WebDAV-файл (например, Nextcloud) или обменяйся sync JSON. Chompass не запускает сервер синхронизации. API-ключи не включаются. Фото еды синхронизируются только через WebDAV и только когда включено «Синхронизировать фото».</string>
     <string name="settings_sync_now">Синхронизировать сейчас</string>
     <string name="settings_sync_section">Синхронизация</string>
     <string name="settings_water_add_preset">Добавить пресет</string>

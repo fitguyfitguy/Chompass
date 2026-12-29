@@ -725,6 +725,7 @@
     <string name="home_kcal_of_format">of %1$s %2$s</string>
     <string name="home_kcal_left_format">%1$s left</string>
     <string name="home_view_more">More ways</string>
+    <string name="home_view_nutrition_details">View more</string>
     <string name="home_todays_food">Today\'s Food</string>
     <string name="home_no_foods_logged">No foods logged</string>
     <string name="home_no_foods_planned">No meals planned</string>
@@ -950,7 +951,7 @@
     <string name="saved_meals_tab_frequent">Frequent</string>
     <string name="saved_meals_tab_favorites">Favorites</string>
     <string name="saved_meals_no_logs">No foods logged yet</string>
-    <string name="saved_meals_no_favorites">No favorites yet\nSwipe left on any food to add it</string>
+    <string name="saved_meals_no_favorites">No favorites yet\nSwipe right on any food to add it</string>
     <string name="saved_meals_count_format">%1$d× logged</string>
     <string name="saved_meals_log_action">Log</string>
     <string name="saved_meals_remove_favorite">Remove favorite</string>
@@ -2187,7 +2188,7 @@
     <string name="settings_health_background_sync_unsupported">Background sync isn\'t supported on this device\'s Health Connect module. Foreground sync still works when you open Chompass.</string>
     <string name="settings_health_background_denied">Background sync needs permission to read Health Connect while Chompass is closed. Re-tap the toggle and grant it.</string>
     <string name="settings_sync_section">Sync</string>
-    <string name="settings_sync_blurb">Optional user-hosted sync. Point Android and the PWA at the same WebDAV file (for example Nextcloud), or share a sync JSON. Chompass does not run a sync server. API keys and food photos are not included.</string>
+    <string name="settings_sync_blurb">Optional user-hosted sync. Point Android and the PWA at the same WebDAV file (for example Nextcloud), or share a sync JSON. Chompass does not run a sync server. API keys are not included. Food photos sync only over WebDAV and only when “Sync photos” is on.</string>
     <string name="settings_webdav_url">WebDAV file URL</string>
     <string name="settings_webdav_url_hint">https://uXXXXX.your-storagebox.de/sync.json</string>
     <string name="settings_webdav_username">Username</string>

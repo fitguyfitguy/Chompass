@@ -516,6 +516,7 @@
     <string name="home_kcal_of_format">z %1$s %2$s</string>
     <string name="home_kcal_left_format">%1$s zostało</string>
     <string name="home_view_more">Pokaż więcej</string>
+    <string name="home_view_nutrition_details">Pokaż więcej</string>
     <string name="home_todays_food">Dzisiejsze jedzenie</string>
     <string name="home_no_foods_logged">Brak zalogowanych produktów</string>
     <string name="home_swipe_delete">Usuń</string>
@@ -730,7 +731,7 @@
     <string name="saved_meals_tab_frequent">Częste</string>
     <string name="saved_meals_tab_favorites">Ulubione</string>
     <string name="saved_meals_no_logs">Brak zalogowanych produktów</string>
-    <string name="saved_meals_no_favorites">Brak ulubionych\nPrzesuń w lewo dowolny produkt, aby go dodać</string>
+    <string name="saved_meals_no_favorites">Brak ulubionych\nPrzesuń w prawo dowolny produkt, aby go dodać</string>
     <string name="saved_meals_count_format">Zalogowano %1$d×</string>
     <string name="saved_meals_log_action">Dodaj</string>
     <string name="saved_meals_remove_favorite">Usuń z ulubionych</string>
@@ -1272,7 +1273,7 @@
     <string name="settings_health_background_sync_unsupported">Synchronizacja w tle nie jest obsługiwana przez moduł Health Connect na tym urządzeniu. Synchronizacja na pierwszym planie nadal działa, gdy otworzysz Chompass.</string>
     <string name="settings_health_background_denied">Synchronizacja w tle wymaga uprawnienia do odczytu Health Connect, gdy Chompass jest zamknięty. Stuknij przełącznik ponownie i przyznaj je.</string>
     <string name="settings_sync_section">Synchronizacja</string>
-    <string name="settings_sync_blurb">Opcjonalna synchronizacja na własnym serwerze. Wskaż Androidowi i PWA ten sam plik WebDAV (np. Nextcloud) albo udostępnij plik JSON synchronizacji. Chompass nie prowadzi serwera synchronizacji. Klucze API i zdjęcia jedzenia nie są uwzględniane.</string>
+    <string name="settings_sync_blurb">Opcjonalna synchronizacja na własnym serwerze. Wskaż Androidowi i PWA ten sam plik WebDAV (np. Nextcloud) albo udostępnij plik JSON synchronizacji. Chompass nie prowadzi serwera synchronizacji. Klucze API nie są uwzględniane. Zdjęcia jedzenia są synchronizowane tylko przez WebDAV i tylko gdy opcja „Synchronizuj zdjęcia” jest włączona.</string>
     <string name="settings_webdav_url">URL pliku WebDAV</string>
     <string name="settings_webdav_url_hint">https://uXXXXX.twoj-storagebox.de/sync.json</string>
     <string name="settings_webdav_username">Nazwa użytkownika</string>
