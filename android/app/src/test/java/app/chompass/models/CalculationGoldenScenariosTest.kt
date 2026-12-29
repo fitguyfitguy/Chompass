@@ -172,6 +172,13 @@ class CalculationGoldenScenariosTest(
         if (expect.has("fatGoalMin")) {
             assertTrue("$scenarioId fatGoal>=${expect.getInt("fatGoalMin")}", profile.fatGoal >= expect.getInt("fatGoalMin"))
         }
+        if (expect.has("targets")) {
+            val targets = expect.getJSONObject("targets")
+            assertEquals("$scenarioId calories", targets.getInt("calories"), profile.effectiveCalories)
+            assertEquals("$scenarioId protein", targets.getInt("proteinG"), profile.effectiveProtein)
+            assertEquals("$scenarioId carbs", targets.getInt("carbsG"), profile.effectiveCarbs)
+            assertEquals("$scenarioId fat", targets.getInt("fatG"), profile.effectiveFat)
+        }
     }
 
     companion object {
@@ -225,7 +232,19 @@ class CalculationGoldenScenariosTest(
                 dietMode = if (keto) DietMode.KETO else DietMode.STANDARD,
                 measuredLeanMassKg = if (p.isNull("measuredLeanMassKg")) null else p.getDouble("measuredLeanMassKg"),
                 leanMassUpdatedAt = if (p.isNull("leanMassUpdatedAt")) null else Instant.parse(p.getString("leanMassUpdatedAt")),
+                customCalories = optInt(p, "customCalories"),
+                customProtein = optInt(p, "customProtein"),
+                customCarbs = optInt(p, "customCarbs"),
+                customFat = optInt(p, "customFat"),
+                proteinTargetMode = when (p.optString("proteinTargetMode", "gramsPerDay")) {
+                    "gPerKgTotal" -> ProteinTargetMode.G_PER_KG_TOTAL
+                    "gPerKgLbm" -> ProteinTargetMode.G_PER_KG_LBM
+                    else -> ProteinTargetMode.GRAMS_PER_DAY
+                },
+                proteinGramsPerKg = if (p.isNull("proteinGramsPerKg")) null else p.getDouble("proteinGramsPerKg"),
             )
         }
+
+        private fun optInt(p: JSONObject, key: String): Int? = if (p.isNull(key)) null else p.getInt(key)
     }
 }

@@ -12,6 +12,8 @@
  * "Calculation change checklist" before touching either side.
  */
 
+import { rebalanceGoalMacros } from "./macro-balance.js";
+
 /** @typedef {import('./models.js').UserProfile} UserProfile */
 
 export const KCAL_PER_KG_BODY_MASS = 7700;
@@ -436,38 +438,6 @@ export function fatFloorGrams(profile, calories) {
 }
 
 /**
- * MACRO-C carb target (g/day), standard mode.
- * (dailyCalories - protein*4 - fat*9) / 4, integer-divided (Kotlin Int/Int
- * truncates toward zero), floored at 0.
- * @param {number} calories
- * @param {number} proteinG
- * @param {number} fatG
- */
-export function carbGoalStandard(calories, proteinG, fatG) {
-  return Math.max(0, Math.trunc((calories - proteinG * 4 - fatG * 9) / 4));
-}
-
-/**
- * MACRO-F keto fat target: fills calories remaining after carbs (fixed
- * input, not adjusted) and protein, floored at max(standardFat, 45g).
- * Protein yields (is capped down) to preserve the fat floor when calories
- * are tight, matching UserProfile.kt's `fatGoal` KETO branch exactly.
- * @param {UserProfile} profile
- * @param {number} calories
- * @param {number} proteinG   pre-computed proteinGoal(profile)
- * @param {number} carbsG     pre-computed ketoNetCarbGoal(profile)
- */
-export function fatGoalKeto(profile, calories, proteinG, carbsG) {
-  const minFat = Math.max(fatGoalStandard(profile, calories), 45);
-  const caloriesAfterCarbs = Math.max(0, calories - carbsG * 4);
-  const maxProteinForFloorRaw = Math.trunc((caloriesAfterCarbs - minFat * 9) / 4);
-  const maxProteinForFloor = Math.max(0, maxProteinForFloorRaw);
-  const adjustedProtein = Math.min(proteinG, maxProteinForFloor > 0 ? maxProteinForFloor : proteinG);
-  const remainingAfterProtein = Math.max(0, caloriesAfterCarbs - adjustedProtein * 4);
-  return Math.max(minFat, Math.trunc(remainingAfterProtein / 9));
-}
-
-/**
  * KETO-C: net carb heuristic (g/day), clamped 20-50g.
  * @param {UserProfile} profile
  */
@@ -513,13 +483,23 @@ export function proteinTargetBasisKg(profile) {
   return Math.max(0.1, profile.weightKg);
 }
 
+/** @param {UserProfile} profile */
+function usesProteinRate(profile) {
+  const mode = profile.proteinTargetMode;
+  return (mode === "gPerKgTotal" || mode === "gPerKgLbm") && profile.proteinGramsPerKg != null;
+}
+
+/** @param {UserProfile} profile */
+function isProteinPinned(profile) {
+  return usesProteinRate(profile) || profile.customProtein != null;
+}
+
 /**
  * Effective protein g/day including custom pin / g/kg rate (Android effectiveProtein).
  * @param {UserProfile} profile
  */
 export function effectiveProteinG(profile) {
-  const mode = profile.proteinTargetMode || "gramsPerDay";
-  if ((mode === "gPerKgTotal" || mode === "gPerKgLbm") && profile.proteinGramsPerKg != null) {
+  if (usesProteinRate(profile)) {
     return Math.trunc(Number(profile.proteinGramsPerKg) * proteinTargetBasisKg(profile));
   }
   if (profile.customProtein != null) return Math.trunc(profile.customProtein);
@@ -527,32 +507,35 @@ export function effectiveProteinG(profile) {
 }
 
 /**
- * Full macro/calorie target bundle for a profile, matching the app's
- * standard vs keto branching (UserProfile.kt dailyCalories/proteinGoal/
- * fatGoal/carbsGoal).
+ * Full macro/calorie target bundle for a profile: the formula grams at the
+ * effective calorie target, fitted by rebalanceGoalMacros with the pinned macros
+ * locked. Mirrors UserProfile.kt autoMacroValue.
  * @param {UserProfile} profile
  * @returns {{calories: number, proteinG: number, fatG: number, carbsG: number}}
  */
 export function dailyTargets(profile) {
   const calories = dailyCalories(profile);
-  const proteinG = effectiveProteinG(profile);
+  const keto = !!profile.ketoMode;
+  const pinnedCarbs = profile.customCarbs != null ? Math.trunc(profile.customCarbs) : null;
+  const pinnedFat = profile.customFat != null ? Math.trunc(profile.customFat) : null;
+  const locked = [];
+  if (isProteinPinned(profile)) locked.push("protein");
+  if (pinnedCarbs != null) locked.push("carbs");
+  if (pinnedFat != null) locked.push("fat");
 
-  if (profile.ketoMode) {
-    const carbsG =
-      profile.customCarbs != null ? Math.trunc(profile.customCarbs) : ketoNetCarbGoal(profile);
-    const fatG =
-      profile.customFat != null
-        ? Math.trunc(profile.customFat)
-        : fatGoalKeto(profile, calories, proteinG, carbsG);
-    return { calories, proteinG, fatG, carbsG };
-  }
-
-  const fatG = profile.customFat != null ? Math.trunc(profile.customFat) : fatGoalStandard(profile, calories);
-  const carbsG =
-    profile.customCarbs != null
-      ? Math.trunc(profile.customCarbs)
-      : carbGoalStandard(calories, proteinG, fatG);
-  return { calories, proteinG, fatG, carbsG };
+  const fat = pinnedFat ?? fatFloorGrams(profile, calories);
+  const balanced = rebalanceGoalMacros(
+    // Standard mode never trades protein or fat against locked carbs, so pinned
+    // carbs come off the budget first.
+    keto ? calories : calories - (pinnedCarbs ?? 0) * 4,
+    effectiveProteinG(profile),
+    pinnedCarbs ?? (keto ? ketoNetCarbGoal(profile) : 0),
+    fat,
+    keto ? "keto" : "standard",
+    locked,
+    fat,
+  );
+  return { calories, proteinG: balanced.protein, fatG: balanced.fat, carbsG: balanced.carbs };
 }
 
 /**

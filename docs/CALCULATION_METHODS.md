@@ -412,6 +412,17 @@ Every write path that persists a calorie target rebalances the stored macros to 
 - **Locked macros stay put** (at most two can lock, so one stays free to balance). When the locked set cannot fit the target, the locked grams are stored unchanged and the UI shows the overshoot.
 - Auto-sourced goals that drift out of the CAL-SAFE envelope after a weight / body-fat change come back through the same rebalance (`UserProfile.reclampedAutoGoal`, see CAL-SAFE).
 
+#### Unpinned macros under a custom calorie target
+
+A macro without a stored value is derived when read, not stored: `UserProfile.effectiveProtein` / `effectiveCarbs` / `effectiveFat` and the PWA's `dailyTargets` take the formula grams at the **effective** calorie target (custom calories when set) and fit them with the same `MacroBalance.rebalance`, treating pinned macros as locked.
+
+- **Standard:** protein stays on its body-weight formula whatever the calorie target is, fat is `max(0.6 g/kg, 20% of the target)`, and carbs absorb the difference. Example: 80 kg, moderate, maintain gives P128 / C264 / F48 at 2000 kcal and P128 / C512 / F71 at 3200 kcal.
+- **Keto:** protein and net carbs keep their formula grams and fat fills the target.
+- **Target too small:** protein yields to keep the fat floor. Fat drops below the floor only when pinned grams leave no room for it. The macros go over the target only when the pinned grams alone do.
+- **Carbs pinned (standard):** protein and fat keep their formula grams, so nothing absorbs a surplus and the macros can sum to less than the target. When they would go over it, fat holds its floor and protein yields.
+
+Goldens: the `targets_*` scenarios in `testdata/parity/formulas-expected.json`.
+
 ### WATER-DYN-A: Dynamic gross water goal
 
 **Android-only** (opt-in, `waterDynamicEnabled`; PWA has no water UI, so no `chompass-core` mirror yet).

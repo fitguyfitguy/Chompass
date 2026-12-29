@@ -330,23 +330,32 @@ data class UserProfile(
         AutoBalanceMacro.FAT -> fatGoal
     }
 
+    /**
+     * Grams for a macro the user has not pinned: the formula values at the effective
+     * calorie target, fitted by [MacroBalance] with the pinned macros locked. Protein
+     * follows body weight rather than the calorie pin and carbs (fat in keto) absorb the
+     * difference. PWA mirror: `dailyTargets` in `chompass-core/formulas.js`.
+     */
     private fun autoMacroValue(macro: AutoBalanceMacro): Int {
-        val pinnedKcal = AutoBalanceMacro.values().sumOf { m ->
-            customValue(m)?.let { it * m.kcalPerGram } ?: 0
+        val keto = dietMode == DietMode.KETO
+        // STANDARD never trades protein or fat against locked carbs, so pinned carbs come
+        // off the budget first.
+        val pinnedCarbKcal = if (keto) 0 else (customCarbs ?: 0) * 4
+        val fat = customFat ?: macroBalanceFatFloor(effectiveCalories)
+        val balanced = MacroBalance.rebalance(
+            calories = effectiveCalories - pinnedCarbKcal,
+            protein = customValue(AutoBalanceMacro.PROTEIN) ?: proteinGoal,
+            carbs = customCarbs ?: if (keto) ketoActiveCarbTarget else 0,
+            fat = fat,
+            mode = if (keto) MacroBalance.Mode.KETO else MacroBalance.Mode.STANDARD,
+            locked = AutoBalanceMacro.values().filter { isPinned(it) }.toSet(),
+            fatFloorG = fat,
+        )
+        return when (macro) {
+            AutoBalanceMacro.PROTEIN -> balanced.protein
+            AutoBalanceMacro.CARBS -> balanced.carbs
+            AutoBalanceMacro.FAT -> balanced.fat
         }
-        val remaining = maxOf(0, effectiveCalories - pinnedKcal)
-        val autoMacros = AutoBalanceMacro.values().filter { !isPinned(it) }
-        if (macro !in autoMacros) return 0
-
-        if (autoMacros.size == 1) {
-            return remaining / macro.kcalPerGram
-        }
-
-        val totalFormulaKcal = autoMacros.sumOf { formulaValue(it) * it.kcalPerGram }
-        if (totalFormulaKcal <= 0) return formulaValue(macro)
-
-        val mySharedKcal = remaining * formulaValue(macro) * macro.kcalPerGram / totalFormulaKcal
-        return mySharedKcal / macro.kcalPerGram
     }
 
     /**

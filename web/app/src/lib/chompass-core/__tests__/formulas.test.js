@@ -92,6 +92,9 @@ for (const scenario of scenarios) {
       if (expect.carbsGoal != null) assert.equal(targets.carbsG, expect.carbsGoal);
       if (expect.fatGoalMin != null) assert.ok(targets.fatG >= expect.fatGoalMin);
     }
+    if (expect.targets != null) {
+      assert.deepEqual(dailyTargets(profile), expect.targets);
+    }
     if (expect.estimatedDailyActiveCalories != null) {
       const active = Math.round(tdee(profile) - bmr(profile));
       assert.equal(active, expect.estimatedDailyActiveCalories);
