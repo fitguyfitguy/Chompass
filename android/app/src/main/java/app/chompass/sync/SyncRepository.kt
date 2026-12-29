@@ -847,14 +847,14 @@ class SyncRepository(
         refreshKeepLocal()
         val liveFood = doc.foodEntries.mapNotNull { wire ->
             track(wire.id, wire.updatedAt, wire.deletedAt, "food")
-            wire.entry?.takeIf { wire.id !in keepLocal }?.let { reattachLocalFields(it, localFood) }
+            wire.entry?.takeIf { wire.id !in keepLocal }?.let { reattachLocalFields(it, localFood, wire.planned) }
         }
         applyMergedFoodBuckets(liveFood, local?.foodEntries?.map { it.id }.orEmpty() - keepLocal.keys)
 
         refreshKeepLocal()
         val liveFavorites = doc.favorites.mapNotNull { wire ->
             track(wire.id, wire.updatedAt, wire.deletedAt, "favorite")
-            wire.entry?.takeIf { SyncDocument.revisionKey(wire.id, "favorite") !in keepLocal }?.let { reattachLocalFields(it, localFavorites) }
+            wire.entry?.takeIf { SyncDocument.revisionKey(wire.id, "favorite") !in keepLocal }?.let { reattachLocalFields(it, localFavorites, wire.planned) }
         }
         prefs.setFavoritesAtomic(
             mergeBlobWithDropSet(
@@ -1104,15 +1104,20 @@ private fun <T> removalsByMonth(
  * so applying a merged document cannot drop food photos or emoji (#34). A wire
  * row carrying fresh photo refs wins over local ones (photo re-pick moved the
  * ref); a row without refs keeps the local refs (photo phase gated off).
+ *
+ * [wirePlanned] is null when an older version wrote the row; the local plan stays.
  */
-internal fun reattachLocalFields(entry: FoodEntry, local: Map<UUID, FoodEntry>): FoodEntry {
+internal fun reattachLocalFields(
+    entry: FoodEntry,
+    local: Map<UUID, FoodEntry>,
+    wirePlanned: Boolean? = null,
+): FoodEntry {
     val localEntry = local[entry.id] ?: return entry
     return entry.copy(
         imageFilename = entry.imageFilename ?: localEntry.imageFilename,
         emoji = entry.emoji ?: localEntry.emoji,
         photoFilenames = entry.photoFilenames.ifEmpty { localEntry.photoFilenames },
-        // `planned` is not on the wire: without this a sync turns plans into eaten food.
-        planned = localEntry.planned,
+        planned = wirePlanned ?: localEntry.planned,
     )
 }
 

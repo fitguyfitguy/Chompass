@@ -52,6 +52,8 @@ export const ja = Object.freeze({
   "settings.language.label": "表示言語",
   "settings.speech.language": "音声言語",
   "settings.speech.browser_default": "ブラウザ既定",
+  "diary.planned": "予定",
+  "diary.log_now": "今すぐ記録",
   "diary.empty": "この日の記録はまだありません。+ をタップして食事を記録します。",
   "diary.empty_no_profile": "始めるにはプロフィールを設定してください。",
   "diary.nothing": "まだ何もありません。",

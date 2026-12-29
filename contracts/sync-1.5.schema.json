@@ -450,6 +450,9 @@
                 "null"
               ]
             },
+            "planned": {
+              "type": "boolean"
+            },
             "recipe_log_id": {
               "type": [
                 "string",

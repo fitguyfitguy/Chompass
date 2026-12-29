@@ -53,6 +53,8 @@ export const pt_BR = Object.freeze({
   "macro.glyph.protein": "P",
   "macro.glyph.carbs": "C",
   "macro.glyph.fat": "G",
+  "diary.planned": "Planejado",
+  "diary.log_now": "Registrar agora",
   "diary.empty": "Ainda não há entradas neste dia. Toque em + para registrar comida.",
   "diary.empty_no_profile": "Configure seu perfil para começar.",
   "diary.nothing": "Ainda não há nada aqui.",

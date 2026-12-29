@@ -52,6 +52,8 @@ export const zh_CN = Object.freeze({
   "settings.language.label": "显示语言",
   "settings.speech.language": "语音语言",
   "settings.speech.browser_default": "浏览器默认",
+  "diary.planned": "已计划",
+  "diary.log_now": "立即记录",
   "diary.empty": "这一天还没有记录。点 + 添加食物。",
   "diary.empty_no_profile": "请先设置个人资料。",
   "diary.nothing": "这里还没有内容。",

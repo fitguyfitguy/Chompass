@@ -52,6 +52,8 @@ export const ru = Object.freeze({
   "settings.language.label": "Язык интерфейса",
   "settings.speech.language": "Язык речи",
   "settings.speech.browser_default": "По умолчанию браузера",
+  "diary.planned": "Запланировано",
+  "diary.log_now": "Записать сейчас",
   "diary.empty": "Пока нет записей за этот день. Нажмите +, чтобы добавить еду.",
   "diary.empty_no_profile": "Настройте профиль, чтобы начать.",
   "diary.nothing": "Здесь пока ничего нет.",

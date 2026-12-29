@@ -49,6 +49,8 @@ export const ar = Object.freeze({
   "settings.language.label": "لغة العرض",
   "settings.speech.language": "لغة الصوت",
   "settings.speech.browser_default": "افتراضي المتصفح",
+  "diary.planned": "مخطَّط له",
+  "diary.log_now": "سجّل الآن",
   "diary.empty": "لا إدخالات لهذا اليوم بعد. اضغط + لتسجيل الطعام.",
   "diary.empty_no_profile": "أعد ملفك الشخصي للبدء.",
   "diary.nothing": "لا يوجد شيء هنا بعد.",

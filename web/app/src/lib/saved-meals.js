@@ -4,6 +4,7 @@
  * FoodRepository recentFoodTemplates / frequentFoodGroups / toggleFavorite.
  */
 import { foodEntries, favorites as favoritesStore } from "./db.js";
+import { localIsoDate } from "./date.js";
 
 /** @param {import('./chompass-core/models.js').FoodEntry | {name?: string}} entry */
 export function favoriteKey(entry) {
@@ -38,6 +39,23 @@ export function duplicatedForLogging(entry, date, time, mealType) {
     time: time ?? hm,
     mealType: mealType ?? entry.mealType,
     recipeLogId: null,
+    planned: false,
+  };
+}
+
+/**
+ * Log now: the plan becomes eaten food at the current date and time, same id.
+ * Mirrors Android `confirmPlannedEntry`.
+ * @param {import('./chompass-core/models.js').FoodEntry} entry
+ * @param {Date} [now]
+ * @returns {import('./chompass-core/models.js').FoodEntry}
+ */
+export function loggedPlan(entry, now = new Date()) {
+  return {
+    ...entry,
+    date: localIsoDate(now),
+    time: `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`,
+    planned: false,
   };
 }
 
@@ -345,6 +363,7 @@ export async function toggleFavorite(entry) {
     ...entry,
     id: crypto.randomUUID(),
     recipeLogId: null,
+    planned: false,
   };
   await favoritesStore.put(copy);
   return true;

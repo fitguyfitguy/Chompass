@@ -8,7 +8,15 @@ import {
   pickNewer,
   partitionLiveAndDeleted,
 } from "../sync-merge.js";
-import { exportSyncDocument, appendTombstones, separateFavoriteRevisions } from "../sync-format.js";
+import {
+  exportSyncDocument,
+  appendTombstones,
+  separateFavoriteRevisions,
+  foodEntryFromSyncWire,
+  foodEntryToSyncWire,
+  keepLocalPlan,
+} from "../sync-format.js";
+import { eaten } from "../models.js";
 import { goalJournalIdFor } from "../macro-plan.js";
 
 test("pickNewer prefers higher updated_at", () => {
@@ -416,4 +424,45 @@ test("deleting a diary row keeps a favorite that shares its id", () => {
   appendTombstones(doc, revisions);
   assert.deepEqual(doc.food_entries.map((/** @type {any} */ r) => [r.id, r.deleted_at]), [["x1", at]]);
   assert.deepEqual(doc.favorites.map((/** @type {any} */ r) => [r.id, r.deleted_at]), [["x1", null], ["x2", at]]);
+});
+
+const planWire = (/** @type {object} */ over) => ({
+  id: "p1",
+  name: "Soup",
+  updated_at: "2026-12-29T10:00:00Z",
+  deleted_at: null,
+  date: "2026-12-30",
+  time: "12:00",
+  calories: 500,
+  ...over,
+});
+const mergedPlan = (/** @type {object} */ local, /** @type {object} */ remote) =>
+  mergeSyncDocuments({ food_entries: [planWire(local)] }, { food_entries: [planWire(remote)] }).food_entries[0];
+
+test("a planned meal keeps its flag through the wire and stays out of totals", () => {
+  const plan = foodEntryFromSyncWire(planWire({ planned: true }));
+  assert.equal(plan.planned, true);
+  assert.deepEqual(eaten([plan]), []);
+  assert.equal(foodEntryToSyncWire(plan, "2026-12-29T10:00:00Z").planned, true);
+  assert.equal(foodEntryToSyncWire({ ...plan, planned: undefined }, "2026-12-29T10:00:00Z").planned, false);
+});
+
+test("a row from an older version leaves the local plan alone", () => {
+  const old = foodEntryFromSyncWire(planWire({}));
+  const plan = { ...old, planned: true };
+  assert.equal(keepLocalPlan(old, plan).planned, true);
+  assert.equal(!!keepLocalPlan(old, undefined).planned, false);
+  assert.equal(keepLocalPlan({ ...old, planned: false }, plan).planned, false);
+});
+
+test("the plan wins when two copies of one revision disagree", () => {
+  assert.equal(mergedPlan({ planned: true }, {}).planned, true);
+  assert.equal(mergedPlan({ planned: true }, { planned: false }).planned, true);
+  assert.equal(mergedPlan({ planned: false }, { planned: true }).planned, true);
+});
+
+test("logging or deleting a plan on another device wins over the plan", () => {
+  const later = "2026-12-29T11:00:00Z";
+  assert.equal(mergedPlan({ planned: true }, { planned: false, updated_at: later }).planned, false);
+  assert.equal(mergedPlan({ planned: true }, { deleted_at: "2026-12-29T10:00:00Z" }).planned, undefined);
 });

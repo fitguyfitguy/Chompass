@@ -62,6 +62,8 @@ export const tr = Object.freeze({
   "settings.speech.browser_default": "Tarayıcı varsayılanı",
 
   // Diary / home
+  "diary.planned": "Planlandı",
+  "diary.log_now": "Şimdi kaydet",
   "diary.empty": "Bu gün için henüz kayıt yok. Yemek eklemek için + simgesine dokun.",
   "diary.empty_no_profile": "Takibe başlamak için profilinizi kurun.",
   "diary.nothing": "Burada henüz bir şey yok.",

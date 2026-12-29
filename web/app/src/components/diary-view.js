@@ -1,7 +1,7 @@
 // @ts-check
 import { foodEntries, profile as profileStore, water, dailyNotes, nicotine, caffeine, prefs, goalJournal, untrackedDays } from "../lib/db.js";
 import { dailyTargets, estimatedDailyActiveCalories } from "../lib/chompass-core/formulas.js";
-import { CAFFEINE_KIND_MG, CAFFEINE_QUICK_KINDS, NICOTINE_QUICK_KINDS, dailyNoteIdFor } from "../lib/chompass-core/models.js";
+import { CAFFEINE_KIND_MG, CAFFEINE_QUICK_KINDS, NICOTINE_QUICK_KINDS, dailyNoteIdFor, eaten } from "../lib/chompass-core/models.js";
 import { displayUnit, entryServingEcho, formatQuantity } from "../lib/chompass-core/serving-units.js";
 import { computeFastingState, nextFastStartMillis, FastingPhase } from "../lib/chompass-core/fasting-state.js";
 import { microOrNull } from "../lib/chompass-core/constituents.js";
@@ -18,6 +18,7 @@ import {
   isFavorite,
   duplicatedForLogging,
   toPrefill,
+  loggedPlan,
 } from "../lib/saved-meals.js";
 import { weekDates as weekDatesForPrefs, guessMealTypeFromPrefs } from "../lib/meal-schedule.js";
 import { listRecipes, logRecipe } from "../lib/recipes.js";
@@ -517,6 +518,7 @@ function mealCard(mealType, mealEntries, chipKeys, unit = "kcal") {
                 <span class="food-item__text">
                   <span class="food-item__top">
                     <span class="food-item__name">${escapeHtml(e.name)}</span>
+                    ${e.planned ? `<span class="food-item__planned">${t("diary.planned")}</span>` : ""}
                     ${e.time ? `<span class="food-item__meta-time">${formatEntryTime(e.time)}</span>` : ""}
                   </span>
                   <span class="food-item__kcalrow">
@@ -611,7 +613,8 @@ export class DiaryView extends HTMLElement {
     const nicotineLogs = await nicotine.byDate(this.date);
     const caffeineLogs = await caffeine.byDate(this.date);
 
-    const totals = entries.reduce(
+    const eatenEntries = eaten(entries);
+    const totals = eatenEntries.reduce(
       (acc, e) => {
         acc.calories += e.calories;
         acc.proteinG += e.proteinG;
@@ -692,7 +695,7 @@ export class DiaryView extends HTMLElement {
     const trackerCaffeineMg = caffeineLogs.reduce((s, c) => s + (Number(c.mg) || 0), 0);
     const caffeineMg =
       trackerCaffeineMg +
-      entries.reduce((s, e) => s + (e.caffeineMg ?? 0), 0);
+      eatenEntries.reduce((s, e) => s + (e.caffeineMg ?? 0), 0);
     const caffeineLimit = appPrefs.optionalNutrientGoals?.caffeineMg ?? 400;
     const caffeinePct = caffeineLimit > 0 ? Math.min(100, (caffeineMg / caffeineLimit) * 100) : 0;
     const showCaffeine = appPrefs.showCaffeine === true;
@@ -737,13 +740,13 @@ export class DiaryView extends HTMLElement {
     const nextDisabled = this.date >= shiftDate(today, DIARY_FUTURE_WEEKS * 7) ? "disabled" : "";
     const macrosMobile = targets
       ? `<div class="macro-tubes macro-tubes--${tubeKeys.length}">
-          ${renderMacros(tubeKeys, entries, macroTargets, optionalGoals, "tube", trackerCaffeineMg)}
+          ${renderMacros(tubeKeys, eatenEntries, macroTargets, optionalGoals, "tube", trackerCaffeineMg)}
         </div>
         <button type="button" class="home-hero__more" data-nutrition-detail>${t("diary.view_more")} ›</button>`
       : "";
     const macrosDesktop = targets
       ? `<div class="macro-rows macro-rows--${tubeKeys.length}">
-          ${renderMacros(tubeKeys, entries, macroTargets, optionalGoals, "row", trackerCaffeineMg)}
+          ${renderMacros(tubeKeys, eatenEntries, macroTargets, optionalGoals, "row", trackerCaffeineMg)}
         </div>`
       : "";
     const gaugeInfoLabel = t("diary.calorie_budget_info");
@@ -1012,7 +1015,7 @@ export class DiaryView extends HTMLElement {
     this.querySelectorAll("[data-nutrition-detail]").forEach((el) => {
       el.addEventListener("click", () => {
         const trackerMg = caffeineLogs.reduce((s, c) => s + (Number(c.mg) || 0), 0);
-        this.openNutritionDetail(entries, targets, optionalGoals, undefined, trackerMg);
+        this.openNutritionDetail(eaten(entries), targets, optionalGoals, undefined, trackerMg);
       });
     });
     this.querySelectorAll("[data-meal-nutrition]").forEach((el) => {
@@ -1352,6 +1355,7 @@ export class DiaryView extends HTMLElement {
       title: entry.name,
       body: `
         <div class="sheet-actions" role="menu">
+          ${entry.planned ? `<button type="button" role="menuitem" data-act="log-now">${t("diary.log_now")}</button>` : ""}
           <button type="button" role="menuitem" data-act="edit">${t("action.edit")}</button>
           ${canFill ? `<button type="button" role="menuitem" data-act="fill">${t("diary.fill_missing")}</button>` : ""}
           <button type="button" role="menuitem" data-act="meal">${t("diary.menu_change_meal")}</button>
@@ -1392,6 +1396,11 @@ export class DiaryView extends HTMLElement {
         danger: true,
       });
       if (ok) this.deleteEntry(entry);
+    });
+    sheet.body.querySelector('[data-act="log-now"]')?.addEventListener("click", async () => {
+      sheet.close();
+      await foodEntries.put(loggedPlan(entry));
+      this.render();
     });
     sheet.body.querySelector('[data-act="meal"]')?.addEventListener("click", () => {
       sheet.close();

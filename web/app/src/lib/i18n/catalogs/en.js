@@ -63,6 +63,8 @@ export const en = Object.freeze({
   "macro.glyph.fat": "F",
 
   // Diary / home
+  "diary.planned": "Planned",
+  "diary.log_now": "Log now",
   "diary.empty": "No entries yet for this day. Tap + to log food.",
   "diary.empty_no_profile": "Set up your profile to start tracking.",
   "diary.nothing": "Nothing here yet.",

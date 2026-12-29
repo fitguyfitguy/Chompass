@@ -951,4 +951,36 @@ class SyncDocumentTest {
             SyncDocument.parse("""{"export":{"app":"Chompass","kind":"diary","format_version":"1.5"}}""", ZoneOffset.UTC),
         )
     }
+
+    private fun planDoc(fields: String, updatedAt: String = "2026-12-29T10:00:00Z") = Json.parseToJsonElement(
+        """{"export":{"app":"Chompass","kind":"sync","format_version":"1.3"},"food_entries":[{
+        "id":"00000000-0000-0000-0000-0000000000a1","name":"Soup","updated_at":"$updatedAt",
+        "date":"2026-12-30","time":"12:00","calories":500$fields}]}""",
+    ).jsonObject
+
+    private fun mergedPlan(local: kotlinx.serialization.json.JsonObject, remote: kotlinx.serialization.json.JsonObject) =
+        (SyncDocument.parse(SyncDocument.mergeRawDocuments(local, remote).toString(), ZoneOffset.UTC) as SyncDocument.ParseResult.Success)
+            .parsed.foodEntries.single()
+
+    @Test
+    fun plannedFlagIsNullWhenTheWriterPredatesIt() {
+        assertEquals(null, mergedPlan(planDoc(""), planDoc("")).planned)
+        assertEquals(null, mergedPlan(planDoc(""), planDoc(""","planned":null""")).planned)
+        assertEquals(true, mergedPlan(planDoc(""","planned":true"""), planDoc(""","planned":true""")).entry?.planned)
+    }
+
+    @Test
+    fun planWinsWhenTwoCopiesOfOneRevisionDisagree() {
+        val plan = planDoc(""","planned":true""")
+        assertEquals(true, mergedPlan(plan, planDoc("")).planned)
+        assertEquals(true, mergedPlan(plan, planDoc(""","planned":false""")).planned)
+        assertEquals(true, mergedPlan(planDoc(""","planned":false"""), plan).planned)
+    }
+
+    @Test
+    fun loggingOrDeletingAPlanElsewhereWins() {
+        val plan = planDoc(""","planned":true""")
+        assertEquals(false, mergedPlan(plan, planDoc(""","planned":false""", updatedAt = "2026-12-29T11:00:00Z")).planned)
+        assertEquals(null, mergedPlan(plan, planDoc(""","deleted_at":"2026-12-29T10:00:00Z"""")).entry)
+    }
 }

@@ -392,8 +392,7 @@ internal fun SwipeableFoodRow(
     onLongPress: () -> Unit,
     onDelete: () -> Unit,
     onToggleFavorite: () -> Unit,
-    /** Meal planning mode: planned rows show the chip and the Log-now action. */
-    planningMode: Boolean = false,
+    /** Shown on planned rows, also with meal planning off: a plan can arrive by sync. */
     onLogNow: ((FoodEntry) -> Unit)? = null,
 ) {
     val density = LocalDensity.current
@@ -453,7 +452,7 @@ internal fun SwipeableFoodRow(
                         val actions = buildList {
                             add(SwipeAction(deleteLabel, onDelete))
                             add(SwipeAction(favoriteLabel, onToggleFavorite))
-                            if (planningMode && entry.planned && onLogNow != null) {
+                            if (entry.planned && onLogNow != null) {
                                 add(SwipeAction(logNowLabel) { onLogNow(entry) })
                             }
                         }
@@ -471,7 +470,6 @@ internal fun SwipeableFoodRow(
                     rowShape = rowShape,
                     macroChips = macroChips,
                     compact = compact,
-                    planningMode = planningMode,
                     onLogNow = onLogNow,
                 )
             }
@@ -537,8 +535,7 @@ internal fun FoodRow(
     isSelected: Boolean = false,
     macroChips: List<FoodLogMacroChip> = FoodLogMacroChip.DefaultSelection,
     compact: Boolean = false,
-    /** Meal planning mode: planned rows show the chip and the Log-now action. */
-    planningMode: Boolean = false,
+    /** Shown on planned rows, also with meal planning off: a plan can arrive by sync. */
     onLogNow: ((FoodEntry) -> Unit)? = null,
 ) {
     val isDark = isDarkTheme()
@@ -634,7 +631,7 @@ internal fun FoodRow(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    if (planningMode && entry.planned) {
+                    if (entry.planned) {
                         DiaryPlannedChip()
                     }
                     Text(
@@ -642,7 +639,7 @@ internal fun FoodRow(
                         fontSize = 12.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    if (planningMode && entry.planned && onLogNow != null) {
+                    if (entry.planned && onLogNow != null) {
                         Icon(
                             Icons.Filled.Check,
                             contentDescription = stringResource(R.string.entry_log_now),

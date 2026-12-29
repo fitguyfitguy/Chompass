@@ -52,6 +52,8 @@ export const nl = Object.freeze({
   "settings.language.label": "Weergavetaal",
   "settings.speech.language": "Spraaktaal",
   "settings.speech.browser_default": "Browserstandaard",
+  "diary.planned": "Gepland",
+  "diary.log_now": "Nu loggen",
   "diary.empty": "Nog geen items voor deze dag. Tik op + om eten te loggen.",
   "diary.empty_no_profile": "Stel je profiel in om te beginnen.",
   "diary.nothing": "Hier is nog niets.",

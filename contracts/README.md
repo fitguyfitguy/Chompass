@@ -28,6 +28,15 @@ record like `source` and the recipe-level nutrition fields, so no format
 version changes. Older parsers ignore the unknown key. The property is
 declared in the 1.3, 1.4, and 1.5 schemas.
 
+## Additive planned flag (sync food record, no version bump)
+
+Food records in sync 1.3+ carry `planned` (boolean): `true` is a planned meal
+that does not count as eaten, `false` an eaten one. Writers always emit it. A
+record without it comes from an older version (up to 6.6.4) and leaves the
+reader's own flag as it is. If two copies with the same `updated_at` disagree,
+`true` wins. The property is declared in the 1.3, 1.4, and 1.5 schemas. Diary
+export and meal-share do not carry it.
+
 ## New in diary 1.5 / sync 1.3 / meal-share v3
 
 Optional per-constituent micronutrients on each `constituents[]` row

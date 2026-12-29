@@ -167,6 +167,20 @@ function mergedFormatVersion(doc) {
 }
 
 /**
+ * Versions up to 6.6.4 left `planned` out, so other devices hold the same
+ * revision of a plan as eaten food. When two copies of one revision disagree,
+ * the plan is right: logging it makes a newer revision. Mirrors Android
+ * `SyncDocument.keepPlans`.
+ * @param {any[]} merged
+ * @param {any[]} sources
+ */
+function keepPlans(merged, sources) {
+  const revision = (/** @type {any} */ row) => `${row.id}|${row.updated_at}`;
+  const plans = new Set(sources.filter((r) => r?.planned === true && !r.deleted_at).map(revision));
+  return merged.map((r) => (plans.has(revision(r)) && !r.deleted_at ? { ...r, planned: true } : r));
+}
+
+/**
  * Merge two sync documents into one. Export metadata comes from `remote`
  * when present, else `local`, with generated_at refreshed by the caller if desired.
  * @param {any} local
@@ -189,6 +203,7 @@ export function mergeSyncDocuments(local, remote) {
         ? dedupeRecordLists(local[key] ?? [], remote[key] ?? [], weightDedupeKey)
         : mergeRecordLists(local[key] ?? [], remote[key] ?? []);
   }
+  out.food_entries = keepPlans(out.food_entries, [...(local.food_entries ?? []), ...(remote.food_entries ?? [])]);
   out.export.format_version = mergedFormatVersion(out);
   const profile = mergeSingleton(local.profile, remote.profile);
   const prefs = mergeSingleton(local.prefs, remote.prefs);

@@ -1418,6 +1418,14 @@ main.view {
   line-height: 1.3;
 }
 
+.food-item__planned {
+  margin-inline-start: auto;
+  font-size: 0.72rem;
+  font-weight: 650;
+  color: var(--accent-text);
+  white-space: nowrap;
+}
+
 .food-item__meta-time {
   font-size: 0.72rem;
   color: color-mix(in srgb, var(--text) 65%, transparent);

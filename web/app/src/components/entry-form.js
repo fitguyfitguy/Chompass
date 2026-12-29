@@ -1475,6 +1475,7 @@ export class EntryForm extends HTMLElement {
       source: this.existing?.source ?? this.prefill?.source ?? "manual",
       note: fd.get("note") ? String(fd.get("note")) : this.prefill?.note ?? null,
       grounding: this.existing?.grounding ?? null,
+      planned: !!this.existing?.planned,
       productMetadata: this.existing?.productMetadata ?? this.prefill?.productMetadata ?? null,
       microsCompositionSignature:
         this.existing?.microsCompositionSignature ?? this.prefill?.microsCompositionSignature ?? null,

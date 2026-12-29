@@ -8,6 +8,10 @@ Contributor credits: an entry that ships someone's pull request names them as `b
 
 ## [Unreleased]
 
+### Fixed
+
+- **Planned meals stay planned on synced devices** (Android + web): a planned meal arrived on your other devices as eaten and counted toward their calories. It now arrives as planned, and Log now on one device logs it on the others. The web app shows such meals as Planned and can log them. Update all devices: older versions still count a synced plan as eaten. Plans that already arrived as eaten turn back into plans at the next sync, unless you edited them there. By DontBlameMe.
+
 ## [6.6.4] - 2026-12-29
 
 ### Changed

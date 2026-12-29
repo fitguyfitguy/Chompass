@@ -141,6 +141,7 @@
  * @property {string|null} [note]
  * @property {Grounding|null} [grounding]
  * @property {string|null} [recipeLogId]  shared id across rows from one Recipe log
+ * @property {boolean} [planned]  planned meal, not eaten yet; only arrives by sync, the web app creates none
  * @property {string[]} [photos]  content-addressed photo refs (`photos/<16hex>.jpg`); round-tripped through diary/sync wire, web stores no bytes
  * @property {string|null} [microsCompositionSignature]  local-only stale-micros fingerprint; never on wire
  * @property {string[]} [gapAnsweredFields]  local-only fill-missing answers (entry-gaps.js tokens); never on wire
@@ -283,6 +284,16 @@ export function dailyNoteIdFor(date) {
   return `00000000-0000-0000-0000-${masked.toString(16).padStart(12, "0")}`;
 }
 
+
+/**
+ * Entries that count as eaten. Mirrors Android `List<FoodEntry>.eaten()`: a
+ * planned row stays out of every total until it is logged.
+ * @param {FoodEntry[]} entries
+ * @returns {FoodEntry[]}
+ */
+export function eaten(entries) {
+  return entries.filter((e) => !e.planned);
+}
 
 /**
  * @typedef {"male"|"female"|"other"} Sex

@@ -320,6 +320,8 @@ export function foodEntryToSyncWire(item, updatedAt, deletedAt = null) {
     source: SOURCE_TO_WIRE[item.source] ?? "ai_estimated",
     note: item.note ?? null,
     recipe_log_id: item.recipeLogId ?? null,
+    // Always written: only an explicit false tells other devices a plan was logged.
+    planned: !!item.planned,
     grounding: groundingToWire(item.grounding ?? null),
     serving_unit_options: servingUnitsToWire(item.servingUnitOptions ?? []),
     selected_serving_unit: item.selectedServingUnit ?? null,
@@ -336,6 +338,16 @@ export function foodEntryToSyncWire(item, updatedAt, deletedAt = null) {
     wire[wireKey] = round1(item[modelKey] ?? null);
   }
   return wire;
+}
+
+/**
+ * A row written by an older version says nothing about `planned`; the local
+ * plan stays. Mirrors Android `reattachLocalFields`.
+ * @param {import('./models.js').FoodEntry} entry
+ * @param {import('./models.js').FoodEntry|undefined} local
+ */
+export function keepLocalPlan(entry, local) {
+  return entry.planned === undefined && local?.planned ? { ...entry, planned: true } : entry;
 }
 
 /**
@@ -380,6 +392,8 @@ export function foodEntryFromSyncWire(wire) {
     constituents: constituentsFromWire(wire.constituents),
     photos: photosFromWire(wire.photos),
   };
+  // Absent when an older version wrote the row, see keepLocalPlan.
+  if (typeof wire.planned === "boolean") entry.planned = wire.planned;
   for (const [wireKey, modelKey] of MICRO_FIELDS) {
     entry[modelKey] = wire[wireKey] ?? null;
   }
