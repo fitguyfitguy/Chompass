@@ -291,6 +291,29 @@ test("calculateGoalsWithAi_leavesCapToProviderDefault", async () => {
   assert.equal(requests[0].maxTokens, undefined);
 });
 
+test("calculateGoalsWithAi_passesTheEffortToDeepSeekOnly", async () => {
+  const original = PROVIDERS.openai_compatible.send;
+  /** @type {any[]} */
+  const efforts = [];
+  PROVIDERS.openai_compatible.send = async (config) => {
+    efforts.push(config.reasoningEffort);
+    return { text: `{"calories":2600,"protein":140,"carbs":300,"fat":80,"reason":"ok"}`, toolCalls: [] };
+  };
+  try {
+    for (const baseUrl of ["https://api.deepseek.com", "https://llm.example.test/v1"]) {
+      await calculateGoalsWithAi({
+        providerId: "openai_compatible",
+        config: { apiKey: "test-key", model: "m", baseUrl },
+        profile: bandProfile,
+        prefsOverride: /** @type {any} */ ({ aiFeaturesEnabled: true, openrouterReasoningEffort: "high" }),
+      });
+    }
+  } finally {
+    PROVIDERS.openai_compatible.send = original;
+  }
+  assert.deepEqual(efforts, ["high", undefined]);
+});
+
 test("parseGoalCalculation rejects unparseable text", () => {
   assert.throws(() => parseGoalCalculation("not json"), /Could not parse goal calculation/);
 });

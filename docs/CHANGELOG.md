@@ -27,6 +27,7 @@ Contributor credits: an entry that ships someone's pull request names them as `b
 - **Deleted scale readings stay deleted** (Android): body composition values came back with the next Health Connect import. By DontBlameMe.
 - **The calorie and macro bars fill once at launch** (Android): a value change during the animation restarted it from zero. By DontBlameMe.
 - **No reply text in release logs** (Android): a failed AI estimate wrote the start and end of the reply to the device log. By DontBlameMe.
+- **Coach works with DeepSeek's own API** (Android + web): DeepSeek thinks by default and refuses follow-up requests that do not return its reasoning. The app now turns thinking off for Coach on api.deepseek.com, and for estimates unless you chose a reasoning effort. By DontBlameMe.
 - **The privacy policy lists all data sent to AI providers**: body measurements, fasting status, active calories and custom instructions were missing, and so was the water written to Health Connect. By DontBlameMe.
 
 ## [6.6.3] - 2026-12-28

@@ -254,7 +254,10 @@ class ChatService(
                     put("tools", toolsArr)
                     put("tool_choice", "auto")
                     put(OpenAICompatibleClient.tokenLimitParameter(provider, model), maxTokens)
-                    if (provider == AIProvider.OPENROUTER) {
+                    if (OpenAICompatibleClient.isDeepSeekHost(baseUrl)) {
+                        // Off even with an explicit effort: the history cannot return the reasoning.
+                        OpenAICompatibleClient.putDeepSeekThinking(this, effort = null)
+                    } else if (provider == AIProvider.OPENROUTER) {
                         OpenAICompatibleClient.reasoningBody(reasoningEffort, compactRetry)?.let { put("reasoning", it) }
                     } else if (OpenAICompatibleClient.usesFlatReasoningEffort(provider)) {
                         OpenAICompatibleClient.flatReasoningEffort(provider, reasoningEffort)?.let { put("reasoning_effort", it) }

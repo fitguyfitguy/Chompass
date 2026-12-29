@@ -15,6 +15,7 @@ import app.chompass.models.AIProvider
 import app.chompass.data.OpenRouterReasoningEffort
 import app.chompass.R
 import app.chompass.services.PerfLog
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -97,14 +98,37 @@ object OpenAICompatibleClient {
             null
         }
 
+    /** DeepSeek's own API, matched by exact host: gateways and lookalikes keep their request shape. */
+    internal fun isDeepSeekHost(baseUrl: String): Boolean =
+        baseUrl.trim().toHttpUrlOrNull()?.host == "api.deepseek.com"
+
+    /**
+     * DeepSeek thinks at effort `high` unless told otherwise. An explicit
+     * [effort] keeps thinking on and goes out as `reasoning_effort`; AUTO, Off
+     * and null switch it off through `thinking`, without `reasoning_effort`.
+     * Coach always passes null: a request with `tools` must return the
+     * `reasoning_content` of every earlier turn or it gets HTTP 400, and the
+     * saved chat history does not keep it.
+     */
+    internal fun putDeepSeekThinking(body: JSONObject, effort: OpenRouterReasoningEffort?) {
+        val explicit = effort?.takeIf { it != OpenRouterReasoningEffort.DISABLED }?.requestValue
+        if (explicit != null) {
+            body.put("reasoning_effort", explicit)
+        } else {
+            body.put("thinking", JSONObject().put("type", "disabled"))
+        }
+    }
+
     /** Puts the provider's reasoning fields onto a chat/completions body (null effort = none). */
     private fun putReasoningFields(
         body: JSONObject,
         provider: AIProvider,
+        baseUrl: String,
         effort: OpenRouterReasoningEffort?,
         compactRetry: Boolean,
     ) {
         when {
+            isDeepSeekHost(baseUrl) -> putDeepSeekThinking(body, effort)
             provider == AIProvider.OPENROUTER ->
                 reasoningBody(effort, compactRetry)?.let { body.put("reasoning", it) }
             usesFlatReasoningEffort(provider) ->
@@ -149,7 +173,7 @@ object OpenAICompatibleClient {
                 .put("model", model)
                 .put("messages", JSONArray().put(JSONObject().put("role", "user").put("content", content)))
                 .put(tokenLimitParameter(provider, model), maxTokens)
-            putReasoningFields(body, provider, reasoningEffort.takeIf { sendReasoning }, compactRetry)
+            putReasoningFields(body, provider, baseUrl, reasoningEffort.takeIf { sendReasoning }, compactRetry)
 
             val builder = Request.Builder()
                 .url(url)
@@ -245,7 +269,7 @@ object OpenAICompatibleClient {
                 .put("messages", JSONArray().put(JSONObject().put("role", "user").put("content", content)))
                 .put(tokenLimitParameter(provider, model), maxTokens)
                 .put("stream", true)
-            putReasoningFields(body, provider, reasoningEffort, compactRetry)
+            putReasoningFields(body, provider, baseUrl, reasoningEffort, compactRetry)
 
             val builder = Request.Builder()
                 .url(url)

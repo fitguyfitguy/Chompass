@@ -306,6 +306,35 @@ function isOfficialOpenAi(base) {
 }
 
 /**
+ * DeepSeek's own API, matched by exact host: gateways and lookalikes keep
+ * their request shape. Mirrors Android OpenAICompatibleClient.isDeepSeekHost.
+ * @param {string|undefined} baseUrl
+ * @returns {boolean}
+ */
+export function isDeepSeekHost(baseUrl) {
+  try {
+    return new URL(baseUrl || "").hostname === "api.deepseek.com";
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * DeepSeek thinks at effort "high" unless told otherwise. An explicit effort
+ * keeps thinking on for calls without tools; everything else switches it off.
+ * A request with `tools` must return the `reasoning_content` of every earlier
+ * turn or it gets HTTP 400, and openAiMessages does not carry it. Mirrors
+ * Android OpenAICompatibleClient.putDeepSeekThinking.
+ * @param {string|undefined} effort "auto"|"low"|"medium"|"high"
+ * @param {boolean} hasTools
+ * @returns {{reasoning_effort: string}|{thinking: {type: string}}}
+ */
+function deepSeekThinking(effort, hasTools) {
+  if (!hasTools && effort && effort !== "auto") return { reasoning_effort: effort };
+  return { thinking: { type: "disabled" } };
+}
+
+/**
  * True when a URL would send credentials over unencrypted http:// to a
  * non-loopback host. Shared by the settings save-time guard and the dispatch
  * gate. Unparsable URLs fail closed.
@@ -419,6 +448,8 @@ export async function openAiCompatibleSend(config, req) {
     // Official OpenAI takes the flat reasoning_effort field, never OpenRouter's
     // `reasoning` object; its Chat Completions tool calls need reasoning off.
     if (req.tools.length && needsReasoningNoneForTools(model)) body.reasoning_effort = "none";
+  } else if (isDeepSeekHost(base)) {
+    Object.assign(body, deepSeekThinking(config.reasoningEffort, req.tools.length > 0));
   } else {
     const reasoning = openRouterReasoningBody(config.reasoningEffort);
     if (reasoning) body.reasoning = reasoning;
@@ -456,7 +487,8 @@ async function openAiCompatibleSendStreaming(config, req) {
   const reasoning = openRouterReasoningBody(config.reasoningEffort);
   // Official OpenAI never takes OpenRouter's `reasoning` object. Streaming
   // carries no tools, so it needs no reasoning_effort either.
-  if (reasoning && !isOfficialOpenAi(base)) body.reasoning = reasoning;
+  if (isDeepSeekHost(base)) Object.assign(body, deepSeekThinking(config.reasoningEffort, false));
+  else if (reasoning && !isOfficialOpenAi(base)) body.reasoning = reasoning;
   const res = await fetch(`${base}/chat/completions`, {
     method: "POST",
     headers: {
