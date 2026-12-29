@@ -2965,4 +2965,7 @@ macros rééquilibrées au nouveau total calorique</string>
     <string name="progress_sync_scale_reading">Lecture depuis %1$s…</string>
     <string name="progress_sync_scale_done">%1$d nouvelles pesées importées</string>
     <string name="progress_sync_scale_failed">Échec de la synchronisation de la balance : %1$s</string>
-    </resources>
+    <string name="analysis_rerun_failed_snackbar">La nouvelle analyse a échoué. Le résultat précédent est toujours là.</string>
+    <string name="analysis_not_saved">L\'analyse n\'a pas pu être enregistrée. Vérifiez l\'espace de stockage libre, puis réessayez.</string>
+    <string name="analysis_not_saved_input_kept">La photo et la note restent ici jusqu\'à ce que vous réessayiez ou les supprimiez.</string>
+</resources>

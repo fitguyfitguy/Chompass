@@ -540,4 +540,13 @@ export const ar = Object.freeze({
   "goal_phases.error_no_slot": "خطة أنواع أيامك ممتلئة (7 أنواع). افرغ نوعًا أولًا.",
   "goal_phases.adherence_format": "بمعدل {delta}/يوم · صافي {net}",
   "goal_phases.overlap_days": "{count} يومًا مسجلة",
+  "toast.logged": "تم التسجيل: {name}",
+  "entry.constituents.add_manual": "إدخال يدوي",
+  "diary.no_recipes_synced": "لا وصفات بعد. تظهر هنا وصفات تطبيق Android بعد المزامنة.",
+  "entry.correct_hint_ingredients": "صف التغيير، مثل موز بدل التوت. يحدّث الذكاء الاصطناعي المكونات والكمية والقيم الغذائية لتراجعها.",
+  "entry.photo_estimate": "تقدير الصورة",
+  "entry.portion_aria": "الحصة من تقدير الصورة",
+  "entry.variant.change": "تغيير",
+  "entry.variant.name": "{base} مع {toppings}",
+  "entry.variant.suggestions": "من وجبات سابقة",
 });

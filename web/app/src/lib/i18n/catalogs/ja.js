@@ -538,4 +538,13 @@ export const ja = Object.freeze({
   "goal_phases.error_no_slot": "一日タイプのプランが満杯です（7件）。先に空きを作ってください。",
   "goal_phases.adherence_format": "平均 {delta}/日 · 合計 {net}",
   "goal_phases.overlap_days": "記録{count}日",
+  "toast.logged": "記録しました：{name}",
+  "entry.constituents.add_manual": "手動で入力",
+  "diary.no_recipes_synced": "レシピはまだありません。Androidアプリのレシピは、同期後にここに表示されます。",
+  "entry.correct_hint_ingredients": "「ベリーの代わりにバナナ」のように変更内容を入力してください。AIが材料、量、栄養を更新し、保存前に確認できます。",
+  "entry.photo_estimate": "写真からの推定",
+  "entry.portion_aria": "写真から推定した分量",
+  "entry.variant.change": "変更",
+  "entry.variant.name": "{base} + {toppings}",
+  "entry.variant.suggestions": "以前の食事から",
 });

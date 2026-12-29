@@ -7,6 +7,8 @@ import app.chompass.models.MealChange
 import java.time.Instant
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class MealFamilyTest {
@@ -116,6 +118,20 @@ class MealFamilyTest {
         assertEquals("Porridge", splitMealName("Porridge (bez: Banana)").first)
         assertEquals("Porridge", splitMealName("Porridge (Banana hariç)").first)
         assertEquals("C+ Drink" to null, splitMealName("C+ Drink"))
+    }
+
+    @Test
+    fun splitMealName_coversThePatternsOfEveryLanguagePack() {
+        val packs = java.io.File("src/main/res").listFiles { dir -> dir.resolve("strings.xml").exists() }!!
+        assertTrue("found ${packs.size} packs", packs.size >= 17)
+        for (pack in packs) {
+            val xml = pack.resolve("strings.xml").readText()
+            for (key in listOf("change_meal_name_with", "change_meal_name_without")) {
+                val pattern = Regex("""<string name="$key">(.*?)</string>""").find(xml)?.groupValues?.get(1)
+                assertNotNull("${pack.name} $key", pattern)
+                assertEquals("${pack.name} $key", "Porridge", splitMealName(pattern!!.format("Porridge", "Red berries")).first)
+            }
+        }
     }
 
     private fun nameOf(change: MealChange) = changedMealName(change, "%s with %s"::format, "%s without %s"::format)

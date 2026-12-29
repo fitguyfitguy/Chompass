@@ -2956,4 +2956,7 @@ macro-urile reechilibrate la noul total caloric</string>
     <string name="progress_sync_scale_reading">Se citește de la %1$s…</string>
     <string name="progress_sync_scale_done">%1$d cântăriri noi importate</string>
     <string name="progress_sync_scale_failed">Sincronizarea cu cântarul a eșuat: %1$s</string>
-    </resources>
+    <string name="analysis_rerun_failed_snackbar">Analiza nouă a eșuat. Rezultatul anterior este încă disponibil.</string>
+    <string name="analysis_not_saved">Analiza nu a putut fi salvată. Verifică spațiul liber și încearcă din nou.</string>
+    <string name="analysis_not_saved_input_kept">Poza și nota rămân aici până când reîncerci sau renunți la ele.</string>
+</resources>

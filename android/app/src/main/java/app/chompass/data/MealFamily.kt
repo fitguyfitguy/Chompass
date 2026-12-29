@@ -12,12 +12,13 @@ import java.time.Instant
  * change_meal_name_* patterns. "+" serves languages that would inflect the
  * topping after a preposition. Web twin: CONNECTORS in meal-variants.js.
  */
-private val WITH_WORDS = setOf("with", "w/", "mit", "avec", "con", "com", "met", "cu", "z", "с", "+")
+private val WITH_WORDS = setOf("with", "w/", "mit", "avec", "con", "com", "met", "cu", "z", "с", "مع", "+")
 private val WITHOUT_WORDS =
-    setOf("without", "ohne", "sans", "sin", "senza", "sem", "zonder", "fără", "без", "bez", "(bez:")
+    setOf("without", "ohne", "sans", "sin", "senza", "sem", "zonder", "fără", "без", "bez", "(bez:", "(без:", "(बिना:", "بدون")
 
-/** Turkish puts "without" behind the food: "Porridge (berries hariç)". */
-private val WITHOUT_SUFFIX = Regex("""\s+\([^()]*\shariç\)$""")
+/** "Without" behind the food, "Porridge (berries hariç)", or in full-width brackets without spaces. */
+private val WITHOUT_SUFFIX =
+    Regex("""\s+\([^()]*\s(?:hariç|olmadan|제외)\)$|\s*（(?:[^（）]*なし|不含[^（）]*)）$""")
 private val COPY_SUFFIX = Regex("""\s+\(\d+\)$""")
 
 /** "Porridge with berries (2)" -> "Porridge" and "berries". No connector: the name and null. */

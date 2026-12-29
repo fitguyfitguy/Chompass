@@ -538,4 +538,13 @@ export const ko = Object.freeze({
   "goal_phases.error_no_slot": "날 유형 계획이 가득 찼습니다(7개). 먼저 하나를 비우세요.",
   "goal_phases.adherence_format": "평균 {delta}/일 · 순 {net}",
   "goal_phases.overlap_days": "기록된 날 {count}일",
+  "toast.logged": "{name} 기록됨",
+  "entry.constituents.add_manual": "수동 입력",
+  "diary.no_recipes_synced": "아직 레시피가 없어요. Android 앱의 레시피는 동기화 후 여기에 표시돼요.",
+  "entry.correct_hint_ingredients": "베리 대신 바나나처럼 바꿀 내용을 적어 주세요. AI가 재료, 양, 영양 정보를 업데이트하면 검토할 수 있어요.",
+  "entry.photo_estimate": "사진 추정량",
+  "entry.portion_aria": "사진 추정량 대비 비율",
+  "entry.variant.change": "변경",
+  "entry.variant.name": "{base} + {toppings}",
+  "entry.variant.suggestions": "이전 식사에서",
 });

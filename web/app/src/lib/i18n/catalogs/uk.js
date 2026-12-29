@@ -565,4 +565,13 @@ export const uk = Object.freeze({
   "goal_phases.error_no_slot": "План типів днів заповнено (7 типів). Спочатку звільніть один.",
   "goal_phases.adherence_format": "у сер. {delta}/день · разом {net}",
   "goal_phases.overlap_days": "Днів із записами: {count}",
+  "toast.logged": "Внесено: {name}",
+  "entry.constituents.add_manual": "Ввести вручну",
+  "diary.no_recipes_synced": "Рецептів ще немає. Рецепти із застосунку Android з'являться тут після синхронізації.",
+  "entry.correct_hint_ingredients": "Опишіть зміну, наприклад банан замість ягід. ШІ оновить інгредієнти, кількість і поживність, а ви їх перевірите.",
+  "entry.photo_estimate": "Оцінка за фото",
+  "entry.portion_aria": "Частка порції, оціненої за фото",
+  "entry.variant.change": "Змінити",
+  "entry.variant.name": "{base} + {toppings}",
+  "entry.variant.suggestions": "З попередніх прийомів їжі",
 });

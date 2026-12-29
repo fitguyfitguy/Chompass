@@ -538,4 +538,13 @@ export const zh_CN = Object.freeze({
   "goal_phases.error_no_slot": "日类型计划已满（7 个）。请先释放一个。",
   "goal_phases.adherence_format": "日均 {delta} · 合计 {net}",
   "goal_phases.overlap_days": "已记录 {count} 天",
+  "toast.logged": "已记录：{name}",
+  "entry.constituents.add_manual": "手动输入",
+  "diary.no_recipes_synced": "暂无食谱。Android 应用中的食谱会在同步后显示在这里。",
+  "entry.correct_hint_ingredients": "描述要更改的内容，例如用香蕉代替莓果。AI 会更新食材、用量和营养，供你核对。",
+  "entry.photo_estimate": "照片估算",
+  "entry.portion_aria": "照片估算的份量",
+  "entry.variant.change": "更改",
+  "entry.variant.name": "{base} + {toppings}",
+  "entry.variant.suggestions": "来自以往餐食",
 });

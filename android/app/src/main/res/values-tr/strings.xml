@@ -2955,4 +2955,7 @@ makrolar yeni kalori toplamına göre yeniden dengelenir</string>
     <string name="progress_sync_scale_reading">%1$s cihazından okunuyor…</string>
     <string name="progress_sync_scale_done">%1$d yeni tartım içe aktarıldı</string>
     <string name="progress_sync_scale_failed">Tartı senkronizasyonu başarısız: %1$s</string>
-    </resources>
+    <string name="analysis_rerun_failed_snackbar">Yeni analiz başarısız oldu. Önceki sonuç hâlâ duruyor.</string>
+    <string name="analysis_not_saved">Analiz kaydedilemedi. Boş depolama alanını kontrol edip tekrar dene.</string>
+    <string name="analysis_not_saved_input_kept">Fotoğraf ve not, tekrar deneyene veya silene kadar burada kalır.</string>
+</resources>

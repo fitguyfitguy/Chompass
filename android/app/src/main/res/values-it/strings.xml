@@ -2949,4 +2949,7 @@ macro riequilibrate al nuovo totale calorico</string>
     <string name="progress_sync_scale_reading">Lettura da %1$s…</string>
     <string name="progress_sync_scale_done">Importate %1$d nuove pesate</string>
     <string name="progress_sync_scale_failed">Sincronizzazione bilancia non riuscita: %1$s</string>
-    </resources>
+    <string name="analysis_rerun_failed_snackbar">La nuova analisi non è riuscita. Il risultato precedente è ancora disponibile.</string>
+    <string name="analysis_not_saved">Impossibile salvare l\'analisi. Controlla lo spazio libero e riprova.</string>
+    <string name="analysis_not_saved_input_kept">Foto e nota restano qui finché non riprovi o le scarti.</string>
+</resources>

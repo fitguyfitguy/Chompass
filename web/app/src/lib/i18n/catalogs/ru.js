@@ -539,4 +539,13 @@ export const ru = Object.freeze({
   "goal_phases.error_no_slot": "План типов дней заполнен (7 типов). Сначала освободите один.",
   "goal_phases.adherence_format": "в ср. {delta}/день · итого {net}",
   "goal_phases.overlap_days": "Дней с записями: {count}",
+  "toast.logged": "Записано: {name}",
+  "entry.constituents.add_manual": "Ввести вручную",
+  "diary.no_recipes_synced": "Рецептов пока нет. Рецепты из приложения для Android появятся здесь после синхронизации.",
+  "entry.correct_hint_ingredients": "Опишите изменение, например банан вместо ягод. ИИ обновит ингредиенты, количество и пищевую ценность, а вы их проверите.",
+  "entry.photo_estimate": "Оценка по фото",
+  "entry.portion_aria": "Доля порции, оценённой по фото",
+  "entry.variant.change": "Изменить",
+  "entry.variant.name": "{base} + {toppings}",
+  "entry.variant.suggestions": "Из прошлых приёмов пищи",
 });

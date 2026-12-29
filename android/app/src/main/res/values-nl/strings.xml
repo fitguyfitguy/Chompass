@@ -2936,4 +2936,7 @@ macro\'s opnieuw verdeeld over het nieuwe calorieëntotaal</string>
     <string name="progress_sync_scale_reading">Lezen van %1$s…</string>
     <string name="progress_sync_scale_done">%1$d nieuwe metingen geïmporteerd</string>
     <string name="progress_sync_scale_failed">Synchronisatie met weegschaal mislukt: %1$s</string>
-    </resources>
+    <string name="analysis_rerun_failed_snackbar">Nieuwe analyse mislukt. Het eerdere resultaat is er nog.</string>
+    <string name="analysis_not_saved">De analyse kon niet worden opgeslagen. Controleer je vrije opslagruimte en probeer het opnieuw.</string>
+    <string name="analysis_not_saved_input_kept">Foto en notitie blijven hier tot je het opnieuw probeert of ze verwerpt.</string>
+</resources>

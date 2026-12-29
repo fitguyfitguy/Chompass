@@ -13,7 +13,7 @@ import { hasNutrition } from "./chompass-core/constituents.js";
  * languages. Must cover entry.variant.name in every catalog. Android twin:
  * WITH_WORDS in MealFamily.kt.
  */
-const CONNECTORS = ["with", "w/", "mit", "avec", "con", "com", "met", "cu", "z", "с", "+"];
+const CONNECTORS = ["with", "w/", "mit", "avec", "con", "com", "met", "cu", "z", "с", "مع", "+"];
 
 const CONNECTOR_PATTERN = CONNECTORS.map((word) => word.replace("+", "\\+")).join("|");
 

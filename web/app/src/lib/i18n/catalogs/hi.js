@@ -538,4 +538,13 @@ export const hi = Object.freeze({
   "goal_phases.error_no_slot": "आपकी दिन-प्रकार योजना भरी है (7 प्रकार)। पहले एक खाली करें।",
   "goal_phases.adherence_format": "औसत {delta}/दिन · कुल {net}",
   "goal_phases.overlap_days": "{count} दिन दर्ज",
+  "toast.logged": "लॉग किया गया: {name}",
+  "entry.constituents.add_manual": "मैन्युअल रूप से दर्ज करें",
+  "diary.no_recipes_synced": "अभी कोई रेसिपी नहीं। Android ऐप की रेसिपी सिंक के बाद यहाँ दिखेंगी।",
+  "entry.correct_hint_ingredients": "बदलाव बताएँ, जैसे बेरी की जगह केला। AI सामग्री, मात्रा और पोषण अपडेट करता है, जिनकी आप समीक्षा कर सकते हैं।",
+  "entry.photo_estimate": "फ़ोटो से अनुमान",
+  "entry.portion_aria": "फ़ोटो से अनुमानित मात्रा का हिस्सा",
+  "entry.variant.change": "बदलें",
+  "entry.variant.name": "{base} + {toppings}",
+  "entry.variant.suggestions": "पिछले भोजन से",
 });

@@ -538,4 +538,13 @@ export const az = Object.freeze({
   "goal_phases.error_no_slot": "Gün tipi planın doludur (7 tip). Əvvəlcə birini boşalt.",
   "goal_phases.adherence_format": "ort. {delta}/gün · net {net}",
   "goal_phases.overlap_days": "Qeyd olunan gün: {count}",
+  "toast.logged": "Qeyd edildi: {name}",
+  "entry.constituents.add_manual": "Əl ilə daxil et",
+  "diary.no_recipes_synced": "Hələ resept yoxdur. Android tətbiqindəki reseptlər sinxronizasiyadan sonra burada görünür.",
+  "entry.correct_hint_ingredients": "Dəyişikliyi təsvir edin, məsələn, giləmeyvə əvəzinə banan. AI inqrediyentləri, miqdarı və qida dəyərlərini yeniləyir, siz isə yoxlayırsınız.",
+  "entry.photo_estimate": "Fotoya görə təxmin",
+  "entry.portion_aria": "Fotoya görə təxmin edilən porsiyanın payı",
+  "entry.variant.change": "Dəyiş",
+  "entry.variant.name": "{base} + {toppings}",
+  "entry.variant.suggestions": "Əvvəlki yeməklərdən",
 });
