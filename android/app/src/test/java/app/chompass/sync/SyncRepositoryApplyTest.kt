@@ -12,8 +12,14 @@ import java.time.Instant
 import java.time.YearMonth
 import java.time.ZoneId
 import java.util.UUID
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -39,6 +45,7 @@ class SyncRepositoryApplyTest {
     @get:Rule val freshDataStore = FreshDataStoreRule()
     private lateinit var prefs: PreferencesStore
     private lateinit var repo: SyncRepository
+    private val flushScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val zone: ZoneId = ZoneId.of("UTC")
 
     @Before
@@ -49,9 +56,14 @@ class SyncRepositoryApplyTest {
         repo = SyncRepository(
             prefs = prefs,
             appContext = app,
+            scope = flushScope,
             keyStoreProvider = { throw AssertionError("KeyStore must not be resolved here") },
         )
     }
+
+    /** A debounced flush left running would write into the next test's DataStore. */
+    @After
+    fun stopPendingFlush() = runBlocking { flushScope.coroutineContext.job.cancelAndJoin() }
 
     @Test
     fun `a food logged during the sync round-trip survives apply`() = runBlocking {

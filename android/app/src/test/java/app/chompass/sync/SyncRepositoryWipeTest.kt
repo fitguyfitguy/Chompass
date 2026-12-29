@@ -4,8 +4,14 @@ import app.chompass.data.FreshDataStoreRule
 import app.chompass.data.PreferencesStore
 import app.chompass.data.SyncRevision
 import java.util.UUID
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -29,6 +35,7 @@ class SyncRepositoryWipeTest {
     @get:Rule val freshDataStore = FreshDataStoreRule()
     private lateinit var prefs: PreferencesStore
     private lateinit var repo: SyncRepository
+    private val flushScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     @Before
     fun setUp() = runBlocking {
@@ -39,9 +46,14 @@ class SyncRepositoryWipeTest {
         repo = SyncRepository(
             prefs = prefs,
             appContext = app,
+            scope = flushScope,
             keyStoreProvider = { throw AssertionError("KeyStore must not be resolved here") },
         )
     }
+
+    /** A debounced flush left running would write into the next test's DataStore. */
+    @After
+    fun stopPendingFlush() = runBlocking { flushScope.coroutineContext.job.cancelAndJoin() }
 
     @Test
     fun `wipe tombstones survive the pending flush and later touches`() = runBlocking {
