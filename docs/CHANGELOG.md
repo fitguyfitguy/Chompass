@@ -8,6 +8,8 @@ Contributor credits: an entry that ships someone's pull request names them as `b
 
 ## [Unreleased]
 
+## [6.6.4] - 2026-12-29
+
 ### Changed
 
 - **Clear Food Log also clears synced devices** (Android): with WebDAV sync set up, the next sync used to bring the cleared entries back. They now stay deleted, on your other devices too. The dialog says so. By DontBlameMe.
