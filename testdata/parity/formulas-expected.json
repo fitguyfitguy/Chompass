@@ -516,6 +516,59 @@
       }
     },
     {
+      "id": "targets_proteinRate_roundsGrams",
+      "note": "P 1.9*70.3=133.57; F 2000*0.2/9=44.4; C (2000-536-396)/4",
+      "profile": {
+        "sex": "male",
+        "age": 30,
+        "heightCm": 180,
+        "weightKg": 70.3,
+        "bodyFatPercentage": null,
+        "activityLevel": "moderate",
+        "goal": "maintain",
+        "weeklyChangeKg": null,
+        "ketoMode": false,
+        "customCalories": 2000,
+        "proteinTargetMode": "gPerKgTotal",
+        "proteinGramsPerKg": 1.9
+      },
+      "expect": {
+        "targets": {
+          "calories": 2000,
+          "proteinG": 134,
+          "carbsG": 267,
+          "fatG": 44
+        }
+      }
+    },
+    {
+      "id": "targets_proteinRateLbm_measuredLeanMassWins",
+      "note": "P 2.0*62 measured, not 2.0*60 from body fat; C (2000-496-432)/4",
+      "profile": {
+        "sex": "male",
+        "age": 30,
+        "heightCm": 180,
+        "weightKg": 80,
+        "bodyFatPercentage": 0.25,
+        "activityLevel": "moderate",
+        "goal": "maintain",
+        "weeklyChangeKg": null,
+        "ketoMode": false,
+        "measuredLeanMassKg": 62.0,
+        "customCalories": 2000,
+        "proteinTargetMode": "gPerKgLbm",
+        "proteinGramsPerKg": 2.0
+      },
+      "expect": {
+        "targets": {
+          "calories": 2000,
+          "proteinG": 124,
+          "carbsG": 268,
+          "fatG": 48
+        }
+      }
+    },
+    {
       "id": "golden_sparseLogging_calendarDayAverage",
       "kind": "averageDailyIntake",
       "input": {

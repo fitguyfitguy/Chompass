@@ -649,7 +649,7 @@ export class SettingsView extends HTMLElement {
       const proteinIn =
         customProtein ??
         (usesRateMode && proteinGramsPerKg != null
-          ? Math.trunc(proteinGramsPerKg * proteinTargetBasisKg(p))
+          ? Math.round(proteinGramsPerKg * proteinTargetBasisKg(p))
           : effectiveProteinG(p));
       const balanced = rebalanceGoalMacros(
         baseCalories,

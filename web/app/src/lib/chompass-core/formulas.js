@@ -476,9 +476,9 @@ export function ketoNetCarbGoal(profile) {
  */
 export function proteinTargetBasisKg(profile) {
   const mode = profile.proteinTargetMode || "gramsPerDay";
-  const leanFrac = leanMassFraction(profile);
-  if (mode === "gPerKgLbm" && leanFrac != null) {
-    return Math.max(0.1, profile.weightKg * leanFrac);
+  const lbm = leanMassForMacrosKg(profile);
+  if (mode === "gPerKgLbm" && lbm != null) {
+    return Math.max(0.1, lbm);
   }
   return Math.max(0.1, profile.weightKg);
 }
@@ -500,7 +500,7 @@ function isProteinPinned(profile) {
  */
 export function effectiveProteinG(profile) {
   if (usesProteinRate(profile)) {
-    return Math.trunc(Number(profile.proteinGramsPerKg) * proteinTargetBasisKg(profile));
+    return Math.round(Number(profile.proteinGramsPerKg) * proteinTargetBasisKg(profile));
   }
   if (profile.customProtein != null) return Math.trunc(profile.customProtein);
   return proteinGoal(profile);

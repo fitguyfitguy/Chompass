@@ -223,7 +223,7 @@ Standard protein is g/kg of **total** weight (the lean-mass fraction algebra can
 
 **Lean-mass cap:** with a lean-mass basis the standard goal is capped at 2.2 g/kg of lean mass (2.4 while losing), so high-BF profiles do not chase total-weight rates (`UserProfile.standardProteinGoal`). The basis is `UserProfile.leanMassForMacrosKg`: a fresh measured lean mass (scale composition row) wins over `weight × (1 − BF%)`.
 
-**User pin modes** (`ProteinTargetMode`): grams/day (`customProtein`), or g/kg of total weight / lean mass (`proteinGramsPerKg`). Rate modes recompute g/day when weight or BF% changes.
+**User pin modes** (`ProteinTargetMode`): grams/day (`customProtein`), or g/kg of total weight / lean mass (`proteinGramsPerKg`). Rate modes recompute g/day when weight, BF% or measured lean mass changes, rounded to the nearest gram. The lean-mass basis is `leanMassForMacrosKg` (measured first, then BF%), else total weight.
 
 **Keto floor:** `max(standard, 1.6 × proteinBasisWeight, 60 g)`.
 
