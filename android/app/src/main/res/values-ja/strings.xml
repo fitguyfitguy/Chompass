@@ -1189,6 +1189,7 @@
     <string name="import_diary_empty">このファイルにはインポートできる日記の記録がありません。</string>
     <string name="import_diary_failed">インポートに失敗しました：%1$s</string>
     <string name="import_diary_success_count">食品記録を %1$d 件インポートしました。</string>
+    <string name="import_food_you_replaces">以前の Food You インポートの記録を置き換えます: %1$d 件。加えた変更は失われます。</string>
     <string name="import_diary_title">食事日記をインポート（JSON）</string>
     <string name="import_note">送信者と同じ栄養データで記録に追加されます。写真は含まれません。</string>
     <string name="import_sync_failed">同期インポートに失敗しました：%1$s</string>

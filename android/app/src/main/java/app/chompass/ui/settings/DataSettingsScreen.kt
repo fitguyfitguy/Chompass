@@ -8,6 +8,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -73,6 +74,7 @@ fun DataSettingsScreen(
     }
     var pendingBodyMetricsImport by remember { mutableStateOf<BodyMetricsImportResult.Success?>(null) }
     var pendingFoodYouImport by remember { mutableStateOf<FoodYouImportResult.Success?>(null) }
+    var foodYouReplaceCount by remember { mutableIntStateOf(0) }
 
     suspend fun commitDiaryImport(
         result: DiaryImportResult.Success,
@@ -118,9 +120,8 @@ fun DataSettingsScreen(
     }
 
     suspend fun commitFoodYouImport(result: FoodYouImportResult.Success) {
-        val importedEntries = if (result.entries.isEmpty()) 0
-            else container.foodRepository.importEntries(result.entries)
-        result.favorites.forEach { container.foodRepository.upsertFavorite(it) }
+        val importedEntries = container.foodRepository.importReplacing(result.entries, result.skippedIds)
+        container.foodRepository.importFavorites(result.favorites, result.unbrandedKeys)
         val imported = importedEntries + result.favorites.size
         importFoodYouMessage = if (imported <= 0) {
             activityContext.getString(R.string.import_diary_empty)
@@ -273,7 +274,11 @@ fun DataSettingsScreen(
                     }
                 }
                 when (val result = parseResult) {
-                    is FoodYouImportResult.Success -> pendingFoodYouImport = result
+                    is FoodYouImportResult.Success -> {
+                        foodYouReplaceCount =
+                            container.foodRepository.countReplacedByImport(result.entries, result.skippedIds)
+                        pendingFoodYouImport = result
+                    }
                     FoodYouImportResult.EmptyPayload -> {
                         importFoodYouMessage = activityContext.getString(R.string.import_diary_empty)
                     }
@@ -366,6 +371,13 @@ fun DataSettingsScreen(
                 fontSize = 14.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            if (foodYouReplaceCount > 0) {
+                Text(
+                    stringResource(R.string.import_food_you_replaces, foodYouReplaceCount),
+                    fontSize = 14.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
             ChompassDialogActions(
                 primaryText = stringResource(R.string.import_confirm_action),
                 onPrimary = {

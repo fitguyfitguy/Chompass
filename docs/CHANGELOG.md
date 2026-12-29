@@ -33,6 +33,7 @@ Contributor credits: an entry that ships someone's pull request names them as `b
 
 ### Fixed
 
+- **Food You import puts the right foods in your diary** (Android): with a current Food You database, most entries got the name and calories of another food, and later days stayed empty. If you already imported, import the file again: it replaces those entries, including changes you made to them. Foods now carry their brand, such as "Tofu (Brand)", and entries you deleted in Food You stay out. Recipes and quick entries are still not imported. Reported in Codeberg [#234](https://codeberg.org/fitguy/Chompass/issues/234) by @regorxxx
 - **Planned meals stay planned on synced devices** (Android + web): a planned meal arrived on your other devices as eaten and counted toward their calories. It now arrives as planned, and Log now on one device logs it on the others. The web app shows such meals as Planned and can log them. Update all devices: older versions still count a synced plan as eaten. Plans that already arrived as eaten turn back into plans at the next sync, unless you edited them there. By DontBlameMe.
 - **Ingredients stay when saving** (web): saving an entry or logging it again from Saved Meals removed its ingredient list. By DontBlameMe.
 - **Ingredient edits count correctly** (Android + web): adding an ingredient to a logged recipe, or to a food without ingredients, replaced the meal's calories instead of adding to them. By DontBlameMe.

@@ -1528,6 +1528,7 @@
     <string name="import_body_metrics_malformed">Dosya okunamadı: %1$s</string>
     <string name="import_diary_title">Yiyecek Günlüğü JSON\'u İçe Aktar</string>
     <string name="import_diary_success_count">%1$d yiyecek kaydı içe aktarıldı.</string>
+    <string name="import_food_you_replaces">Önceki Food You içe aktarımındaki kayıtları değiştirir: %1$d. Bu kayıtlardaki değişikliklerin kaybolur.</string>
     <string name="import_diary_empty">Bu dosyada içe aktarılacak günlük kaydı yok.</string>
     <string name="import_diary_failed">İçe aktarma başarısız: %1$s</string>
     <string name="export_range">Aralık</string>

@@ -1216,6 +1216,7 @@
     <string name="import_diary_empty">Dit bestand bevat geen dagboekitems om te importeren.</string>
     <string name="import_diary_failed">Importeren mislukt: %1$s</string>
     <string name="import_diary_success_count">%1$d voedingsitems geïmporteerd.</string>
+    <string name="import_food_you_replaces">Vervangt items uit een eerdere Food You-import: %1$d. Je wijzigingen daarin gaan verloren.</string>
     <string name="import_diary_title">Voedingsdagboek importeren (JSON)</string>
     <string name="import_note">Wordt aan je logboek toegevoegd met de exacte voedingswaarden van de afzender. Geen foto inbegrepen.</string>
     <string name="import_sync_failed">Sync-import mislukt: %1$s</string>

@@ -1225,6 +1225,7 @@
     <string name="import_diary_empty">此文件没有可导入的日记条目。</string>
     <string name="import_diary_failed">导入失败：%1$s</string>
     <string name="import_diary_success_count">已导入 %1$d 条食物记录。</string>
+    <string name="import_food_you_replaces">将替换之前从 Food You 导入的条目：%1$d 条。你对它们的修改会丢失。</string>
     <string name="import_diary_title">导入饮食日记（JSON）</string>
     <string name="import_note">以发送方的确切营养数据添加到你的记录。不包含照片。</string>
     <string name="import_sync_failed">同步导入失败：%1$s</string>

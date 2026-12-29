@@ -1189,6 +1189,7 @@
     <string name="import_diary_empty">이 파일에는 가져올 일기 기록이 없어요.</string>
     <string name="import_diary_failed">가져오기 실패: %1$s</string>
     <string name="import_diary_success_count">음식 기록 %1$d개를 가져왔어요.</string>
+    <string name="import_food_you_replaces">이전 Food You 가져오기 항목을 대체합니다: %1$d개. 해당 항목에서 변경한 내용은 사라집니다.</string>
     <string name="import_diary_title">음식 일기 가져오기(JSON)</string>
     <string name="import_note">보낸 사람과 동일한 정확한 영양 데이터로 내 기록에 추가돼요. 사진은 포함되지 않아요.</string>
     <string name="import_sync_failed">동기화 가져오기 실패: %1$s</string>

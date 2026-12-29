@@ -1260,6 +1260,7 @@
     <string name="import_diary_empty">В этом файле нет записей дневника для импорта.</string>
     <string name="import_diary_failed">Не удалось импортировать: %1$s</string>
     <string name="import_diary_success_count">Импортировано записей о еде: %1$d.</string>
+    <string name="import_food_you_replaces">Заменяет записи из прошлого импорта Food You: %1$d. Ваши изменения в них будут потеряны.</string>
     <string name="import_diary_title">Импорт дневника питания (JSON)</string>
     <string name="macro_goal_of">из %1$d%2$s</string>
     <string name="macro_status_goal_reached">Цель достигнута</string>
