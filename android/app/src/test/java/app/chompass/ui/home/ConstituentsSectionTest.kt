@@ -1,5 +1,10 @@
 package app.chompass.ui.home
 
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import app.chompass.models.microsCompositionSignature
+import app.chompass.models.FoodSource
+import app.chompass.models.FoodEntry
 import app.chompass.models.FoodConstituent
 import app.chompass.models.ServingUnitOption
 import org.junit.Assert.assertEquals
@@ -96,5 +101,54 @@ class ConstituentsSectionTest {
         assertEquals(150.0, commit.bases[1].servingSizeGrams, 0.001)
         assertEquals(250.0, commit.baseSum, 0.001)
         assertEquals(500.0, commit.displaySum, 0.001)
+    }
+
+    // -- 0 g means "weight unknown"
+
+    private val unknown = gramsRow("Oats", 0.0).copy(calories = 200)
+
+    @Test
+    fun commit_unknownWeightCountsInTotalsAndKeepsServing() {
+        val commit = commitConstituentDisplayEdit(listOf(unknown, gramsRow("Banana", 90.0)), scale = 1.0)
+        assertEquals(290, commit.baseAggregate!!.calories)
+        assertEquals(0.0, commit.baseSum, 0.0) // 0 = the host leaves the serving unchanged
+        assertEquals(0.0, commit.displaySum, 0.0)
+    }
+
+    @Test
+    fun commit_removingAnUnknownWeightRowLowersTheTotals() {
+        val before = listOf(unknown, unknown.copy(name = "Berries", calories = 40))
+        assertEquals(240, commitConstituentDisplayEdit(before, 1.0).baseAggregate!!.calories)
+        assertEquals(200, commitConstituentDisplayEdit(before.dropLast(1), 1.0).baseAggregate!!.calories)
+    }
+
+    @Test
+    fun commit_scalingKeepsUnknownWeightRows() {
+        val commit = commitConstituentDisplayEdit(listOf(unknown, gramsRow("Banana", 90.0)), scale = 2.0)
+        assertEquals(listOf(100, 45), commit.bases.map { it.calories })
+        assertEquals(145, commit.baseAggregate!!.calories)
+    }
+
+    @Test
+    fun commit_rowsWithoutAnyNutritionKeepTheMealTotals() {
+        val imported = FoodConstituent("Flour", 0, 0.0, 0.0, 0.0, servingSizeGrams = 0.0)
+        assertNull(commitConstituentDisplayEdit(listOf(imported), 1.0).baseAggregate)
+    }
+
+    @Test
+    fun photoIsUsedOnlyWhileItShowsTheIngredients() {
+        val rows = listOf(gramsRow("Oats", 50.0), gramsRow("Berries", 80.0))
+        val saved = FoodEntry(
+            name = "Porridge", calories = 130, protein = 1.0, carbs = 1.0, fat = 1.0,
+            source = FoodSource.SNAP_FOOD, constituents = rows,
+            microsCompositionSignature = microsCompositionSignature(rows),
+        )
+        assertTrue(photoMatchesIngredients(saved, rows))
+        assertFalse(photoMatchesIngredients(saved, rows.dropLast(1)))
+        // Edited and saved earlier: the stored mix no longer matches its signature.
+        val edited = saved.copy(constituents = rows.dropLast(1))
+        assertFalse(photoMatchesIngredients(edited, edited.constituents))
+        assertFalse(photoMatchesIngredients(saved.copy(photoOutdated = true), rows))
+        assertTrue(photoMatchesIngredients(edited, edited.constituents, imageFilename = "new.jpg"))
     }
 }

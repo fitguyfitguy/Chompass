@@ -672,7 +672,6 @@
     <string name="queue_run_with">実行に使用…</string>
     <string name="queue_last_attempt">最終試行: %1$s · %2$s</string>
     <string name="queue_run_with_direct_note">「%1$s」を直接使用しました。フォールバックプロファイルはスキップされました。</string>
-    <string name="queue_run_refused_busy">別の解析がすでに実行中です。終了するまで待ってから、エントリをもう一度実行してください。</string>
     <string name="widget_all_metrics_label">Chompass 今日</string>
     <string name="widget_all_metrics_description">今日のカロリー・タンパク質・炭水化物・脂質を1つのウィジェットで確認。</string>
     <string name="settings_needs_health_connect">Health Connectが必要</string>
@@ -754,17 +753,7 @@
     <string name="manual_active_subtitle">散歩、サイクリング、ワークアウトなどで消費したカロリーを追加。「アクティブ消費を予算に追加」がオンのとき、今日の予算が延長されます。</string>
     <string name="manual_active_title">アクティブ消費を記録</string>
     <string name="meal_photos_add_label">ラベルを追加</string>
-    <string name="meal_photos_confirm_back">編集を続ける</string>
-    <string name="meal_photos_confirm_continue">このまま分析</string>
-    <string name="meal_photos_confirm_no_note">メモがありません。量や説明がないとAI推定の精度が下がります。このまま続けますか？</string>
-    <string name="meal_photos_confirm_one_photo">写真が1枚のみ。別角度や栄養成分表示の2枚目があると精度が上がることが多いです。1枚のまま続けますか？</string>
-    <string name="meal_photos_confirm_sparse">メモもなく写真も1枚のみ。精度を上げるにはヒントやラベル写真を追加するか、このまま続けてください。</string>
-    <string name="meal_photos_confirm_title">今すぐ分析しますか？</string>
-    <string name="meal_photos_dont_ask_note">メモの確認を今後表示しない</string>
     <string name="meal_photos_note_section">これは何ですか？</string>
-    <string name="meal_photos_skip_note">メモをスキップして分析</string>
-    <string name="meal_photos_subtitle">短いメモと、必要なら2枚目の写真（栄養成分表示など）を追加し、分析をタップ。確認後にAIが開始します。</string>
-    <string name="meal_photos_subtitle_note_optional">必要なら別の写真やヒントを追加し、分析をタップ。確認後にAIが開始します。</string>
     <string name="meal_photos_title">分析前</string>
     <string name="on_device_model_accuracy_notice">これらのモデルはクラウドAIほど正確ではありません。カロリーの誤差、見落とし、写真の読み取り不良が起こり得ます。特に小型の E2B モデルで顕著です。信頼性の高い記録にはクラウドプロバイダーが推奨です。</string>
     <string name="on_device_model_device_notice">Pixel 9a（GrapheneOS）でテスト済み。他の端末、特に低スペックや非 Tensor ハードウェアは未検証で、遅いか非対応の可能性があります。クラウドプロバイダーの方が安全です。</string>
@@ -801,8 +790,6 @@
     <string name="settings_offline_index_wifi_only">Wi-Fiのみでダウンロード</string>
     <string name="settings_offline_index_wifi_only_desc">オフにしない限り、パックのダウンロードは従量制でない接続を待ちます。</string>
     <string name="settings_offline_index_license_footer">パックのデータ：Open Food Facts（オープンデータベースライセンス）とUSDA FoodData Central（パブリックドメイン）。パックはこのプロジェクトのリリースページから一度だけダウンロードされます。スキャン自体が新しい問い合わせを送ることはありません。削除するにはダウンロード済みのパックをタップしてください。</string>
-    <string name="settings_photo_note_prompt">写真メモを求める</string>
-    <string name="settings_photo_note_prompt_footer">オンにすると、分析前に写真入力でメモ欄が強調表示されます。メモなしでも確認して続行できます。</string>
     <string name="settings_progress_default_range">進捗のデフォルト期間</string>
     <string name="about_app_version">アプリのバージョン</string>
     <string name="about_asset_credits">オープンソースとアセット</string>
@@ -2581,12 +2568,6 @@
         <item>昼食</item>
         <item>夕食</item>
         <item>スケジュール</item>
-    </string-array>
-    <string-array name="settings_search_kw_photo_note_prompt">
-        <item>写真</item>
-        <item>求める</item>
-        <item>メモ</item>
-        <item>説明</item>
     </string-array>
     <string-array name="settings_search_kw_meal_constituents">
         <item>材料</item>

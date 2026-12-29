@@ -15,6 +15,14 @@ data class WaterQuickPresets(
             amountsMl.distinct().size == amountsMl.size &&
             amountsMl == amountsMl.sorted()
 
+    /** Index of the amount quick-log controls start on: the middle preset. */
+    val defaultIndex: Int
+        get() = (amountsMl.size / 2).coerceAtMost(amountsMl.lastIndex).coerceAtLeast(0)
+
+    /** One-tap amount for the Home row and the water history sheet. */
+    val defaultAmountMl: Int
+        get() = validatedOrDefault().let { it.amountsMl[it.defaultIndex] }
+
     fun validatedOrDefault(): WaterQuickPresets = if (isValid) this else Default
 
     companion object {

@@ -310,6 +310,16 @@ class HealthConnectManager(private val context: Context) {
     suspend fun readWeights(from: Instant, to: Instant): List<ExternalWeight> =
         reader.readWeights(from, to)
 
+    /** Whether Health Connect holds the record Chompass wrote for this entry. */
+    suspend fun hasOwnWeight(entry: WeightEntry): Boolean =
+        readWeights(entry.date.minusSeconds(1), entry.date.plusSeconds(1))
+            .any { ownRecordId(it.clientRecordId) == entry.id }
+
+    /** Body-fat twin of [hasOwnWeight]. */
+    suspend fun hasOwnBodyFat(entry: BodyFatEntry): Boolean =
+        readBodyFats(entry.date.minusSeconds(1), entry.date.plusSeconds(1))
+            .any { ownRecordId(it.clientRecordId) == entry.id }
+
     suspend fun writeBodyFat(entry: BodyFatEntry): Boolean = writer.writeBodyFat(entry)
 
     suspend fun deleteBodyFat(entryId: UUID): Boolean = writer.deleteBodyFat(entryId)

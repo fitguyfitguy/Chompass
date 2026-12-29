@@ -99,7 +99,7 @@ class QueueRunWithOverrideTest {
         val s = AnalysisQueueStore(root)
         val a = item()
         s.upsert(a.copy(lastAttemptProfile = "LM Studio", lastAttemptModel = "qwen2-vl-7b"))
-        s.markFailed(a.id, "connection refused")
+        s.update(a.id) { it.failed("connection refused") }
         val failed = s.item(a.id)!!
         assertEquals(QueueStatus.PENDING, failed.status)
         assertEquals("connection refused", failed.error)

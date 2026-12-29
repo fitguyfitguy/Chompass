@@ -6,7 +6,7 @@ import { displayUnit, entryServingEcho, formatQuantity } from "../lib/chompass-c
 import { computeFastingState, nextFastStartMillis, FastingPhase } from "../lib/chompass-core/fasting-state.js";
 import { microOrNull } from "../lib/chompass-core/constituents.js";
 import { openSheet } from "../lib/ui/sheet.js";
-import { openConfirm, openInfo, openInput, openWheelDialog } from "../lib/ui/dialog.js";
+import { openInfo, openInput, openWheelDialog } from "../lib/ui/dialog.js";
 import {
   historyTemplates,
   frequentFoodGroups,
@@ -20,7 +20,7 @@ import {
   toPrefill,
 } from "../lib/saved-meals.js";
 import { weekDates as weekDatesForPrefs, guessMealTypeFromPrefs } from "../lib/meal-schedule.js";
-import { listRecipes, logRecipe } from "../lib/recipes.js";
+import { listRecipes, logRecipe, recipeAsFood } from "../lib/recipes.js";
 import { mealShareText } from "../lib/meal-share.js";
 import {
   normalizeHomeTopNutrients,
@@ -81,7 +81,8 @@ import { pinEntryAiMode } from "./entry-form.js";
 import { maybeShowFillGapsBanner } from "./fill-gaps-view.js";
 import { FILL_GAPS_ENABLED } from "../lib/fill-gaps.js";
 import { chevronLeft, chevronRight } from "../lib/icons.js";
-import { showToast, showUndoToast } from "../lib/ui/toast.js";
+import { showToast } from "../lib/ui/toast.js";
+import { deleteEntryWithUndo, logEntryWithUndo } from "../lib/ui/entry-undo.js";
 import { MEAL_ORDER, mealLabel } from "../lib/meal-label.js";
 
 // nutritionGoalPercent / nutritionGoalText live in lib/home-nutrients.js,
@@ -97,6 +98,16 @@ function mealOrderFor(entries) {
   return known.concat(extra);
 }
 const WATER_PRESETS = [250, 500, 750];
+
+/**
+ * Review route that opens a saved food with its ingredients for changing.
+ * Nothing is logged until the user taps Log.
+ * @param {string} date
+ * @param {Record<string, any>} food
+ */
+function changeFoodHash(date, food) {
+  return `#/entry/new?date=${date}&fromSaved=1&change=1&prefill=${encodeURIComponent(JSON.stringify(food))}`;
+}
 
 const HOME_DATE_KEY = "chompass-home-date";
 
@@ -540,8 +551,6 @@ export class DiaryView extends HTMLElement {
     super();
     this.date = loadHomeDate();
     this.fabOpen = false;
-    /** @type {import('../lib/chompass-core/models.js').FoodEntry|null} */
-    this._undoEntry = null;
     /** @type {ReturnType<typeof openSheet> | null} */
     this._sheet = null;
     /** @type {string|null} */
@@ -1235,7 +1244,7 @@ export class DiaryView extends HTMLElement {
         return;
       }
       item.style.transition = "";
-      if (dx < -88) this.deleteEntry(entry);
+      if (dx < -88) void deleteEntryWithUndo(entry);
       else if (dx > 88) {
         const nowFav = await toggleFavorite(entry);
         showToast(nowFav ? t("diary.added_to_favorites") : t("diary.removed_from_favorites"));
@@ -1383,15 +1392,9 @@ export class DiaryView extends HTMLElement {
       sheet.close();
       this.duplicateEntry(entry);
     });
-    sheet.body.querySelector('[data-act="del"]')?.addEventListener("click", async () => {
+    sheet.body.querySelector('[data-act="del"]')?.addEventListener("click", () => {
       sheet.close();
-      const ok = await openConfirm({
-        title: t("diary.delete_entry_title"),
-        message: t("diary.delete_entry_confirm", { name: entry.name }),
-        confirmLabel: t("action.delete"),
-        danger: true,
-      });
-      if (ok) this.deleteEntry(entry);
+      void deleteEntryWithUndo(entry);
     });
     sheet.body.querySelector('[data-act="meal"]')?.addEventListener("click", () => {
       sheet.close();
@@ -1447,14 +1450,17 @@ export class DiaryView extends HTMLElement {
     const speech = createSpeechCapture();
     const relogRows = await quickRelogRows(10);
     const relogChip = (e, key) => `
-               <button type="button" class="add-food-relog-chip" data-relog="${key}" role="listitem">
+               <div class="add-food-relog-item" role="listitem">
+               <button type="button" class="add-food-relog-chip" data-relog="${key}">
                  <span class="add-food-relog-chip__emoji" aria-hidden="true">${e.emoji ? escapeHtml(String(e.emoji)) : "🍽"}</span>
                  <span class="add-food-relog-chip__text">
                    <strong>${escapeHtml(e.name)}</strong>
                    <span class="add-food-relog-chip__kcal">${formatEnergy(Math.round(e.calories), unit)}</span>
                  </span>
                  <span class="add-food-relog-chip__add" aria-hidden="true">+</span>
-               </button>`;
+               </button>
+               <button type="button" class="add-food-relog-change" data-relog-change="${key}" aria-label="${escapeAttr(`${t("entry.variant.change")}: ${e.name}`)}">${escapeHtml(t("entry.variant.change"))}</button>
+               </div>`;
     const relogRow = (entries, prefix) =>
       entries.length === 0
         ? ""
@@ -1560,21 +1566,26 @@ export class DiaryView extends HTMLElement {
       this.startVoiceNote();
     });
 
+    /** @param {string|null} key "r-0" / "f-2" */
+    const relogEntry = (key) => {
+      const [prefix, idx] = String(key ?? "").split("-");
+      return (prefix === "f" ? relogRows.frequents : relogRows.recents)[Number(idx)];
+    };
+    sheet.body.querySelectorAll("[data-relog-change]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const entry = relogEntry(btn.getAttribute("data-relog-change"));
+        if (entry) go(changeFoodHash(this.date, toPrefill(entry)));
+      });
+    });
     sheet.body.querySelectorAll("[data-relog]").forEach((btn) => {
       btn.addEventListener("click", async () => {
-        const key = btn.getAttribute("data-relog") || "";
-        const dash = key.indexOf("-");
-        const prefix = dash >= 0 ? key.slice(0, dash) : "";
-        const idx = Number(dash >= 0 ? key.slice(dash + 1) : key);
-        const list = prefix === "f" ? relogRows.frequents : relogRows.recents;
-        const entry = list[idx];
+        const entry = relogEntry(btn.getAttribute("data-relog"));
         if (!entry) return;
         sheet.close();
         const mealType = guessMealTypeFromPrefs(appPrefs);
         const now = new Date();
         const time = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
-        await foodEntries.put(duplicatedForLogging(entry, this.date, time, mealType));
-        this.render();
+        await logEntryWithUndo(duplicatedForLogging(entry, this.date, time, mealType));
       });
     });
 
@@ -1685,6 +1696,7 @@ export class DiaryView extends HTMLElement {
         return `
         <div class="progressive-meal-row" data-item-id="${escapeAttr(item.id)}">
           <div class="progressive-meal-row__text">
+            <strong>${escapeHtml(item.analysis.name)}</strong><br/>
             <span>${formatEnergy(Math.round(item.analysis.calories), unit)}${
           serving != null
             ? ` · ${escapeHtml(serving)}`
@@ -1859,6 +1871,7 @@ export class DiaryView extends HTMLElement {
                       <strong>${escapeHtml(r.label)}</strong><br/>
                       <span class="recents-meta">${escapeHtml(r.meta)}</span>
                     </button>
+                    <button type="button" class="saved-row__edit" data-change-food aria-label="${escapeAttr(`${t("entry.variant.change")}: ${r.label}`)}">${escapeHtml(t("entry.variant.change"))}</button>
                     ${
                       r.favEditId
                         ? `<button type="button" class="saved-row__edit" data-edit-favorite="${escapeAttr(r.favEditId)}" aria-label="${t("diary.edit_saved_food")}" title="${t("diary.edit_saved_food")}">✎</button>`
@@ -1870,6 +1883,13 @@ export class DiaryView extends HTMLElement {
               </div>`
         : `<p class="empty-state" style="padding:1rem 0;"${listAttr}>${t("diary.nothing")}</p>`;
 
+    /** @param {Record<string, any>} food */
+    const openChange = (food) => {
+      sheet.close();
+      parentSheet.close();
+      location.hash = changeFoodHash(this.date, food);
+    };
+
     const bindPrefills = (root) => {
       root.querySelectorAll("[data-prefill]").forEach((btn) => {
         btn.addEventListener("click", () => {
@@ -1879,6 +1899,12 @@ export class DiaryView extends HTMLElement {
           sheet.close();
           parentSheet.close();
           location.hash = `#/entry/new?date=${this.date}&fromSaved=1&prefill=${encodeURIComponent(JSON.stringify(prefill))}`;
+        });
+      });
+      root.querySelectorAll("[data-change-food]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const raw = btn.closest(".saved-row")?.querySelector("[data-prefill]")?.getAttribute("data-prefill");
+          if (raw) openChange(JSON.parse(raw));
         });
       });
     };
@@ -1922,20 +1948,29 @@ export class DiaryView extends HTMLElement {
                   ${recipeList
                     .map(
                       (r) => `
-                    <button type="button" data-recipe-id="${r.id}">
+                    <div class="saved-row">
+                    <button type="button" class="saved-row__main" data-recipe-id="${r.id}">
                       <strong>${escapeHtml(r.name)}</strong><br/>
                       <span class="recents-meta">${t("diary.recipe_ingredients_kcal", { count: r.ingredients.length, kcal: formatNumber(energyQuantity(r.ingredients.reduce((s, i) => s + Math.round(i.baseCalories * (i.quantityScale ?? 1)), 0), unit)), unit: energyUnitLabel(unit) })}</span>
-                    </button>`,
+                    </button>
+                    <button type="button" class="saved-row__edit" data-change-recipe="${escapeAttr(r.id)}" aria-label="${escapeAttr(`${t("entry.variant.change")}: ${r.name}`)}">${escapeHtml(t("entry.variant.change"))}</button>
+                    </div>`,
                     )
                     .join("")}
                 </div>`
-              : `<p class="empty-state" style="padding:1rem 0;">${t("diary.no_recipes")}</p>`
+              : `<p class="empty-state" style="padding:1rem 0;">${t("diary.no_recipes_synced")}</p>`
           }`;
         root.querySelectorAll("[data-seg]").forEach((btn) => {
           btn.addEventListener("click", async () => {
             segment = /** @type {any} */ (btn.getAttribute("data-seg"));
             await prefs.save({ lastSavedMealsSegment: segment });
             renderTab();
+          });
+        });
+        root.querySelectorAll("[data-change-recipe]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const recipe = recipeList.find((r) => r.id === btn.getAttribute("data-change-recipe"));
+            if (recipe) openChange(recipeAsFood(recipe));
           });
         });
         root.querySelectorAll("[data-recipe-id]").forEach((btn) => {
@@ -2414,17 +2449,6 @@ export class DiaryView extends HTMLElement {
   async duplicateEntry(entry) {
     await foodEntries.put(duplicatedForLogging(entry, this.date));
     this.render();
-  }
-
-  async deleteEntry(entry) {
-    this._undoEntry = entry;
-    await foodEntries.delete(entry.id);
-    this.render();
-    showUndoToast(t("toast.deleted"), async () => {
-      if (this._undoEntry) await foodEntries.put(this._undoEntry);
-      this._undoEntry = null;
-      this.render();
-    });
   }
 
   /**

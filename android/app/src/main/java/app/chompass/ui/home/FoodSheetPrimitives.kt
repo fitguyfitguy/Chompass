@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -40,6 +41,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.Button
 import androidx.compose.material3.TextButton
@@ -123,7 +125,9 @@ internal fun SheetReviewToolbar(
     secondaryLabel: String? = null,
     primaryEnabled: Boolean = true,
     onPrimary: (() -> Unit)? = null,
-    onSecondary: (() -> Unit)? = null
+    onSecondary: (() -> Unit)? = null,
+    /** Extra control at the end of the bar, e.g. an overflow menu. */
+    trailing: (@Composable () -> Unit)? = null,
 ) {
     val compact = LocalConfiguration.current.screenWidthDp < 380
     val outerPadding = if (compact) 8.dp else 14.dp
@@ -179,6 +183,7 @@ internal fun SheetReviewToolbar(
                 Text(primaryText, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
+        trailing?.invoke()
     }
 }
 
@@ -257,6 +262,12 @@ internal fun SheetStickyPrimaryBar(
     textActionLabel: String? = null,
     onTextAction: (() -> Unit)? = null,
     textActionEnabled: Boolean = true,
+    /** Outlined action on the same row as the primary, left of it. */
+    secondaryLabel: String? = null,
+    onSecondary: (() -> Unit)? = null,
+    secondaryEnabled: Boolean = true,
+    /** Line above the buttons, inside the bar. */
+    header: (@Composable () -> Unit)? = null,
 ) {
     val isDark = isDarkTheme()
     val hairline = MaterialTheme.colorScheme.outlineVariant
@@ -280,6 +291,7 @@ internal fun SheetStickyPrimaryBar(
                 .padding(horizontal = 20.dp, vertical = 10.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
+            header?.invoke()
             if (textActionLabel != null && onTextAction != null) {
                 TextButton(
                     onClick = {
@@ -294,9 +306,28 @@ internal fun SheetStickyPrimaryBar(
             }
             val shape = MaterialTheme.shapes.extraLarge
             val primaryInteraction = remember { MutableInteractionSource() }
+            Row(
+                Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+            if (secondaryLabel != null && onSecondary != null) {
+                OutlinedButton(
+                    onClick = {
+                        MagnitudeDrafts.commitAll()
+                        onSecondary()
+                    },
+                    enabled = secondaryEnabled,
+                    shape = shape,
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                    modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                ) {
+                    Text(secondaryLabel, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                }
+            }
             Box(
                 Modifier
-                    .fillMaxWidth()
+                    .weight(1f)
                     .clip(shape)
                     .pressScale(primaryInteraction, enabled = primaryEnabled)
                     .background(MaterialTheme.colorScheme.primary)
@@ -319,6 +350,7 @@ internal fun SheetStickyPrimaryBar(
                     fontSize = 16.sp,
                     fontWeight = FontWeight.SemiBold,
                 )
+            }
             }
         }
     }
@@ -491,6 +523,8 @@ internal fun ServingQuantityCard(
     /** Fired when the expanded quantity editor collapses (input blur) so hosts
      *  on the draft-while-typing model can resolve the pending draft. */
     onQuantityEditingDone: (() -> Unit)? = null,
+    /** Fired after a typed quantity was committed. Wheel moves pass through many values and do not. */
+    onQuantityTyped: (() -> Unit)? = null,
     /** #159: expand the card and focus the typed amount on first open. */
     focusAmountOnOpen: Boolean = false,
     /** Collapsed summary insets. Ingredient cards pass a tighter value; meal-level callers keep the default. */
@@ -696,6 +730,7 @@ internal fun ServingQuantityCard(
                             intStep = if (selectedOption.isGramUnit) servingWheelStepGrams else 1,
                             showSelectionHighlight = !showUnitWheel,
                             initialTyped = focusAmountOnOpen,
+                            onTyped = onQuantityTyped,
                             modifier = if (showUnitWheel) Modifier.weight(1.4f) else Modifier.fillMaxWidth(),
                         )
                         if (showUnitWheel) {

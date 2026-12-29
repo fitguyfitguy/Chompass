@@ -54,10 +54,12 @@ class PendingFoodAnalysisDraftRecoveryTest {
             targetDate = LocalDate.of(2026, 9, 4),
             createdAt = Instant.parse("2026-09-04T10:00:00Z"),
             awaitingReview = true,
+            portionPreConfirmed = true,
         )
         val encoded = json.encodeToString(PendingFoodAnalysisDraft.serializer(), draft)
         val decoded = json.decodeFromString(PendingFoodAnalysisDraft.serializer(), encoded)
         assertTrue(decoded.awaitingReview)
+        assertTrue(decoded.portionPreConfirmed)
         assertEquals("Chicken rice", decoded.analysis.name)
         assertEquals("a.jpg", decoded.imageFilename)
         assertEquals(FoodSource.SNAP_FOOD, decoded.source)
@@ -67,6 +69,7 @@ class PendingFoodAnalysisDraftRecoveryTest {
     fun freshDraftDefaultsToNotAwaitingReview() {
         val draft = PendingFoodAnalysisDraft(analysis = analysis())
         assertFalse(draft.awaitingReview)
+        assertFalse(draft.portionPreConfirmed)
     }
 
     // Startup image prune: the reference set must cover every photo of a

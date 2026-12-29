@@ -709,7 +709,6 @@
     <string name="queue_run_with">使用…运行</string>
     <string name="queue_last_attempt">上次尝试：%1$s · %2$s</string>
     <string name="queue_run_with_direct_note">已直接使用“%1$s”，已跳过备用配置文件。</string>
-    <string name="queue_run_refused_busy">另一个分析已在运行中。请等待其完成，然后再次运行该条目。</string>
     <string name="widget_all_metrics_label">Chompass 今天</string>
     <string name="widget_all_metrics_description">在一个小部件中查看今天的卡路里、蛋白质、碳水和脂肪。</string>
     <string name="settings_needs_health_connect">需要 Health Connect</string>
@@ -791,17 +790,7 @@
     <string name="manual_active_subtitle">添加步行、骑行或锻炼消耗的热量。开启“将活动消耗加入预算”时，会延长今日预算。</string>
     <string name="manual_active_title">记录活动消耗</string>
     <string name="meal_photos_add_label">添加标签</string>
-    <string name="meal_photos_confirm_back">继续编辑</string>
-    <string name="meal_photos_confirm_continue">仍然分析</string>
-    <string name="meal_photos_confirm_no_note">还没有备注。没有数量或描述时，AI 估算不太准确。仍然继续？</string>
-    <string name="meal_photos_confirm_one_photo">只有一张照片。第二张（另一角度或营养标签）通常更有帮助。仍用一张照片继续？</string>
-    <string name="meal_photos_confirm_sparse">没有备注且只有一张照片。添加提示或标签照片以获得更好估算，或仍然继续。</string>
-    <string name="meal_photos_confirm_title">现在分析？</string>
-    <string name="meal_photos_dont_ask_note">不再询问备注</string>
     <string name="meal_photos_note_section">这是什么？</string>
-    <string name="meal_photos_skip_note">跳过备注并分析</string>
-    <string name="meal_photos_subtitle">添加简短备注，可选第二张照片（如营养标签），然后点分析。确认后 AI 才会开始。</string>
-    <string name="meal_photos_subtitle_note_optional">如需可再添加照片或提示，然后点分析。确认后 AI 才会开始。</string>
     <string name="meal_photos_title">分析前</string>
     <string name="on_device_model_accuracy_notice">这些模型不如云端 AI 准确。可能出现热量错误、遗漏项目或照片识别不佳，较小的 E2B 模型尤其明显。可靠记录仍建议使用云端提供商。</string>
     <string name="on_device_model_device_notice">已在 Pixel 9a（GrapheneOS）上测试。其他设备，尤其是较低配置或非 Tensor 硬件，尚未验证，可能更慢或不支持；云端提供商更安全。</string>
@@ -838,8 +827,6 @@
     <string name="settings_offline_index_wifi_only">仅通过 Wi-Fi 下载</string>
     <string name="settings_offline_index_wifi_only_desc">除非关闭此开关，数据包下载会等待不计流量的网络。</string>
     <string name="settings_offline_index_license_footer">数据包内容：Open Food Facts（开放数据库许可）和 USDA FoodData Central（公有领域）。数据包从本项目的发布页面一次性下载；扫描本身不会向任何新地方发送查询。点按已下载的数据包即可移除。</string>
-    <string name="settings_photo_note_prompt">要求填写照片备注</string>
-    <string name="settings_photo_note_prompt_footer">开启后，照片录入在分析前会突出备注字段。你仍可确认并继续，无需备注。</string>
     <string name="settings_progress_default_range">进度默认范围</string>
     <string name="about_app_version">应用版本</string>
     <string name="about_asset_credits">开源代码与资源</string>
@@ -2615,12 +2602,6 @@
         <item>午餐</item>
         <item>晚餐</item>
         <item>时间表</item>
-    </string-array>
-    <string-array name="settings_search_kw_photo_note_prompt">
-        <item>照片</item>
-        <item>询问</item>
-        <item>备注</item>
-        <item>描述</item>
     </string-array>
     <string-array name="settings_search_kw_meal_constituents">
         <item>配料</item>

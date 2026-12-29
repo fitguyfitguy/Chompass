@@ -288,23 +288,8 @@ internal object Keys {
         val GEMINI_GOOGLE_SEARCH_ENABLED = booleanPreferencesKey("geminiGoogleSearchEnabled")
         /** OpenRouter reasoning-effort setting; missing = AUTO (current behavior). */
         val OPENROUTER_REASONING_EFFORT = stringPreferencesKey("openrouterReasoningEffort")
-        /**
-         * When true, photo staging does not require a text note before Analyze
-         * (user opted out after repeatedly skipping).
-         */
-        val SKIP_PHOTO_NOTE_PROMPT = booleanPreferencesKey("skipPhotoNotePrompt")
-        /** Consecutive photo analyzes submitted with an empty note while the prompt was on. */
-        val PHOTO_NOTE_SKIP_COUNT = intPreferencesKey("photoNoteSkipCount")
-        /**
-         * User confirmed the sparse “Analyze now?” staging dialog (blank note +
-         * single photo) once; later noteless single-photo analyzes skip it.
-         */
-        val PHOTO_ANALYZE_CONFIRM_ACKNOWLEDGED = booleanPreferencesKey("photoAnalyzeConfirmAcknowledged")
-        /**
-         * How many photo staging Analyzes the user has completed. Used to show
-         * the accuracy tip card for the first few entries, then collapse to Info.
-         */
-        val PHOTO_ACCURACY_GUIDE_COUNT = intPreferencesKey("photoAccuracyGuideCount")
+        /** Fresh camera photos skip the staging sheet and go straight to analysis. Default false. */
+        val PHOTO_EXPRESS_ANALYZE = booleanPreferencesKey("photoExpressAnalyze")
         /** Opt-in meal ingredient breakdown from AI (off for on-device / weak models). */
         val MEAL_CONSTITUENTS_ENABLED = booleanPreferencesKey("mealConstituentsEnabled")
         /**

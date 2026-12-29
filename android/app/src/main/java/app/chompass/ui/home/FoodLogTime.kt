@@ -93,6 +93,13 @@ internal fun pasteMealType(
     PasteTime.Original -> sourceMealType
 }
 
+/**
+ * Edit-sheet Duplicate: a new row eaten at [now]. Never planned, even when the
+ * source row is, and never stamped on the (possibly future) day being viewed.
+ */
+internal fun FoodEntry.duplicatedAsEatenNow(now: Instant, mealType: String): FoodEntry =
+    duplicatedForLogging(now, mealType).copy(planned = false)
+
 /** Planned iff mode is on and this is a plan action (plan-for-day or the meal prep toggle) or the entry is stamped after now. */
 internal fun plannedFor(
     mode: Boolean,

@@ -664,7 +664,6 @@ bilirsən?</string>
     <string name="queue_run_with">Bununla işə sal…</string>
     <string name="queue_last_attempt">Son cəhd: %1$s · %2$s</string>
     <string name="queue_run_with_direct_note">«%1$s» birbaşa istifadə olundu — ehtiyat profil atlandı.</string>
-    <string name="queue_run_refused_busy">Başqa bir təhlil artıq işləyir. Bitməsini gözləyin, sonra qeydi yenidən işə salın.</string>
     <string name="widget_all_metrics_label">Chompass Bu gün</string>
     <string name="widget_all_metrics_description">Bu günün kalorilərini, zülalını, karbohidratını və yağını bir vidcetdə gör.</string>
     <string name="settings_needs_health_connect">Health Connect tələb olunur</string>
@@ -746,17 +745,7 @@ bilirsən?</string>
     <string name="manual_active_subtitle">Gəzinti, sürmə və ya məşqdən yanan kaloriləri əlavə et. «Aktiv yanmanı büdcəyə əlavə et» aktiv olanda bu günkü büdcəni genişləndirir.</string>
     <string name="manual_active_title">Aktiv yanmanı qeyd et</string>
     <string name="meal_photos_add_label">Etiket əlavə et</string>
-    <string name="meal_photos_confirm_back">Redaktəyə davam et</string>
-    <string name="meal_photos_confirm_continue">Yenə də təhlil et</string>
-    <string name="meal_photos_confirm_no_note">Hələ qeyd yoxdur. Miqdar və ya təsvir olmadan AI təxminləri daha az dəqiqdir. Yenə də davam edilsin?</string>
-    <string name="meal_photos_confirm_one_photo">Yalnız bir foto. İkinci çəkiliş (başqa bucaq və ya qidalanma etiketi) tez-tez kömək edir. Bir foto ilə davam edilsin?</string>
-    <string name="meal_photos_confirm_sparse">Qeyd yoxdur və yalnız bir foto. Daha yaxşı təxmin üçün məsləhət və ya etiket fotosu əlavə et, yaxud davam et.</string>
-    <string name="meal_photos_confirm_title">İndi təhlil edilsin?</string>
-    <string name="meal_photos_dont_ask_note">Qeyd soruşulmasın</string>
     <string name="meal_photos_note_section">Bu nədir?</string>
-    <string name="meal_photos_skip_note">Qeydi keç və təhlil et</string>
-    <string name="meal_photos_subtitle">Qısa qeyd və istəyə bağlı ikinci foto (məs. qidalanma etiketi) əlavə et, sonra Təhlil et düyməsinə toxun. AI yalnız təsdiqlədikdən sonra başlayır.</string>
-    <string name="meal_photos_subtitle_note_optional">İstəsən başqa foto və ya məsləhət əlavə et, sonra Təhlil et. AI yalnız təsdiqlədikdən sonra başlayır.</string>
     <string name="meal_photos_title">Təhlil etmədən əvvəl</string>
     <string name="on_device_model_accuracy_notice">Bu modellər bulud AI qədər dəqiq deyil. Yanlış kalori, buraxılmış elementlər və ya zəif foto oxunuşu gözlə, xüsusilə kiçik E2B modeli ilə. Etibarlı qeyd üçün bulud provayderləri tövsiyə olunan standartdır.</string>
     <string name="on_device_model_device_notice">Pixel 9a (GrapheneOS) üzərində sınaqdan keçib. Digər cihazlar, xüsusilə aşağı səviyyəli və ya Tensor olmayan avadanlıq, hələ yoxlanmayıb və daha yavaş və ya dəstəklənməyə bilər; orada bulud provayderi daha etibarlıdır.</string>
@@ -793,8 +782,6 @@ bilirsən?</string>
     <string name="settings_offline_index_wifi_only">Yalnız Wi-Fi ilə yüklə</string>
     <string name="settings_offline_index_wifi_only_desc">Bunu söndürmədiyiniz halda bağlama yükləmələri limitsiz şəbəkəni gözləyir.</string>
     <string name="settings_offline_index_license_footer">Bağlama məlumatları: Open Food Facts (Açıq Baza Lisenziyası) və USDA FoodData Central (ictimai mülkiyyət). Bağlamalar bu layihənin buraxılış səhifəsindən bir dəfə yüklənir; skanlar heç bir yerə yeni sorğu göndərmir. Yüklənmiş bağlamanı silmək üçün ona toxun.</string>
-    <string name="settings_photo_note_prompt">Foto qeydi soruş</string>
-    <string name="settings_photo_note_prompt_footer">Aktiv olanda foto qeydi Təhlil etmədən əvvəl qeyd sahəsini vurğulayır. Qeyd olmadan da təsdiqləyib davam edə bilərsən.</string>
     <string name="settings_progress_default_range">Tərəqqi standart aralığı</string>
     <string name="about_app_version">Tətbiq versiyası</string>
     <string name="about_asset_credits">Açıq mənbə və resurslar</string>
@@ -2585,12 +2572,6 @@ makrolar yeni kalori cəminə uyğun yenidən tarazlaşdırılır</string>
         <item>nahar</item>
         <item>şam yeməyi</item>
         <item>cədvəl</item>
-    </string-array>
-    <string-array name="settings_search_kw_photo_note_prompt">
-        <item>foto</item>
-        <item>soruş</item>
-        <item>qeyd</item>
-        <item>təsvir et</item>
     </string-array>
     <string-array name="settings_search_kw_meal_constituents">
         <item>inqrediyentlər</item>

@@ -113,6 +113,19 @@ data class FoodEntry(
      * older bucket JSON decodable.
      */
     val planned: Boolean = false,
+    /**
+     * [favoriteKey] of the meal this one was changed from ("porridge" for a
+     * "Porridge with banana" logged through Change). Groups variants in Recents
+     * and feeds topping suggestions. Local DataStore only; never serialized into
+     * diary export / sync / meal-share (planned precedent).
+     */
+    val variantOf: String? = null,
+    /**
+     * True once the ingredients were changed away from what the photo shows, so
+     * Reanalyze must not read the photo again. Local DataStore only; never
+     * serialized into diary export / sync / meal-share (planned precedent).
+     */
+    val photoOutdated: Boolean = false,
 ) {
     /**
      * Stable identity for Favorites / Frequent / Recents dedup.
@@ -178,8 +191,18 @@ data class FoodEntry(
         constituents = constituents,
         productMetadata = productMetadata,
         microsCompositionSignature = microsCompositionSignature,
+        variantOf = variantOf,
+        photoOutdated = photoOutdated,
     )
 }
+
+/** Recorded weight of the whole entry, or null when it was never known. */
+fun FoodEntry.portionGrams(): Double? = ServingUnitOption.recordedPortionGrams(
+    recordedServingGrams = servingSizeGrams,
+    selectedUnit = selectedServingUnit,
+    selectedQuantity = selectedServingQuantity,
+    options = servingUnitOptions,
+)?.takeIf { it > 0 }
 
 /**
  * kcal + macro totals over a set of entries, plus fiber/sugar for sites that

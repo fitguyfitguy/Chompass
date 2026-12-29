@@ -44,11 +44,31 @@ class RecipeRepository(
         for (recipe in incoming) sync?.touch(recipe.id, "recipe")
     }
 
-    suspend fun deleteRecipe(recipe: Recipe) {
+    /** Returns the position the recipe had (-1 when it was not stored), for [restoreRecipe]. */
+    suspend fun deleteRecipe(recipe: Recipe): Int {
+        var index = -1
         prefs.editListPref(Keys.RECIPES, Recipe.serializer()) { current ->
+            index = current.indexOfFirst { it.id == recipe.id }
             current.filterNot { it.id == recipe.id }
         }
         sync?.tombstone(recipe.id, "recipe")
+        return index
+    }
+
+    /**
+     * Undo of [deleteRecipe]: the same recipe back at [index]. Does nothing for
+     * a negative index (nothing was deleted) or when the id is stored again.
+     */
+    suspend fun restoreRecipe(recipe: Recipe, index: Int) {
+        if (index < 0) return
+        prefs.editListPref(Keys.RECIPES, Recipe.serializer()) { current ->
+            if (current.any { it.id == recipe.id }) {
+                current
+            } else {
+                current.toMutableList().apply { add(index.coerceAtMost(size), recipe) }
+            }
+        }
+        sync?.touch(recipe.id, "recipe")
     }
 
     suspend fun moveRecipe(from: Int, to: Int) {

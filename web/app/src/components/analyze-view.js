@@ -211,6 +211,7 @@ export class AnalyzeView extends HTMLElement {
                  .map(
                    (r) => `
                  <button type="button" data-recent='${escapeAttr(JSON.stringify(r))}' ${inputsDisabled}>
+                  <strong>${escapeHtml(r.name)}</strong><br/>
                   <span class="recents-meta">${formatEnergy(Math.round(r.calories), this._energyUnit)} · ${Math.round(r.proteinG)}P / ${Math.round(r.carbsG)}C / ${Math.round(r.fatG)}F</span>
                  </button>`,
                  )
@@ -509,7 +510,8 @@ export class AnalyzeView extends HTMLElement {
           estimate: this.mode === "photo" ? DEMO_PLATE_ESTIMATE : undefined,
         });
         if (generation !== this.analysisGeneration || ac.signal.aborted) return;
-        location.hash = `#/entry/new?date=${this.date}&prefill=${encodeURIComponent(JSON.stringify(estimate))}`;
+        const prefill = { ...estimate, photoEstimate: this.mode === "photo" };
+        location.hash = `#/entry/new?date=${this.date}&prefill=${encodeURIComponent(JSON.stringify(prefill))}`;
         return;
       }
       const { loadProviderKey } = await import("../lib/ai/key-storage.js");
@@ -555,7 +557,8 @@ export class AnalyzeView extends HTMLElement {
       });
 
       if (generation !== this.analysisGeneration || ac.signal.aborted) return;
-      location.hash = `#/entry/new?date=${this.date}&prefill=${encodeURIComponent(JSON.stringify(estimate))}`;
+      const prefill = { ...estimate, photoEstimate: images.length > 0 };
+      location.hash = `#/entry/new?date=${this.date}&prefill=${encodeURIComponent(JSON.stringify(prefill))}`;
     } catch (err) {
       if (generation !== this.analysisGeneration) return;
       if (isAbortError(err) || ac.signal.aborted) {

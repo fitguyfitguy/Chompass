@@ -8,6 +8,43 @@ Contributor credits: an entry that ships someone's pull request names them as `b
 
 ## [Unreleased]
 
+### Added
+
+- **Change a saved meal before logging** (Android + web): every saved food and recipe has a Change button. Remove an ingredient, tap a topping you used before, then log. The original stays as it is. By DontBlameMe.
+- **Tell AI what is different** (Android): in Change, type for example "banana instead of berries" and check the new ingredients before logging. By DontBlameMe.
+- **Usual foods come first** (Android + web): foods you usually log around this time lead the recent foods. On Android, variants of one meal share a row. By DontBlameMe.
+- **Log several foods at once** (Android): tap Select in Add Food, pick saved foods and recipes, then log them together with one Undo. By DontBlameMe.
+- **Combine foods into one meal** (Android): selected foods open as one meal, so you can check amounts and name before logging. By DontBlameMe.
+- **Portion buttons for photo estimates** (Android + web): set a photo result to ½, ¾, 1, 1½ or 2 portions with one tap. By DontBlameMe.
+- **Keep using the app during an analysis** (Android): swipe the sheet away and Home shows when the result is ready. The next analysis waits in line and starts by itself. Nothing is logged until you review it. By DontBlameMe.
+- **Analyze right after taking a photo** (Android): a new setting, off by default, skips the note screen for camera photos. By DontBlameMe.
+- **Log water from Home** (Android): the water row has a + for your usual amount. The water history can log too, and logging or deleting an amount can be undone. By DontBlameMe.
+- **Duplicate, copy or delete from the edit sheet** (Android): a new menu logs a copy for today, copies the entry to another day or deletes it with Undo. By DontBlameMe.
+- **More options when a barcode is not found** (Android): scan again, photograph the label or enter the food manually. By DontBlameMe.
+
+### Changed
+
+- **Photos analyze without a confirmation** (Android): Analyze starts right away, with or without a note. The "Ask for a photo note" setting is gone and the note field is always visible. By DontBlameMe.
+- **Undo instead of a confirmation** (Android + web): deleting a weight, body fat or measurement entry or a recipe on Android, or a diary entry on the web, happens at once and can be undone. By DontBlameMe.
+- **Search when adding an ingredient** (Android + web): on Android it covers your foods and the databases, on the web your saved foods. Manual entry is still there. By DontBlameMe.
+- **Save a note without AI** (Android): changing a note keeps Save as the main button, with Correct with AI beside it. By DontBlameMe.
+- **Add Food says when text goes to AI** (Android): a labelled row appears while you type. By DontBlameMe.
+
+### Fixed
+
+- **Ingredients stay when saving** (web): saving an entry or logging it again from Saved Meals removed its ingredient list. By DontBlameMe.
+- **Ingredient edits count correctly** (Android + web): adding an ingredient to a logged recipe, or to a food without ingredients, replaced the meal's calories instead of adding to them. By DontBlameMe.
+- **Photos and notes are no longer lost** (Android): canceling an analysis, or starting one while another ran, dropped them. They now stay in the analysis queue. Keep in the discard dialog also keeps the note and weight. By DontBlameMe.
+- **Cancel stops the AI request** (Android): it kept running in the background. By DontBlameMe.
+- **Adding a photo to a queued analysis keeps the first one** (Android). By DontBlameMe.
+- **AI corrections know the ingredients** (Android + web): Reanalyze and Ask AI to correct sent only the name and amount. On Android, the ingredients are sent when no photo is used, and a photo that no longer matches the meal is left out. By DontBlameMe.
+- **Reanalyze opens its note field** (Android): tapping it did nothing when it was already selected. By DontBlameMe.
+- **Help when camera access is off** (Android): photo entry offers the gallery or the app settings, and the barcode scanner the app settings. By DontBlameMe.
+- **A shared photo waits for Analyze** (Android): after a canceled gallery pick, the next photo shared into the app went to the AI provider at once. By DontBlameMe.
+- **Turning AI off stops a running analysis** (Android): photo or text could still go to the fallback provider. By DontBlameMe.
+- **Unknown weights stay unknown** (web): saving an entry without a weight stored 100 g. By DontBlameMe.
+- **Small logging fixes** (web): barcode results use the current meal, saved meals use the current time, and recent foods and meal items show their names. By DontBlameMe.
+
 ## [6.6.4] - 2026-12-29
 
 ### Changed

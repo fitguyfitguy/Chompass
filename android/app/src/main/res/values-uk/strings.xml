@@ -397,20 +397,8 @@
     <string name="photo_accuracy_guide_cd">Як покращити точність фото</string>
     <string name="camera_scale_tip_message">Порада: поклади поруч виделку, руку або монету. Це допомагає оцінити розмір порції.</string>
     <string name="meal_photos_title">Перед аналізом</string>
-    <string name="meal_photos_subtitle">Додай коротку нотатку і, за бажанням, друге фото (наприклад, етикетку), потім натисни «Аналізувати». ШІ запускається лише після твого підтвердження.</string>
-    <string name="meal_photos_subtitle_note_optional">Додай ще фото чи підказку, якщо хочеш, потім «Аналізувати». ШІ запускається лише після твого підтвердження.</string>
     <string name="meal_photos_add_label">Додати етикетку</string>
     <string name="meal_photos_note_section">Що це?</string>
-    <string name="meal_photos_skip_note">Пропустити нотатку й аналізувати</string>
-    <string name="meal_photos_dont_ask_note">Більше не питати нотатку</string>
-    <string name="meal_photos_confirm_title">Аналізувати зараз?</string>
-    <string name="meal_photos_confirm_no_note">Нотатки немає. Оцінки ШІ менш точні без кількості або опису. Все одно продовжити?</string>
-    <string name="meal_photos_confirm_one_photo">Лише одне фото. Другий кадр (інший ракурс або етикетка) часто допомагає. Продовжити з одним фото?</string>
-    <string name="meal_photos_confirm_sparse">Немає нотатки і лише одне фото. Додай підказку або фото етикетки для точнішої оцінки, або продовж?</string>
-    <string name="meal_photos_confirm_continue">Все одно аналізувати</string>
-    <string name="meal_photos_confirm_back">Продовжити редагування</string>
-    <string name="settings_photo_note_prompt">Питати нотатку до фото</string>
-    <string name="settings_photo_note_prompt_footer">Увімкнувши, фото-внесення підсвічує поле нотатки перед аналізом. Ти все одно можеш підтвердити й продовжити без нотатки.</string>
     <string name="voice_listening">Слухаю...</string>
     <string name="voice_tap_to_start">Натисни мікрофон, щоб почати</string>
     <string name="voice_transcribing_format">Розпізнаємо через %1$s...</string>
@@ -614,7 +602,6 @@
     <string name="queue_run_with">Запустити через…</string>
     <string name="queue_last_attempt">Остання спроба: %1$s · %2$s</string>
     <string name="queue_run_with_direct_note">«%1$s» використано безпосередньо — резервний профіль пропущено.</string>
-    <string name="queue_run_refused_busy">Інший аналіз уже виконується. Дочекайтеся його завершення, а потім запустіть запис ще раз.</string>
     <string name="settings_needs_health_connect">Потребує Health Connect</string>
     <string name="settings_energy_goals_info">Увімкнувши, Chompass використовує виміряні спалені калорії з Health Connect, 14-денне середнє активної та базової енергії, як орієнтир підтримання ваги під час розрахунку цілей, замість формульної оцінки. Для визначення спалених калорій ШІ не використовується. Потребує Health Connect. Працює з кнопкою «Перерахувати» та з адаптивними цілями.</string>
     <string name="settings_adaptive_goals_info">Приблизно раз на тиждень, коли ти відкриваєш застосунок, Chompass автоматично повторює повний розрахунок цілей, той самий, що й кнопка «Перерахувати», на основі профілю, нещодавнього журналу їжі та тренду ваги. Якщо «Енерговитрати» ввімкнено, використовується виміряний розхід як орієнтир підтримання. Якщо ШІ недоступний, пропускається мовчки. Вимкнення повертає значення з часу до першої зміни адаптивними цілями. Це не медична порада.</string>
@@ -2534,12 +2521,6 @@ LBM = вага × (1 − %жиру)</string>
         <item>обід</item>
         <item>вечеря</item>
         <item>розклад</item>
-    </string-array>
-    <string-array name="settings_search_kw_photo_note_prompt">
-        <item>фото</item>
-        <item>питати</item>
-        <item>нотатка</item>
-        <item>опис</item>
     </string-array>
     <string-array name="settings_search_kw_meal_constituents">
         <item>інгредієнти</item>

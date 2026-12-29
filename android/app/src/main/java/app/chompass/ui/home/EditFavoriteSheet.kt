@@ -106,8 +106,7 @@ fun EditFavoriteSheet(
     /** Reanalyze/Recalculate: full AI overwrite of the draft fields. */
     onReprocess: suspend (
         updatedNote: String,
-        /** RECALCULATE only: the sheet's current edited mix the estimate runs over; null = Reanalyze (stored entry + note). */
-        editedMix: FoodEntry?,
+        request: ReprocessRequest,
         onProgress: (FoodAnalysisProgress) -> Unit,
     ) -> FoodAnalysis,
     /** Fill-missing analysis: text-only; result merges into empty fields only. */
@@ -208,6 +207,8 @@ fun EditFavoriteSheet(
     var servingMenuExpanded by remember { mutableStateOf(false) }
     var editableEmoji by remember(currentBaseEntry) { mutableStateOf(currentBaseEntry.emoji) }
     var editableImageFilename by remember(currentBaseEntry) { mutableStateOf(currentBaseEntry.imageFilename) }
+    val photoCurrent = photoMatchesIngredients(currentBaseEntry, editableConstituents, editableImageFilename)
+    val photoOutdated = editableImageFilename != null && !photoCurrent
     var showIconPicker by remember { mutableStateOf(false) }
     var iconPickError by remember { mutableStateOf<String?>(null) }
     val isDark = isDarkTheme()
@@ -279,6 +280,7 @@ fun EditFavoriteSheet(
                     ),
                     emoji = editableEmoji,
                     imageFilename = editableImageFilename,
+                    photoOutdated = photoOutdated,
                 )
             )
     }
@@ -327,8 +329,12 @@ fun EditFavoriteSheet(
             reprocessPartial = null
             val before = currentBaseEntry
             try {
-                val editedMix = if (aiActionMode == AiActionMode.RECALCULATE) buildUpdated() else null
-                val newAnalysis = onReprocess(noteText, editedMix) { progress ->
+                val request = if (aiActionMode == AiActionMode.RECALCULATE) {
+                    ReprocessRequest.Recalculate(buildUpdated())
+                } else {
+                    ReprocessRequest.Reanalyze(buildUpdated(), usePhoto = photoCurrent)
+                }
+                val newAnalysis = onReprocess(noteText, request) { progress ->
                     when (progress) {
                         is FoodAnalysisProgress.Phase -> reprocessPhase = progress.phase
                         is FoodAnalysisProgress.Partial -> {
@@ -375,6 +381,8 @@ fun EditFavoriteSheet(
                         emoji = newAnalysis.emoji,
                         constituents = newAnalysis.constituents,
                         microsCompositionSignature = app.chompass.models.microsCompositionSignature(newAnalysis.constituents),
+                        imageFilename = request.entry.imageFilename,
+                        photoOutdated = request.entry.photoOutdated,
                     ).let { newAnalysis.toMicronutrients().applyTo(it) }
                 }
                 editableCalories = newAnalysis.calories
@@ -822,6 +830,7 @@ fun EditFavoriteSheet(
                                     scale,
                                 ),
                                 optionalGoals = optionalGoals,
+                                mealForBaseRow = ::buildUpdated,
                                 expanded = constituentsExpanded,
                                 onExpandedChange = { constituentsExpanded = it },
                                 onRowsChange = { displayRows ->
@@ -874,6 +883,7 @@ fun EditFavoriteSheet(
                                             aiModeOverride = mode
                                             if (!showAiCorrectBody) aiCorrectExpanded = true
                                         },
+                                        onReselect = { if (!showAiCorrectBody) aiCorrectExpanded = true },
                                         label = { mode ->
                                             stringResource(
                                                 when (mode) {
@@ -914,6 +924,14 @@ fun EditFavoriteSheet(
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                                 lineHeight = 18.sp,
                                             )
+                                            if (photoOutdated) {
+                                                Text(
+                                                    stringResource(R.string.edit_reprocess_photo_outdated),
+                                                    fontSize = 13.sp,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    lineHeight = 18.sp,
+                                                )
+                                            }
                                         } else if (aiActionMode != AiActionMode.REANALYZE && !isReprocessing) {
                                             Text(
                                                 stringResource(

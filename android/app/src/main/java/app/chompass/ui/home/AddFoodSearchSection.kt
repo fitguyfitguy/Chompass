@@ -161,6 +161,8 @@ internal fun AddFoodQueryRow(
     onTrackersToggle: () -> Unit = {},
     /** Quick-log rows revealed by the pill; null when no tracker renders. */
     trackersContent: (@Composable () -> Unit)? = null,
+    /** Select mode: the tools leave the sheet, so they hide while foods are picked. */
+    toolsVisible: Boolean = true,
 ) {
     val submit: (String) -> Unit = { text ->
         if (text.isNotBlank() && aiFeaturesEnabled) onAnalyze(text.trim())
@@ -212,7 +214,7 @@ internal fun AddFoodQueryRow(
                             IconButton(onClick = { submit(query) }) {
                                 Icon(
                                     Icons.Filled.AutoAwesome,
-                                    contentDescription = stringResource(R.string.action_analyze),
+                                    contentDescription = stringResource(R.string.cd_analyze_with_ai),
                                     tint = MaterialTheme.colorScheme.primary,
                                     modifier = Modifier.size(20.dp),
                                 )
@@ -235,6 +237,7 @@ internal fun AddFoodQueryRow(
             },
             modifier = fieldModifier,
         )
+        if (!toolsVisible) return@Column
         Spacer(Modifier.height(8.dp))
         // Labelled pills under the field rather than bare glyphs beside it:
         // these are the three ways in that are not typing, and they read as
@@ -553,7 +556,15 @@ internal fun AddFoodSuggestionList(
     modifier: Modifier = Modifier,
     onPick: (FoodSuggestion) -> Unit,
     onReview: (FoodSuggestion) -> Unit,
+    /** Opens the Change sheet for a saved food or recipe. */
+    onChange: (FoodSuggestion) -> Unit = {},
+    selection: FoodSelection = FoodSelection(),
+    onSelectionChange: ((FoodSelection) -> FoodSelection) -> Unit = {},
 ) {
+    val selecting = selection.active
+    val startSelecting = { onSelectionChange { it.start() } }
+    // Collapsed variants the user opened, by row key.
+    var expandedRows by remember { mutableStateOf(emptySet<String>()) }
     val sections = remember(suggestions, searching) {
         if (searching) groupSuggestions(suggestions) else emptyList()
     }
@@ -595,7 +606,10 @@ internal fun AddFoodSuggestionList(
     val lastIdentity = remember { mutableStateOf(listIdentity) }
     val armed = remember { mutableStateOf(false) }
     LaunchedEffect(scrolled, worthExpanding, sheetState, listIdentity) {
-        if (sheetState == null) return@LaunchedEffect
+        if (sheetState == null) {
+            armed.value = false
+            return@LaunchedEffect
+        }
         if (lastIdentity.value != listIdentity) {
             lastIdentity.value = listIdentity
             armed.value = false
@@ -641,17 +655,28 @@ internal fun AddFoodSuggestionList(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             if (searching) {
-                localSections.forEach { section ->
+                localSections.forEachIndexed { index, section ->
                     item(key = "section:${section.group.name}") {
-                        AddFoodSectionLabel(section.group)
+                        AddFoodSectionLabel(
+                            section.group,
+                            trailing = when {
+                                index > 0 -> null
+                                // Keeps the heading's height when the button goes.
+                                selecting -> { { Spacer(Modifier.height(48.dp)) } }
+                                else -> { { FoodSelectButton(startSelecting) } }
+                            },
+                        )
                     }
                     items(section.rows, key = { it.key }, contentType = { it.kind }) { suggestion ->
                         AddFoodSuggestionRow(
                             suggestion = suggestion,
                             onClick = { onPick(suggestion) },
                             onLongClick = { onReview(suggestion) },
+                            onChange = { onChange(suggestion) },
                             planningMode = planningMode,
                             onPlanSuggestion = onPlanSuggestion,
+                            selected = if (selecting) suggestion in selection else null,
+                            onToggleSelected = { onSelectionChange { it.toggle(suggestion) } },
                         )
                     }
                 }
@@ -660,10 +685,16 @@ internal fun AddFoodSuggestionList(
                 // to look" instead of trailing the verdict after the offer.
                 // Superseded by the unreachable note: "OFF is down" is not
                 // "nothing matched", so the generic no-match line would lie.
-                if (localSections.isEmpty() && databaseRows.isEmpty() &&
-                    !networkPending && !networkUnreachable
+                if (localSections.isEmpty() &&
+                    (selecting || (databaseRows.isEmpty() && !networkPending && !networkUnreachable))
                 ) {
                     item(key = "empty") { AddFoodEmptyLine(R.string.saved_meals_no_match) }
+                }
+                // Database rows need a portion check, so select mode replaces
+                // the whole block with the reason they are gone.
+                if (selecting) {
+                    item(key = "select_no_database") { AddFoodEmptyLine(R.string.add_food_select_no_database) }
+                    return@ChompassSheetLazyColumn
                 }
                 // Always, matched or not. The label lands ahead of its rows so
                 // a wait has somewhere to show and the rows fill in underneath
@@ -731,13 +762,32 @@ internal fun AddFoodSuggestionList(
                     )
                 }
             } else {
-                items(suggestions, key = { it.key }, contentType = { it.kind }) { suggestion ->
+                if (suggestions.isNotEmpty()) {
+                    item(key = "select") { FoodSelectHeader(selecting, startSelecting) }
+                }
+                val lines = suggestions.flatMap { row ->
+                    val variants = (row as? FoodSuggestion.SavedFood)?.variants.orEmpty()
+                    listOf(row to false) + if (row.key in expandedRows) variants.map { it to true } else emptyList()
+                }
+                items(lines, key = { it.first.key }, contentType = { it.first.kind }) { (suggestion, isVariant) ->
                     AddFoodSuggestionRow(
                         suggestion = suggestion,
                         onClick = { onPick(suggestion) },
                         onLongClick = { onReview(suggestion) },
+                        onChange = { onChange(suggestion) },
+                        modifier = if (isVariant) Modifier.padding(start = 16.dp) else Modifier,
+                        variantsExpanded = suggestion.key in expandedRows,
+                        onToggleVariants = {
+                            expandedRows = if (suggestion.key in expandedRows) {
+                                expandedRows - suggestion.key
+                            } else {
+                                expandedRows + suggestion.key
+                            }
+                        },
                         planningMode = planningMode,
                         onPlanSuggestion = onPlanSuggestion,
+                        selected = if (selecting) suggestion in selection else null,
+                        onToggleSelected = { onSelectionChange { it.toggle(suggestion) } },
                     )
                 }
                 if (suggestions.isEmpty()) {
@@ -995,6 +1045,13 @@ private fun AddFoodSuggestionRow(
     /** Meal planning mode: saved rows carry a Plan-for-a-day action. */
     planningMode: Boolean = false,
     onPlanSuggestion: ((FoodSuggestion) -> Unit)? = null,
+    onChange: () -> Unit = {},
+    variantsExpanded: Boolean = false,
+    onToggleVariants: () -> Unit = {},
+    /** Null outside select mode; there a tap toggles the row instead of logging it. */
+    selected: Boolean? = null,
+    onToggleSelected: () -> Unit = {},
+    modifier: Modifier = Modifier,
 ) {
     val isDark = isDarkTheme()
     val shape = MaterialTheme.shapes.large
@@ -1003,18 +1060,32 @@ private fun AddFoodSuggestionRow(
     val reviewLabel = stringResource(R.string.sheet_review_food)
     val rowInteraction = remember { MutableInteractionSource() }
     Row(
-        Modifier
+        modifier
             .fillMaxWidth()
             .clip(shape)
             .pressScale(rowInteraction)
-            .background(fill)
-            .border(0.5.dp, border, shape)
-            .combinedClickable(
-                interactionSource = rowInteraction,
-                indication = null,
-                onClick = onClick,
-                onLongClick = onLongClick,
-                onLongClickLabel = reviewLabel,
+            .background(
+                if (selected == true) MaterialTheme.colorScheme.primary.copy(alpha = 0.10f) else fill,
+            )
+            .border(0.5.dp, if (selected == true) MaterialTheme.colorScheme.primary else border, shape)
+            .then(
+                if (selected != null) {
+                    Modifier.toggleable(
+                        value = selected,
+                        interactionSource = rowInteraction,
+                        indication = null,
+                        role = Role.Checkbox,
+                        onValueChange = { onToggleSelected() },
+                    )
+                } else {
+                    Modifier.combinedClickable(
+                        interactionSource = rowInteraction,
+                        indication = null,
+                        onClick = onClick,
+                        onLongClick = onLongClick,
+                        onLongClickLabel = reviewLabel,
+                    )
+                },
             )
             .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -1055,7 +1126,15 @@ private fun AddFoodSuggestionRow(
                     maxLines = 1,
                 )
             }
+            if (suggestion is FoodSuggestion.SavedFood) {
+                VariantsToggle(suggestion.variants.size, variantsExpanded, onToggleVariants)
+            }
         }
+        if (selected != null) {
+            FoodSelectMark(selected)
+            return@Row
+        }
+        if (suggestion !is FoodSuggestion.DatabaseHit) ChangeMealButton(onChange)
         // Plan action (meal planning mode): saved meals/recipes only — a
         // database hit is not yet anything the app remembers to plan with.
         if (planningMode && onPlanSuggestion != null &&
@@ -1221,7 +1300,7 @@ private fun AddFoodMoreButton(
     }
 }
 
-private fun suggestionEmoji(suggestion: FoodSuggestion): String? = when (suggestion) {
+internal fun suggestionEmoji(suggestion: FoodSuggestion): String? = when (suggestion) {
     is FoodSuggestion.SavedFood -> suggestion.template.emoji ?: "🍽"
     is FoodSuggestion.SavedRecipe -> suggestion.recipe.emoji ?: "🍲"
     is FoodSuggestion.DatabaseHit -> null
@@ -1234,8 +1313,10 @@ internal fun suggestionCalories(suggestion: FoodSuggestion): Int = when (suggest
 }
 
 @Composable
-private fun suggestionSubtitle(suggestion: FoodSuggestion): String = when (suggestion) {
-    is FoodSuggestion.SavedFood -> when (suggestion.kind) {
+internal fun suggestionSubtitle(suggestion: FoodSuggestion): String = when (suggestion) {
+    is FoodSuggestion.SavedFood -> if (suggestion.usualNow) {
+        stringResource(R.string.saved_row_usual_now)
+    } else when (suggestion.kind) {
         SuggestionKind.FAVORITE -> stringResource(R.string.home_swipe_favorite)
         SuggestionKind.FREQUENT -> stringResource(R.string.saved_meals_tab_frequent)
         else -> stringResource(R.string.saved_meals_sort_recent)

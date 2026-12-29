@@ -35,6 +35,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.Schedule
@@ -69,6 +70,7 @@ import app.chompass.R
 import app.chompass.services.ai.ProviderDirectory
 import app.chompass.services.ai.ProviderDirectory.Companion.matchedName
 import app.chompass.models.AiProfile
+import app.chompass.models.AnalysisTicket
 import app.chompass.models.QueuedAnalysis
 import app.chompass.models.QueueStatus
 import app.chompass.ui.components.ChompassBottomSheet
@@ -109,6 +111,7 @@ fun AnalysisQueueSheet(
     onRun: (UUID) -> Unit,
     onRunWith: (UUID, AiProfile) -> Unit,
     onRunAll: () -> Unit,
+    onKeepForLater: (UUID) -> Unit,
     onUpdate: (UUID, String?, Double?, LocalDate) -> Unit,
     onAddPhotos: (UUID, List<ByteArray>) -> Unit,
     onRemovePhoto: (UUID, String) -> Unit,
@@ -123,12 +126,11 @@ fun AnalysisQueueSheet(
     var confirmClearHistory by remember { mutableStateOf(false) }
     /** Entry waiting for a "Run with…" profile pick; null = picker closed. */
     var runWithTarget by remember { mutableStateOf<QueuedAnalysis?>(null) }
-    val busy = runningId != null
     val store = container.analysisQueue
 
     ChompassBottomSheet(
         onDismiss = onDismiss,
-        sheetState = rememberChompassSheetState(busy = busy),
+        sheetState = rememberChompassSheetState(),
         contentWindowInsets = { WindowInsets(0, 0, 0, 0) },
     ) {
         Column(
@@ -162,7 +164,7 @@ fun AnalysisQueueSheet(
                                     Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.End,
                                 ) {
-                                    TextButton(onClick = onRunAll, enabled = !busy) {
+                                    TextButton(onClick = onRunAll) {
                                         Text(stringResource(R.string.analysis_queue_run_all))
                                     }
                                 }
@@ -175,6 +177,7 @@ fun AnalysisQueueSheet(
                                         store = store,
                                         onRun = { onRun(item.id) },
                                         onRunWith = { runWithTarget = item },
+                                        onKeepForLater = { onKeepForLater(item.id) },
                                         onEdit = { editing = item },
                                         onDelete = { confirmDelete = item },
                                     )
@@ -374,6 +377,7 @@ private fun QueueEntryRow(
     store: app.chompass.data.AnalysisQueueStore,
     onRun: () -> Unit,
     onRunWith: () -> Unit,
+    onKeepForLater: () -> Unit,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
 ) {
@@ -400,6 +404,13 @@ private fun QueueEntryRow(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
+            if (item.ticket == AnalysisTicket.WAITING && !running) {
+                Text(
+                    stringResource(R.string.analysis_row_waiting),
+                    fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
             item.error?.takeIf { it.isNotBlank() }?.let { error ->
                 Text(
                     error,
@@ -416,6 +427,14 @@ private fun QueueEntryRow(
                 modifier = Modifier.size(22.dp),
                 strokeWidth = 2.5.dp,
             )
+        } else if (item.ticket == AnalysisTicket.WAITING) {
+            IconButton(onClick = onKeepForLater) {
+                Icon(
+                    Icons.Filled.Pause,
+                    contentDescription = stringResource(R.string.analysis_keep_for_later),
+                    tint = MaterialTheme.colorScheme.primary,
+                )
+            }
         } else {
             IconButton(onClick = onRun) {
                 Icon(

@@ -37,6 +37,8 @@ fun MacroChip(
             // Accent-on-12%-tint failed 4.5:1 for every macro; the tinted pill
             // still carries the macro identity.
             color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            softWrap = false,
         )
     }
 }

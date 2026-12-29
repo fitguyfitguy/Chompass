@@ -632,35 +632,12 @@ internal suspend fun PreferencesStore.setGeminiGoogleSearchEnabledImpl(v: Boolea
         dataStore.edit { it[Keys.GEMINI_GOOGLE_SEARCH_ENABLED] = v }
     }
 
-/** When true, photo staging skips the required-note step. Default false. */
-internal val PreferencesStore.skipPhotoNotePromptImpl: Flow<Boolean> get() = dataStore.data.map {
-        it[Keys.SKIP_PHOTO_NOTE_PROMPT] ?: false
+/** When true, a fresh camera photo is analyzed right away, without the staging sheet. Default false. */
+internal val PreferencesStore.photoExpressAnalyzeImpl: Flow<Boolean> get() = dataStore.data.map {
+        it[Keys.PHOTO_EXPRESS_ANALYZE] ?: false
     }
-internal suspend fun PreferencesStore.setSkipPhotoNotePromptImpl(v: Boolean) {
-        dataStore.edit { it[Keys.SKIP_PHOTO_NOTE_PROMPT] = v }
-    }
-
-internal val PreferencesStore.photoNoteSkipCountImpl: Flow<Int> get() = dataStore.data.map {
-        it[Keys.PHOTO_NOTE_SKIP_COUNT] ?: 0
-    }
-internal suspend fun PreferencesStore.setPhotoNoteSkipCountImpl(v: Int) {
-        dataStore.edit { it[Keys.PHOTO_NOTE_SKIP_COUNT] = v.coerceAtLeast(0) }
-    }
-
-/** When true, the sparse “Analyze now?” staging confirm stays dismissed. Default false. */
-internal val PreferencesStore.photoAnalyzeConfirmAcknowledgedImpl: Flow<Boolean> get() = dataStore.data.map {
-        it[Keys.PHOTO_ANALYZE_CONFIRM_ACKNOWLEDGED] ?: false
-    }
-internal suspend fun PreferencesStore.setPhotoAnalyzeConfirmAcknowledgedImpl(v: Boolean) {
-        dataStore.edit { it[Keys.PHOTO_ANALYZE_CONFIRM_ACKNOWLEDGED] = v }
-    }
-
-/** Completed photo staging Analyzes; tip card shows while below the guide threshold. */
-internal val PreferencesStore.photoAccuracyGuideCountImpl: Flow<Int> get() = dataStore.data.map {
-        it[Keys.PHOTO_ACCURACY_GUIDE_COUNT] ?: 0
-    }
-internal suspend fun PreferencesStore.setPhotoAccuracyGuideCountImpl(v: Int) {
-        dataStore.edit { it[Keys.PHOTO_ACCURACY_GUIDE_COUNT] = v.coerceAtLeast(0) }
+internal suspend fun PreferencesStore.setPhotoExpressAnalyzeImpl(v: Boolean) {
+        dataStore.edit { it[Keys.PHOTO_EXPRESS_ANALYZE] = v }
     }
 
     /**

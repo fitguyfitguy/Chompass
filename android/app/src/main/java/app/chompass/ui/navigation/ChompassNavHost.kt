@@ -121,9 +121,8 @@ fun ChompassNavHost(
     val nav = rememberNavController()
     val backStack by nav.currentBackStackEntryAsState()
     val currentRoute = backStack?.destination?.route
-    // Hide the bar while a food analysis is in flight so the AnalyzingOverlay
-    // is the only thing on screen — matches iOS, where the analyzing sheet
-    // covers the tab bar.
+    // Hide the bar while the Log sheet shows a running analysis; one in the
+    // background leaves the tabs usable.
     val analyzing by container.analyzingFood.collectAsStateWithLifecycle()
     val showTabs = currentRoute in ChompassRoutes.bottomTabs && !analyzing
     val context = LocalContext.current

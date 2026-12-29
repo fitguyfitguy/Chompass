@@ -307,8 +307,8 @@ data class SettingsUiState(
     val foodSearchUsdaEnabled: Boolean = true,
     val foodSearchSwissEnabled: Boolean = true,
     val offlineIndexWifiOnly: Boolean = true,
-    /** Inverted in UI: “Ask for a photo note” = !skipPhotoNotePrompt. */
-    val skipPhotoNotePrompt: Boolean = false,
+    /** Analyze a fresh camera photo right away, without the staging sheet. */
+    val photoExpressAnalyze: Boolean = false,
     val optionalNutrientGoals: OptionalNutrientGoals = OptionalNutrientGoals.Default,
     val homeDisplay: HomeDisplayPreferences = HomeDisplayPreferences(),
     val mealSchedule: app.chompass.models.MealSchedule = app.chompass.models.MealSchedule.Default,
@@ -865,7 +865,7 @@ class SettingsViewModel(val container: AppContainer) : ViewModel() {
                     foodSearchUsdaEnabled = snap.foodSearchUsdaEnabled,
                     foodSearchSwissEnabled = snap.foodSearchSwissEnabled,
                     offlineIndexWifiOnly = snap.offlineIndexWifiOnly,
-                    skipPhotoNotePrompt = snap.skipPhotoNotePrompt,
+                    photoExpressAnalyze = snap.photoExpressAnalyze,
                     optionalNutrientGoals = snap.optionalNutrientGoals,
                     homeDisplay = snap.homeDisplay,
                     mealSchedule = snap.mealSchedule,
@@ -1178,15 +1178,9 @@ class SettingsViewModel(val container: AppContainer) : ViewModel() {
         { copy(goalRecalcTier = v) },
     )
 
-    fun setAskPhotoNotePrompt(ask: Boolean) = updateUiPref(
-        {
-            container.prefs.setSkipPhotoNotePrompt(!ask)
-            if (ask) {
-                container.prefs.setPhotoNoteSkipCount(0)
-                container.prefs.setPhotoAnalyzeConfirmAcknowledged(false)
-            }
-        },
-        { copy(skipPhotoNotePrompt = !ask) },
+    fun setPhotoExpressAnalyze(v: Boolean) = updateUiPref(
+        { container.prefs.setPhotoExpressAnalyze(v) },
+        { copy(photoExpressAnalyze = v) },
     )
 
     fun setMealConstituentsEnabled(v: Boolean) = updateUiPref(

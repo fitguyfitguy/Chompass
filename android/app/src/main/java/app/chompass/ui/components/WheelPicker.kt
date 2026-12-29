@@ -638,6 +638,8 @@ fun SplitDecimalWheelPicker(
     showSelectionHighlight: Boolean = true,
     intStep: Int = 1,
     initialTyped: Boolean = false,
+    /** Runs after a typed value was committed; wheel moves only report [onValueChange]. */
+    onTyped: (() -> Unit)? = null,
 ) {
     val (intPart, tenthsPart) = splitDecimalParts(value, min, max)
     val tenths = remember { (0..9).toList() }
@@ -657,6 +659,7 @@ fun SplitDecimalWheelPicker(
                 val parsed = parseMagnitude(raw, min.toDouble(), max.toDouble(), 0.1, decimalSeparator)
                 if (parsed != null) {
                     onValueChange(parsed)
+                    onTyped?.invoke()
                     true
                 } else false
             },

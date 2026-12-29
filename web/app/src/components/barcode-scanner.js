@@ -341,12 +341,22 @@ export class BarcodeScanner extends HTMLElement {
         if (status) renderNotFoundStatus(status, notFoundStatus(barcode));
         return;
       }
-      const q = encodeURIComponent(JSON.stringify({ ...prefill, mealType: "snack", source: "barcode" }));
+      const q = encodeURIComponent(JSON.stringify(barcodePrefill(prefill)));
       location.hash = `#/entry/new?date=${encodeURIComponent(this.date)}&prefill=${q}`;
     } catch (err) {
       if (status) status.textContent = `Lookup failed: ${err.message}`;
     }
   }
+}
+
+/**
+ * Review prefill for a scanned product. No mealType: the review form picks the
+ * meal slot for the current time.
+ * @param {Record<string, any>} product
+ */
+export function barcodePrefill(product) {
+  const { mealType: _slot, ...rest } = product;
+  return { ...rest, source: "barcode" };
 }
 
 /**

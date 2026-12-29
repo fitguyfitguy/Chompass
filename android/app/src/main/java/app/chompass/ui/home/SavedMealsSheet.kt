@@ -1,5 +1,6 @@
 package app.chompass.ui.home
 
+import androidx.compose.foundation.layout.FlowRow
 import app.chompass.ui.components.ChompassSegmentedTabs
 import app.chompass.ui.components.pressScale
 import app.chompass.ui.components.ChompassSheetLazyColumn
@@ -40,7 +41,6 @@ import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Restaurant
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Download
-import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Favorite
 import androidx.compose.material.icons.outlined.Refresh
@@ -48,14 +48,13 @@ import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.ui.res.stringResource
 import app.chompass.R
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -79,15 +78,20 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.style.TextOverflow
 import app.chompass.AppContainer
 import app.chompass.data.FrequentFoodGroup
+import app.chompass.data.MealFamilies
 import app.chompass.data.SavedMealsSort
+import app.chompass.data.SavedRowsContext
+import app.chompass.data.collapseFamilies
 import app.chompass.data.filterHistoryTemplates
 import app.chompass.data.sortHistoryTemplates
+import app.chompass.data.usualFirst
+import app.chompass.data.usualTimeNow
 import app.chompass.models.FoodEntry
 import app.chompass.models.Recipe
 import app.chompass.services.FoodImageStore
 import app.chompass.ui.components.MacroChip
 import app.chompass.ui.components.energyText
-import app.chompass.ui.components.glassDialogColor
+import app.chompass.ui.components.SheetSnackbarBox
 import app.chompass.ui.components.rememberFoodThumbnail
 import app.chompass.ui.components.isDarkTheme
 import app.chompass.ui.theme.MacroKind
@@ -95,6 +99,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.time.LocalTime
 import kotlin.math.roundToInt
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
@@ -126,11 +131,18 @@ fun SavedMealsSheet(
     onRelogEntry: (FoodEntry) -> Unit,
     onLogEntry: (FoodEntry) -> Unit,
     onLogRecipe: (Recipe) -> Unit = {},
-    onLogRecipeVariant: (Recipe) -> Unit = {},
+    /** Opens the Change sheet for a saved food; nothing is logged yet. */
+    onChangeEntry: (FoodEntry) -> Unit = {},
+    onChangeRecipe: (Recipe) -> Unit = {},
     onEditRecipe: (Recipe) -> Unit = {},
     onCreateRecipe: () -> Unit = {},
     /** Codeberg #66: open the favorite editor for a stored favorite. */
     onEditFavorite: (FoodEntry) -> Unit = {},
+    /** Deletes at once; the host offers Undo through [snackbarHostState]. */
+    onDeleteRecipe: (Recipe) -> Unit = {},
+    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
+    /** Log time picked on Home; null ranks "Usual at this time" for the clock. */
+    logTime: LocalTime? = null,
 ) {
     val state = rememberChompassSheetState()
     val scope = rememberCoroutineScope()
@@ -147,7 +159,6 @@ fun SavedMealsSheet(
     var showMealieImport by remember { mutableStateOf(false) }
     var showTandoorImport by remember { mutableStateOf(false) }
     var showImportMenu by remember { mutableStateOf(false) }
-    var pendingDeleteRecipe by remember { mutableStateOf<Recipe?>(null) }
     LaunchedEffect(Unit) {
         recentsSort = SavedMealsSort.fromPref(container.prefs.lastSavedMealsSort.first())
         if (initialTab != null) return@LaunchedEffect
@@ -159,6 +170,9 @@ fun SavedMealsSheet(
     var frequent by remember { mutableStateOf<List<FrequentFoodGroup>>(emptyList()) }
     // All-time diary collapse: Recents default list and Frequent search merge.
     var historyTemplates by remember { mutableStateOf<List<FoodEntry>>(emptyList()) }
+    var rowsContext by remember { mutableStateOf<SavedRowsContext?>(null) }
+    // Collapsed variants the user opened, by food key.
+    var expandedRows by remember(tab) { mutableStateOf(emptySet<String>()) }
 
     // Favorites are a reactive Flow now (ordered list of FoodEntry copies),
     // so the UI updates as soon as toggleFavorite/moveFavorite writes back.
@@ -203,6 +217,27 @@ fun SavedMealsSheet(
         }
     }
 
+    // One row per meal family. A search keeps every variant as its own row.
+    val recentLines = remember(displayedRecents, rowsContext, isSearching, recentsSort, logTime, expandedRows) {
+        val families = rowsContext?.families?.takeUnless { isSearching } ?: MealFamilies()
+        val groups = collapseFamilies(displayedRecents, families) { it.favoriteKey }
+        val ordered = if (isSearching || recentsSort != SavedMealsSort.RECENT) {
+            groups
+        } else {
+            usualFirst(groups, usualTimeNow(logTime)) { rowsContext?.recentLogs?.get(it.favoriteKey).orEmpty() }
+        }
+        savedRowLines(ordered, expandedRows) { it.favoriteKey }
+    }
+    val frequentLines = remember(mergedFilteredFrequent, rowsContext, isSearching, expandedRows) {
+        val families = rowsContext?.families?.takeUnless { isSearching } ?: MealFamilies()
+        val groups = collapseFamilies(mergedFilteredFrequent, families) { it.template.favoriteKey }
+        val ordered = if (isSearching) groups else groups.sortedByDescending { g -> g.members.sumOf { it.count } }
+        savedRowLines(ordered, expandedRows) { it.template.favoriteKey }
+    }
+    fun toggleVariants(key: String) {
+        expandedRows = if (key in expandedRows) expandedRows - key else expandedRows + key
+    }
+
     // Run the legacy → ordered favorites migration once on mount so existing
     // users see their previous favorites in the new ordered list.
     LaunchedEffect(Unit) { container.foodRepository.migratedFavorites() }
@@ -210,11 +245,14 @@ fun SavedMealsSheet(
     LaunchedEffect(tab, favKeys) {
         when (tab) {
             SavedTab.RECENTS -> {
+                // Before the rows, so they do not regroup after they appear.
+                rowsContext = container.foodRepository.savedRowsContext()
                 historyTemplates = withContext(Dispatchers.Default) {
                     container.foodRepository.historyTemplates()
                 }
             }
             SavedTab.FREQUENT -> {
+                rowsContext = container.foodRepository.savedRowsContext()
                 frequent = container.foodRepository.frequent()
                 historyTemplates = withContext(Dispatchers.Default) {
                     container.foodRepository.historyTemplates()
@@ -233,6 +271,7 @@ fun SavedMealsSheet(
         sheetState = state,
         containerColor = sheetSurface,
     ) {
+        SheetSnackbarBox(snackbarHostState) {
         Column(
             Modifier
                 .fillMaxWidth()
@@ -305,11 +344,21 @@ fun SavedMealsSheet(
                                   else stringResource(R.string.saved_meals_no_logs)
                         EmptyState(icon = if (isSearching) Icons.Outlined.Search else Icons.Outlined.Schedule, text = msg)
                     } else {
-                        SavedList(items = displayedRecents) { entry ->
+                        SavedList(items = recentLines) { line ->
+                            val entry = line.item
                             SavedMealRow(
                                 entry = entry,
                                 isFavorite = entry.favoriteKey in favKeys,
-                                subtitle = null,
+                                subtitle = if (line.group.usualNow && !line.isVariant) {
+                                    stringResource(R.string.saved_row_usual_now)
+                                } else {
+                                    null
+                                },
+                                onChange = { onChangeEntry(entry) },
+                                isVariant = line.isVariant,
+                                variantCount = if (line.isVariant) 0 else line.group.variants.size,
+                                variantsExpanded = entry.favoriteKey in expandedRows,
+                                onToggleVariants = { toggleVariants(entry.favoriteKey) },
                                 imageStore = container.imageStore,
                                 onClick = { onLogEntry(entry); onDismiss() },
                                 onLongClick = { onRelogEntry(entry); onDismiss() },
@@ -324,16 +373,28 @@ fun SavedMealsSheet(
                                   else stringResource(R.string.saved_meals_no_logs)
                         EmptyState(icon = if (isSearching) Icons.Outlined.Search else Icons.Outlined.Refresh, text = msg)
                     } else {
-                        SavedList(items = mergedFilteredFrequent) { group ->
+                        SavedList(items = frequentLines) { line ->
+                            val group = line.item
+                            // A collapsed row counts all its variants.
+                            val count = if (line.isVariant || group.template.favoriteKey in expandedRows) {
+                                group.count
+                            } else {
+                                line.group.members.sumOf { it.count }
+                            }
                             SavedMealRow(
                                 entry = group.template,
                                 isFavorite = group.template.favoriteKey in favKeys,
                                 // count 0 = all-time history match outside the 90-day window.
-                                subtitle = if (group.count > 0) {
-                                    stringResource(R.string.saved_meals_count_format, group.count)
+                                subtitle = if (count > 0) {
+                                    stringResource(R.string.saved_meals_count_format, count)
                                 } else {
                                     null
                                 },
+                                onChange = { onChangeEntry(group.template) },
+                                isVariant = line.isVariant,
+                                variantCount = if (line.isVariant) 0 else line.group.variants.size,
+                                variantsExpanded = group.template.favoriteKey in expandedRows,
+                                onToggleVariants = { toggleVariants(group.template.favoriteKey) },
                                 imageStore = container.imageStore,
                                 onClick = { onLogEntry(group.template); onDismiss() },
                                 onLongClick = { onRelogEntry(group.template); onDismiss() },
@@ -361,6 +422,7 @@ fun SavedMealsSheet(
                                 entry = entry,
                                 isFavorite = true,
                                 subtitle = null,
+                                onChange = { onChangeEntry(entry) },
                                 imageStore = container.imageStore,
                                 onClick = { onLogEntry(entry); onDismiss() },
                                 onLongClick = { onRelogEntry(entry); onDismiss() },
@@ -387,6 +449,7 @@ fun SavedMealsSheet(
                             onTap = { entry -> onRelogEntry(entry); onDismiss() },
                             onLog = { entry -> onLogEntry(entry); onDismiss() },
                             onEdit = onEditFavorite,
+                            onChange = onChangeEntry,
                             onRemove = { entry ->
                                 scope.launch { container.foodRepository.toggleFavorite(entry) }
                             },
@@ -441,14 +504,15 @@ fun SavedMealsSheet(
                                 recipe = recipe,
                                 imageStore = container.imageStore,
                                 onLog = { onLogRecipe(recipe); onDismiss() },
-                                onVariant = { onLogRecipeVariant(recipe) },
+                                onChange = { onChangeRecipe(recipe) },
                                 onEdit = { onEditRecipe(recipe) },
-                                onDelete = { pendingDeleteRecipe = recipe }
+                                onDelete = { onDeleteRecipe(recipe) }
                             )
                         }
                     }
                 }
             }
+        }
         }
     }
     if (showMealieImport) {
@@ -461,25 +525,6 @@ fun SavedMealsSheet(
         TandoorImportSheet(
             container = container,
             onDismiss = { showTandoorImport = false },
-        )
-    }
-    pendingDeleteRecipe?.let { recipe ->
-        AlertDialog(
-            onDismissRequest = { pendingDeleteRecipe = null },
-            containerColor = glassDialogColor(MaterialTheme.colorScheme.surfaceContainerHigh),
-            title = { Text(stringResource(R.string.action_delete)) },
-            text = { Text(recipe.name) },
-            confirmButton = {
-                TextButton(onClick = {
-                    pendingDeleteRecipe = null
-                    scope.launch { container.recipeRepository.deleteRecipe(recipe) }
-                }) { Text(stringResource(R.string.action_delete)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { pendingDeleteRecipe = null }) {
-                    Text(stringResource(R.string.action_cancel))
-                }
-            },
         )
     }
  }
@@ -570,6 +615,7 @@ private fun FavoritesReorderableList(
     onTap: (FoodEntry) -> Unit,
     onLog: (FoodEntry) -> Unit,
     onEdit: (FoodEntry) -> Unit,
+    onChange: (FoodEntry) -> Unit,
     onRemove: (FoodEntry) -> Unit,
     onMove: (Int, Int) -> Unit
 ) {
@@ -594,6 +640,7 @@ private fun FavoritesReorderableList(
                     entry = entry,
                     isFavorite = true,
                     subtitle = null,
+                    onChange = { onChange(entry) },
                     imageStore = imageStore,
                     onClick = { onLog(entry) },
                     onLongClick = { onTap(entry) },
@@ -772,7 +819,13 @@ private fun SavedMealRow(
     onClick: () -> Unit,
     onLongClick: () -> Unit,
     onLog: (() -> Unit)? = null,
-    trailing: (@Composable () -> Unit)? = null
+    trailing: (@Composable () -> Unit)? = null,
+    onChange: () -> Unit,
+    /** A variant shown under the row it was collapsed into. */
+    isVariant: Boolean = false,
+    variantCount: Int = 0,
+    variantsExpanded: Boolean = false,
+    onToggleVariants: () -> Unit = {},
 ) {
     val isDark = isDarkTheme()
     val rowFill = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.92f)
@@ -782,6 +835,7 @@ private fun SavedMealRow(
     val reviewLabel = stringResource(R.string.sheet_review_food)
     Row(
         modifier = Modifier
+            .padding(start = if (isVariant) 16.dp else 0.dp)
             .fillMaxWidth()
             .clip(MaterialTheme.shapes.large)
             .pressScale(rowInteraction)
@@ -845,34 +899,41 @@ private fun SavedMealRow(
                     )
                 }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
                 MacroChip(MacroKind.PROTEIN, entry.protein)
                 MacroChip(MacroKind.CARBS, entry.carbs)
                 MacroChip(MacroKind.FAT, entry.fat)
             }
+            VariantsToggle(variantCount, variantsExpanded, onToggleVariants)
         }
 
-        if (trailing != null) {
-            trailing()
-        } else if (onLog != null) {
-            IconButton(
-                onClick = onLog,
-                modifier = Modifier.minimumInteractiveComponentSize(),
-            ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            ChangeMealButton(onChange)
+            if (trailing != null) {
+                trailing()
+            } else if (onLog != null) {
+                IconButton(
+                    onClick = onLog,
+                    modifier = Modifier.minimumInteractiveComponentSize(),
+                ) {
+                    Icon(
+                        Icons.Filled.AddCircle,
+                        contentDescription = stringResource(R.string.cd_log),
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(22.dp),
+                    )
+                }
+            } else {
                 Icon(
                     Icons.Filled.AddCircle,
                     contentDescription = stringResource(R.string.cd_log),
                     tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(22.dp),
+                    modifier = Modifier.size(22.dp)
                 )
             }
-        } else {
-            Icon(
-                Icons.Filled.AddCircle,
-                contentDescription = stringResource(R.string.cd_log),
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(22.dp)
-            )
         }
     }
 }
@@ -881,15 +942,15 @@ private fun SavedMealRow(
  * Row for a saved [Recipe] — mirrors [SavedMealRow]'s shell, using the first
  * ingredient's emoji as the recipe's face and the summed macros as totals.
  * Tapping the row logs it as one named diary row; long-press opens the
- * recipe builder. The trailing "+" keeps the same log path, and the tune
- * button opens the builder in log-only variant mode.
+ * recipe builder. The trailing "+" keeps the same log path, and the Change
+ * button adjusts the ingredients for this log only.
  */
 @Composable
 private fun RecipeRow(
     recipe: Recipe,
     imageStore: FoodImageStore,
     onLog: () -> Unit,
-    onVariant: () -> Unit,
+    onChange: () -> Unit,
     onEdit: () -> Unit,
     onDelete: () -> Unit
 ) {
@@ -899,7 +960,7 @@ private fun RecipeRow(
     val rowInteraction = remember { MutableInteractionSource() }
     val logLabel = stringResource(R.string.cd_log)
     val editLabel = stringResource(R.string.cd_edit_recipe)
-    Row(
+    Column(
         modifier = Modifier
             .fillMaxWidth()
             .clip(MaterialTheme.shapes.large)
@@ -915,51 +976,52 @@ private fun RecipeRow(
                 onLongClickLabel = editLabel,
             )
             .padding(horizontal = 12.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
+        verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Thumbnail(emoji = recipe.emoji ?: recipe.ingredients.firstOrNull()?.emoji, imageFilename = null, imageStore = imageStore)
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Thumbnail(emoji = recipe.emoji ?: recipe.ingredients.firstOrNull()?.emoji, imageFilename = null, imageStore = imageStore)
 
-        Column(verticalArrangement = Arrangement.spacedBy(3.dp), modifier = Modifier.weight(1f)) {
-            Text(recipe.name, fontSize = 16.sp, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(3.dp), modifier = Modifier.weight(1f)) {
+                Text(recipe.name, fontSize = 16.sp, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Text(energyText(recipe.totalCalories), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
-                Text("·", color = MaterialTheme.colorScheme.outline)
-                Text(
-                    stringResource(R.string.recipe_ingredient_count_format, recipe.ingredients.size),
-                    fontSize = 12.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                MacroChip(MacroKind.PROTEIN, recipe.totalProtein)
-                MacroChip(MacroKind.CARBS, recipe.totalCarbs)
-                MacroChip(MacroKind.FAT, recipe.totalFat)
-            }
-        }
 
-        androidx.compose.material3.IconButton(onClick = onVariant) {
-            Icon(
-                Icons.Outlined.Tune,
-                contentDescription = stringResource(R.string.cd_log_recipe_variant),
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(22.dp)
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                ChangeMealButton(onChange)
+                androidx.compose.material3.IconButton(onClick = onLog) {
+                    Icon(
+                        Icons.Filled.AddCircle,
+                        contentDescription = stringResource(R.string.cd_log),
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(22.dp)
+                    )
+                }
+                androidx.compose.material3.IconButton(onClick = onDelete) {
+                    Icon(
+                        Icons.Filled.Delete,
+                        contentDescription = stringResource(R.string.action_delete),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(22.dp)
+                    )
+                }
+            }
         }
-        androidx.compose.material3.IconButton(onClick = onLog) {
-            Icon(
-                Icons.Filled.AddCircle,
-                contentDescription = stringResource(R.string.cd_log),
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(22.dp)
-            )
-        }
-        androidx.compose.material3.IconButton(onClick = onDelete) {
-            Icon(
-                Icons.Filled.Delete,
-                contentDescription = stringResource(R.string.action_delete),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(22.dp)
+        // Below the buttons, so three icons do not squeeze it.
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+            itemVerticalAlignment = Alignment.CenterVertically,
+        ) {
+            MacroChip(MacroKind.PROTEIN, recipe.totalProtein)
+            MacroChip(MacroKind.CARBS, recipe.totalCarbs)
+            MacroChip(MacroKind.FAT, recipe.totalFat)
+            Text(
+                stringResource(R.string.recipe_ingredient_count_format, recipe.ingredients.size),
+                fontSize = 12.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }

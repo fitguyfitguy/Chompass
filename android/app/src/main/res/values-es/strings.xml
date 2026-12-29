@@ -326,6 +326,8 @@
 
     <!-- Food sheets shared primitives -->
     <string name="sheet_food_details">Detalles del alimento</string>
+    <string name="photo_portion_label">Estimación de la foto</string>
+    <string name="photo_portion_cd">%1$s de la porción estimada</string>
     <string name="sheet_serving">Porción</string>
     <string name="sheet_nutrition">Nutrición</string>
     <string name="sheet_meal">Comida</string>
@@ -372,6 +374,27 @@
     <string name="saved_meals_no_logs">Aún no hay alimentos registrados</string>
     <string name="saved_meals_no_favorites">Aún no hay favoritos\nDesliza a la derecha en cualquier alimento para añadirlo</string>
     <string name="saved_meals_count_format">%1$d× registrados</string>
+    <string name="change_meal_title">Cambiar comida</string>
+    <string name="change_meal_used_before">Usados antes</string>
+    <string name="change_meal_empty">Añade un ingrediente para registrar esta comida.</string>
+    <string name="change_meal_name_with">%1$s con %2$s</string>
+    <string name="change_meal_name_without">%1$s sin %2$s</string>
+    <string name="change_meal_ai_hint">Plátano en lugar de frutos rojos</string>
+    <string name="change_meal_ai_apply">Cambiar</string>
+    <string name="change_meal_ai_review">Revisa los ingredientes y toca Registro.</string>
+    <string name="cd_change_meal">Cambiar antes de registrar</string>
+    <string name="cd_add_named_ingredient">Añadir %1$s</string>
+    <string name="cd_remove_named_ingredient">Quitar %1$s</string>
+    <string name="cd_amount_of_ingredient">Cantidad de %1$s</string>
+    <string name="ingredient_picker_manual">Introducir manualmente</string>
+    <string name="saved_row_usual_now">Habitual a esta hora</string>
+    <string name="cd_show_variants">Mostrar variantes</string>
+    <string name="cd_hide_variants">Ocultar variantes</string>
+    <plurals name="saved_row_more_variants">
+        <item quantity="one">%1$d variante más</item>
+        <item quantity="many">%1$d variantes más</item>
+        <item quantity="other">%1$d variantes más</item>
+    </plurals>
     <string name="saved_meals_log_action">Registrar</string>
     <string name="saved_meals_remove_favorite">Quitar de favoritos</string>
     <string name="saved_meals_move_up">Subir</string>
@@ -679,7 +702,6 @@
     <string name="queue_run_with">Ejecutar con…</string>
     <string name="queue_last_attempt">Último intento: %1$s · %2$s</string>
     <string name="queue_run_with_direct_note">«%1$s» se usó directamente; el perfil de respaldo se omitió.</string>
-    <string name="queue_run_refused_busy">Ya hay otro análisis en curso. Espera a que termine y vuelve a ejecutar la entrada.</string>
     <string name="widget_all_metrics_label">Chompass Hoy</string>
     <string name="widget_all_metrics_description">Mira las calorías, proteínas, carbohidratos y grasas de hoy en un widget.</string>
     <string name="settings_needs_health_connect">Requiere Health Connect</string>
@@ -792,17 +814,10 @@
     <string name="manual_active_subtitle">Añade calorías quemadas de una caminata, paseo en bici o entrenamiento. Amplían el presupuesto de hoy cuando «Añadir gasto activo» está activado.</string>
     <string name="manual_active_title">Registrar gasto activo</string>
     <string name="meal_photos_add_label">Añadir etiqueta</string>
-    <string name="meal_photos_confirm_back">Seguir editando</string>
-    <string name="meal_photos_confirm_continue">Analizar igualmente</string>
-    <string name="meal_photos_confirm_no_note">Aún no hay nota. Las estimaciones de la IA son menos precisas sin cantidades o descripción. ¿Continuar igualmente?</string>
-    <string name="meal_photos_confirm_one_photo">Solo una foto. Una segunda (otro ángulo o la etiqueta nutricional) suele ayudar. ¿Continuar con una sola foto?</string>
-    <string name="meal_photos_confirm_sparse">Sin nota y con una sola foto. Añade un consejo o foto de etiqueta para una mejor estimación, o continúa igualmente.</string>
-    <string name="meal_photos_confirm_title">¿Analizar ahora?</string>
-    <string name="meal_photos_dont_ask_note">No volver a pedir una nota</string>
     <string name="meal_photos_note_section">¿Qué es esto?</string>
-    <string name="meal_photos_skip_note">Omitir nota y analizar</string>
-    <string name="meal_photos_subtitle">Añade una nota breve y opcionalmente una segunda foto (p. ej. etiqueta nutricional), luego pulsa Analizar. La IA solo empieza tras confirmar.</string>
-    <string name="meal_photos_subtitle_note_optional">Añade otra foto o un consejo si quieres, luego Analizar. La IA solo empieza tras confirmar.</string>
+    <string name="meal_photos_note_hint">Las cantidades aproximadas son lo más útil, p. ej. 2 huevos, 1 cda. de aceite.</string>
+    <string name="settings_photo_express">Analizar justo después de hacer la foto</string>
+    <string name="settings_photo_express_footer">Omite la pantalla de nota para las fotos de cámara hechas desde Añadir comida y el acceso directo Cámara. El texto del campo de Añadir comida se envía como nota. Las fotos de la galería y las compartidas siguen abriendo la pantalla de nota.</string>
     <string name="meal_photos_title">Antes de analizar</string>
     <string name="on_device_model_accuracy_notice">Estos modelos no son tan precisos como la IA en la nube. Espera calorías incorrectas, elementos omitidos o lecturas débiles de fotos, sobre todo con el modelo E2B más pequeño. Los proveedores en la nube siguen siendo la opción recomendada para un registro fiable.</string>
     <string name="on_device_model_device_notice">Probado en Pixel 9a (GrapheneOS). Otros dispositivos, especialmente gama baja o hardware no Tensor, aún no se han validado y pueden ser más lentos o no compatibles; un proveedor en la nube es más seguro allí.</string>
@@ -839,11 +854,11 @@
     <string name="settings_offline_index_wifi_only">Descargar solo con Wi-Fi</string>
     <string name="settings_offline_index_wifi_only_desc">Las descargas esperan una conexión sin límite de datos salvo que desactives esto.</string>
     <string name="settings_offline_index_license_footer">Datos de los paquetes: Open Food Facts (Licencia de Base de Datos Abierta) y USDA FoodData Central (dominio público). Los paquetes se descargan una vez desde la página de versiones de este proyecto; los escaneos no consultan a ningún sitio nuevo. Toca un paquete descargado para eliminarlo.</string>
-    <string name="settings_photo_note_prompt">Pedir nota para la foto</string>
-    <string name="settings_photo_note_prompt_footer">Si está activado, al registrar con foto se resalta el campo de nota antes de Analizar. Puedes confirmar y continuar sin nota.</string>
     <string name="settings_progress_default_range">Rango predeterminado en Progreso</string>
     <string name="food_search_sheet_title">Buscar en bases de datos de alimentos</string>
     <string name="food_search_placeholder">p. ej. yogur griego, leche, quark</string>
+    <string name="add_food_analyze_query">Analizar \"%1$s\" con IA</string>
+    <string name="cd_analyze_with_ai">Analizar con IA</string>
     <string name="food_search_source_swiss">Suiza</string>
     <string name="grounding_badge_swiss">Contrastado · Base suiza de composición de alimentos</string>
     <string name="grounding_source_swiss">Suiza</string>
@@ -896,6 +911,18 @@
     <string name="analysis_queue_hours_ago">hace %1$d h</string>
     <string name="analysis_queue_days_ago">hace %1$d d</string>
     <string name="analysis_queue_on_day">para</string>
+    <string name="analysis_row_running">Analizando</string>
+    <string name="analysis_row_running_more">Analizando · %1$d en espera</string>
+    <string name="analysis_row_waiting">Empieza después del análisis actual</string>
+    <string name="analysis_row_more">%1$s · %2$d más</string>
+    <string name="analysis_continue_in_background">Continuar en segundo plano</string>
+    <string name="analysis_keep_for_later">Guardar para más tarde</string>
+    <string name="analysis_ready_snackbar">Listo para revisar: %1$s</string>
+    <string name="analysis_review_action">Revisar</string>
+    <string name="analysis_cancelled_snackbar">Análisis cancelado. Sigue en la cola.</string>
+    <string name="analysis_interrupted">La app se cerró antes de que terminara el análisis.</string>
+    <string name="cd_cancel_analysis">Cancelar análisis</string>
+    <string name="cd_discard_analysis_result">Descartar resultado</string>
     <string name="action_retry">Reintentar</string>
     <string name="action_show">Mostrar</string>
     <string name="action_undo">Deshacer</string>
@@ -997,6 +1024,8 @@
     <string name="cd_hold_to_record">Mantén pulsado para grabar, toca para fijar</string>
     <string name="cd_log">Registrar</string>
     <string name="cd_log_water">Registrar agua</string>
+    <string name="cd_log_water_amount">Registrar %1$s de agua</string>
+    <string name="water_logged">Agua registrada: %1$s</string>
     <string name="cd_move_down">Mover abajo</string>
     <string name="cd_move_up">Mover arriba</string>
     <string name="cd_new_recipe">Nueva receta</string>
@@ -1057,15 +1086,21 @@
     <string name="edit_icon_remove_photo">Quitar foto</string>
     <string name="edit_icon_set_photo">Establecer foto</string>
     <string name="edit_reprocess">Corregir con IA</string>
+    <string name="action_duplicate">Duplicar</string>
+    <string name="edit_copy_to_day">Copiar a otro día</string>
     <string name="edit_reprocess_diff_row">%1$s: %2$s → %3$s</string>
     <string name="edit_reprocess_diff_title">Qué cambió</string>
     <string name="edit_reprocess_explain">La IA recalculará el nombre, la porción, las calorías y los macros a partir de tu nota. Revisa los cambios y toca Guardar.</string>
+    <string name="edit_reprocess_photo_outdated">Has cambiado los ingredientes, así que la foto no se usa.</string>
     <string name="edit_reprocess_review_hint">Revisa los valores actualizados de arriba y toca Guardar para conservarlos.</string>
     <!-- Edit sheet: AI fill-missing modes -->
     <string name="edit_ai_mode_fill">Rellenar lo que falta</string>
     <string name="edit_ai_mode_reanalyze">Reanalizar</string>
     <string name="edit_ai_mode_recalculate">Recalcular</string>
     <string name="edit_ai_missing_line">Falta: %1$s</string>
+    <string name="camera_permission_denied_title">Sin acceso a la cámara</string>
+    <string name="camera_permission_denied_photo">Permite el acceso a la cámara en los ajustes de la app o elige una foto de tu galería.</string>
+    <string name="camera_permission_denied_barcode">Permite el acceso a la cámara en los ajustes de la app para escanear códigos de barras.</string>
     <plurals name="edit_ai_missing_values">
         <item quantity="one">Falta %1$d valor</item>
         <item quantity="other">Faltan %1$d valores</item>
@@ -1096,6 +1131,11 @@
     <string name="error_analysis_failed">El análisis falló</string>
     <string name="error_barcode_lookup_failed">La búsqueda de código de barras falló</string>
     <string name="barcode_add_to_off">Añadir a Open Food Facts</string>
+    <string name="barcode_not_found_title">Producto no encontrado</string>
+    <string name="barcode_not_found_body">Open Food Facts aún no tiene este código de barras. Aun así, puedes registrar el alimento:</string>
+    <string name="barcode_scan_again">Escanear de nuevo</string>
+    <string name="barcode_photograph_label">Fotografiar la etiqueta</string>
+    <string name="barcode_enter_manually">Introducir manualmente</string>
     <string name="error_failed_input_missing">No se pudo restaurar la entrada guardada. Toma una foto nueva.</string>
     <string name="export_action">Exportar</string>
     <string name="export_body_metrics_empty">No se encontraron entradas de peso, grasa corporal o medidas para exportar.</string>
@@ -1126,6 +1166,16 @@
     <string name="finish_onboarding_hint">Termina primero la configuración inicial para comparar esta comida con tus objetivos diarios.</string>
     <string name="food_search_source_off">Open Food Facts</string>
     <string name="add_food_off_unreachable">Open Food Facts no está disponible ahora mismo. Los resultados guardados y sin conexión siguen mostrándose.</string>
+    <string name="add_food_select">Seleccionar</string>
+    <string name="add_food_select_hint">Toca los alimentos para seleccionarlos.</string>
+    <string name="add_food_select_no_database">En los alimentos de bases de datos hay que revisar la porción, así que no puedes seleccionarlos aquí.</string>
+    <string name="add_food_select_combine">Combinar en una comida</string>
+    <string name="add_food_select_failed">No se pudieron registrar los alimentos seleccionados</string>
+    <plurals name="foods_logged">
+        <item quantity="one">%1$d alimento registrado</item>
+        <item quantity="many">%1$d alimentos registrados</item>
+        <item quantity="other">%1$d alimentos registrados</item>
+    </plurals>
     <string name="add_food_off_no_match">Open Food Facts no arrojó coincidencias para esta búsqueda.</string>
     <string name="food_search_source_usda">USDA</string>
     <string name="frame_large">Grande</string>
@@ -1215,6 +1265,9 @@
     <string name="home_first_photo_saved">Primera foto guardada</string>
     <string name="home_food_log">Registro de comida</string>
     <string name="home_food_removed">Comida eliminada</string>
+    <string name="entry_duplicated">Copia registrada hoy</string>
+    <string name="recipe_deleted">Receta eliminada</string>
+    <string name="history_entry_deleted">Entrada eliminada</string>
     <string name="home_day_type_switched">Tipo de día cambiado</string>
     <string name="home_macro_chip_format">%1$s %2$dg</string>
     <string name="home_menu_copy_from_day">Copiar de un día</string>
@@ -2608,12 +2661,6 @@ macros reequilibradas al nuevo total calórico</string>
         <item>almuerzo</item>
         <item>cena</item>
         <item>horario</item>
-    </string-array>
-    <string-array name="settings_search_kw_photo_note_prompt">
-        <item>foto</item>
-        <item>pedir</item>
-        <item>nota</item>
-        <item>describir</item>
     </string-array>
     <string-array name="settings_search_kw_meal_constituents">
         <item>ingredientes</item>

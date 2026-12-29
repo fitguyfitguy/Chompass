@@ -3,7 +3,11 @@ package app.chompass.ui.progress
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import app.chompass.data.DeletedBodyFat
+import app.chompass.data.DeletedWeight
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -362,8 +366,18 @@ class ProgressViewModel(private val container: AppContainer) : ViewModel() {
         }
     }
 
+    /** Deletes of this session by entry id: what their Undo needs to restore exactly. */
+    private val weightDeletes = mutableMapOf<UUID, Deferred<DeletedWeight?>>()
+    private val bodyFatDeletes = mutableMapOf<UUID, Deferred<DeletedBodyFat?>>()
+
     fun deleteWeight(id: UUID) {
-        viewModelScope.launch { container.weightRepository.deleteEntry(id) }
+        weightDeletes[id] = viewModelScope.async { container.weightRepository.deleteEntry(id) }
+    }
+
+    /** Undo of [deleteWeight]. Waits for the delete, so the two never interleave. */
+    fun restoreWeight(id: UUID) {
+        val delete = weightDeletes.remove(id) ?: return
+        viewModelScope.launch { delete.await()?.let { container.weightRepository.restoreEntry(it) } }
     }
 
     fun addBodyFat(fraction: Double) {
@@ -381,7 +395,13 @@ class ProgressViewModel(private val container: AppContainer) : ViewModel() {
     }
 
     fun deleteBodyFat(id: UUID) {
-        viewModelScope.launch { container.bodyFatRepository.deleteEntry(id) }
+        bodyFatDeletes[id] = viewModelScope.async { container.bodyFatRepository.deleteEntry(id) }
+    }
+
+    /** Undo of [deleteBodyFat]. */
+    fun restoreBodyFat(id: UUID) {
+        val delete = bodyFatDeletes.remove(id) ?: return
+        viewModelScope.launch { delete.await()?.let { container.bodyFatRepository.restoreEntry(it) } }
     }
 
     fun addBodyMeasurement(entry: BodyMeasurement) {

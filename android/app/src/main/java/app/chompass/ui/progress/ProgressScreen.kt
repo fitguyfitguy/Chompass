@@ -15,6 +15,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -46,6 +47,9 @@ import app.chompass.ui.components.LocalBackdropHaze
 import app.chompass.ui.components.contentMaxWidth
 import app.chompass.ui.components.hazeGlassFill
 import app.chompass.ui.navigation.BottomNavScrollPadding
+import app.chompass.ui.navigation.BottomOverlayPadding
+import app.chompass.ui.components.ChompassSnackbarHost
+import app.chompass.ui.components.showUndoSnackbar
 import app.chompass.ui.theme.dayTypeColor
 import androidx.compose.ui.graphics.Color
 
@@ -140,7 +144,25 @@ fun ProgressScreen(container: AppContainer, onOpenCustomize: (() -> Unit)? = nul
         { id: String -> dayTypeColor(plan?.profileById(id)?.colorKey, id) }
     }
 
-    Scaffold(containerColor = Color.Transparent) { padding ->
+    val snackbarHostState = remember { SnackbarHostState() }
+    val undoScope = rememberCoroutineScope()
+    val entryDeletedMessage = stringResource(R.string.history_entry_deleted)
+    val undoLabel = stringResource(R.string.action_undo)
+    fun offerUndo(restore: () -> Unit) {
+        undoScope.launch {
+            if (snackbarHostState.showUndoSnackbar(entryDeletedMessage, undoLabel)) restore()
+        }
+    }
+
+    Scaffold(
+        containerColor = Color.Transparent,
+        snackbarHost = {
+            // An open history sheet draws the same snackbar over itself.
+            if (!showAllWeights && !showAllBodyFats) {
+                ChompassSnackbarHost(snackbarHostState, Modifier.padding(bottom = BottomOverlayPadding))
+            }
+        },
+    ) { padding ->
         LazyColumn(
             modifier = Modifier.contentMaxWidth().padding(padding),
             contentPadding = androidx.compose.foundation.layout.PaddingValues(
@@ -433,15 +455,17 @@ fun ProgressScreen(container: AppContainer, onOpenCustomize: (() -> Unit)? = nul
         AllWeightHistorySheet(
             entries = allWeights.sortedByDescending { it.date },
             useMetric = weightMetric,
-            onDelete = vm::deleteWeight,
-            onDismiss = { showAllWeights = false }
+            onDelete = { id -> vm.deleteWeight(id); offerUndo { vm.restoreWeight(id) } },
+            onDismiss = { showAllWeights = false },
+            snackbarHostState = snackbarHostState,
         )
     }
     if (showAllBodyFats) {
         AllBodyFatHistorySheet(
             entries = allBodyFats.sortedByDescending { it.date },
-            onDelete = vm::deleteBodyFat,
-            onDismiss = { showAllBodyFats = false }
+            onDelete = { id -> vm.deleteBodyFat(id); offerUndo { vm.restoreBodyFat(id) } },
+            onDismiss = { showAllBodyFats = false },
+            snackbarHostState = snackbarHostState,
         )
     }
     if (ui.goalReached) {

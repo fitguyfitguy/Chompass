@@ -135,7 +135,7 @@ internal data class SettingsPrefsHydration(
     val foodSearchUsdaEnabled: Boolean,
     val foodSearchSwissEnabled: Boolean,
     val offlineIndexWifiOnly: Boolean,
-    val skipPhotoNotePrompt: Boolean,
+    val photoExpressAnalyze: Boolean,
     val optionalNutrientGoals: OptionalNutrientGoals,
     val homeDisplay: HomeDisplayPreferences,
     val mealSchedule: MealSchedule,
@@ -406,7 +406,7 @@ internal fun Preferences.toSettingsHydration(json: Json): SettingsPrefsHydration
         foodSearchUsdaEnabled = this[Keys.FOOD_SEARCH_USDA_ENABLED] ?: true,
         foodSearchSwissEnabled = this[Keys.FOOD_SEARCH_SWISS_ENABLED] ?: true,
         offlineIndexWifiOnly = this[Keys.OFFLINE_INDEX_WIFI_ONLY] ?: true,
-        skipPhotoNotePrompt = this[Keys.SKIP_PHOTO_NOTE_PROMPT] ?: false,
+        photoExpressAnalyze = this[Keys.PHOTO_EXPRESS_ANALYZE] ?: false,
         optionalNutrientGoals = run {
             // WS5: the legacy tracker daily limit (caffeineDailyLimitMg) was an
             // alias of the optional caffeine goal. A customized legacy value

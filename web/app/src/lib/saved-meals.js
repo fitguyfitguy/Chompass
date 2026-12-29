@@ -23,6 +23,8 @@ function compareNamesBase(a, b) {
 }
 
 /**
+ * The one place that turns an existing food into a new diary row: chip re-log,
+ * Change, saved-meal review, duplicate and copy from day.
  * @param {import('./chompass-core/models.js').FoodEntry} entry
  * @param {string} [date]
  * @param {string} [time]
@@ -190,17 +192,49 @@ export async function frequentFoodGroups(days = 90) {
   return frequentGroupsFrom(await entriesInWindowFromStore(days));
 }
 
+const USUAL_MIN_LOGS = 3;
+const USUAL_WINDOW_MINUTES = 90;
+
+/**
+ * Foods logged at least 3 times within 90 minutes of this time of day, most
+ * often first. Empty when there is no habit yet.
+ * @param {import('./chompass-core/models.js').FoodEntry[]} entries last 30 days
+ * @param {Date} now
+ */
+export function usualAroundNow(entries, now) {
+  const minuteNow = now.getHours() * 60 + now.getMinutes();
+  const near = entries.filter((e) => {
+    const [h, m] = String(e.time ?? "").split(":").map(Number);
+    if (!Number.isFinite(h) || !Number.isFinite(m)) return false;
+    // Rows planned for a future day are not logs yet.
+    if (Date.parse(`${e.date}T${e.time}`) > now.getTime()) return false;
+    const gap = Math.abs(h * 60 + m - minuteNow);
+    return Math.min(gap, 1440 - gap) <= USUAL_WINDOW_MINUTES;
+  });
+  const newest = new Map(recentTemplatesFrom(entries, Number.POSITIVE_INFINITY).map((e) => [favoriteKey(e), e]));
+  return frequentGroupsFrom(near)
+    .filter((g) => g.count >= USUAL_MIN_LOGS)
+    .map((g) => newest.get(favoriteKey(g.template)) ?? g.template);
+}
+
 /**
  * Two hub rows from already-windowed diary snapshots. Recents are newest
  * first and unique by favoriteKey; frequents are count-desc (then name)
- * and skip keys already shown in recents.
+ * and skip keys already shown in recents. With `now`, foods usually logged
+ * around this time lead the recents.
  * @param {import('./chompass-core/models.js').FoodEntry[]} recentWindow
  * @param {import('./chompass-core/models.js').FoodEntry[]} frequentWindow
  * @param {number} [perRow]
+ * @param {Date|null} [now]
  * @returns {{recents: import('./chompass-core/models.js').FoodEntry[], frequents: import('./chompass-core/models.js').FoodEntry[]}}
  */
-export function quickRelogRowsFrom(recentWindow, frequentWindow, perRow = 10) {
-  const recents = recentTemplatesFrom(recentWindow, perRow);
+export function quickRelogRowsFrom(recentWindow, frequentWindow, perRow = 10, now = null) {
+  const usual = now ? usualAroundNow(recentWindow, now) : [];
+  const usualKeys = new Set(usual.map(favoriteKey));
+  const recents = [
+    ...usual,
+    ...recentTemplatesFrom(recentWindow, perRow + usual.length).filter((e) => !usualKeys.has(favoriteKey(e))),
+  ].slice(0, perRow);
   const recentKeys = new Set(recents.map(favoriteKey).filter(Boolean));
   const frequents = frequentGroupsFrom(frequentWindow)
     .filter((g) => {
@@ -221,7 +255,7 @@ export async function quickRelogRows(perRow = 10) {
   // One 90-day index read serves both windows (the 30-day set is a subset).
   const frequentWindow = await entriesInWindowFromStore(90);
   const recentWindow = entriesInWindow(frequentWindow, 30);
-  return quickRelogRowsFrom(recentWindow, frequentWindow, perRow);
+  return quickRelogRowsFrom(recentWindow, frequentWindow, perRow, new Date());
 }
 
 export async function listFavorites() {
@@ -350,14 +384,15 @@ export async function toggleFavorite(entry) {
   return true;
 }
 
-/** Prefill shape used by entry-form / analyze recents. */
 /**
+ * Prefill shape used by entry-form / analyze recents. Leaves out the old time
+ * and meal so the review defaults to now, like a one-tap re-log.
  * @param {import('./chompass-core/models.js').FoodEntry} e
  * @returns {import('./chompass-core/models.js').FoodEntry}
  */
 export function toPrefill(e) {
-  /** @type {import('./chompass-core/models.js').FoodEntry} */
-  const out = {
+  const source = /** @type {Record<string, any>} */ (e);
+  const out = /** @type {import('./chompass-core/models.js').FoodEntry} */ ({
     id: e.id,
     name: e.name,
     calories: e.calories,
@@ -368,14 +403,16 @@ export function toPrefill(e) {
     servingUnitOptions: e.servingUnitOptions ?? [],
     selectedServingUnit: e.selectedServingUnit ?? null,
     selectedServingQuantity: e.selectedServingQuantity ?? null,
-    mealType: e.mealType,
+    constituents: structuredClone(e.constituents ?? []),
+    microsCompositionSignature: source.microsCompositionSignature ?? null,
+    emoji: source.emoji ?? null,
+    productMetadata: source.productMetadata ?? null,
     date: e.date,
-    time: e.time,
     source: e.source ?? "manual",
     note: e.note ?? null,
     grounding: e.grounding ?? null,
     recipeLogId: null,
-  };
+  });
   for (const key of [
     "sugarG",
     "addedSugarG",

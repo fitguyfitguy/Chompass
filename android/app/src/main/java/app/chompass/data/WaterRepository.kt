@@ -72,6 +72,13 @@ class WaterRepository(
         onEntriesChanged?.invoke()
     }
 
+    /** Undo of [delete]: same id and time, with a revision newer than the tombstone. */
+    suspend fun restore(entry: WaterEntry) {
+        // Delete first: Health Connect inserts do not dedupe, and the delete may have failed.
+        health?.deleteHydration(entry.id)
+        add(entry)
+    }
+
     private suspend fun shouldSyncHealth(): Boolean {
         val manager = health ?: return false
         return prefs.healthConnectEnabled.first() && manager.hasHydrationWrite()

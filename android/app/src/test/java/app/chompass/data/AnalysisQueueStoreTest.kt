@@ -1,7 +1,10 @@
 package app.chompass.data
 
 import app.chompass.models.FoodSource
+import app.chompass.models.AnalysisTicket
 import app.chompass.models.QueuedAnalysis
+import app.chompass.ui.home.failed
+import app.chompass.ui.home.ready
 import app.chompass.models.QueueStatus
 import app.chompass.services.ai.FoodAnalysis
 import kotlinx.coroutines.runBlocking
@@ -73,11 +76,11 @@ class AnalysisQueueStoreTest {
     }
 
     @Test
-    fun markDoneSetsResultAndClearsError() = runBlocking {
+    fun readySetsResultAndClearsError() = runBlocking {
         val s = store()
         val a = entry(status = QueueStatus.PENDING, filenames = listOf("a.jpg"))
         s.upsert(a.copy(error = "boom"))
-        s.markDone(a.id, result())
+        s.update(a.id) { it.ready(result()) }
         val done = s.item(a.id)!!
         assertEquals(QueueStatus.DONE, done.status)
         assertEquals(123, done.result?.calories)
@@ -85,11 +88,11 @@ class AnalysisQueueStoreTest {
     }
 
     @Test
-    fun markFailedKeepsEntryRunnable() = runBlocking {
+    fun failedKeepsEntryRunnable() = runBlocking {
         val s = store()
         val a = entry()
         s.upsert(a)
-        s.markFailed(a.id, "network")
+        s.update(a.id) { it.failed("network") }
         val failed = s.item(a.id)!!
         assertEquals(QueueStatus.PENDING, failed.status)
         assertEquals("network", failed.error)
@@ -143,6 +146,17 @@ class AnalysisQueueStoreTest {
         assertTrue(oldDone.id !in ids)
         assertTrue(oldPending.id in ids)
         assertTrue(freshDone.id in ids)
+    }
+
+    @Test
+    fun unreviewedResultIsNeverPrunedOrCleared() = runBlocking {
+        val (s, reloaded) = storePair()
+        val old = entry(createdAt = Instant.now().minus(30, ChronoUnit.DAYS)).ready(result())
+        s.upsert(old)
+        s.prune(retentionDays = 7)
+        s.clearHistory()
+        assertEquals(AnalysisTicket.READY, reloaded.item(old.id)?.ticket)
+        assertEquals(123, reloaded.item(old.id)?.result?.calories)
     }
 
     @Test

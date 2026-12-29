@@ -9,7 +9,7 @@ import assert from "node:assert/strict";
 globalThis.HTMLElement = class HTMLElement {};
 globalThis.customElements = { define() {} };
 
-const { notFoundStatus } = await import("../../components/barcode-scanner.js");
+const { barcodePrefill, notFoundStatus } = await import("../../components/barcode-scanner.js");
 
 test("notFoundStatus_linksThePinnedOffAddForm", () => {
   const nf = notFoundStatus("4999999999996");
@@ -27,4 +27,9 @@ test("notFoundStatus_encodesUntrustedDecodedText", () => {
     nf.linkHref,
     "https://world.openfoodfacts.org/cgi/product.pl?code=12%22%26%2F%3Cscript%3E"
   );
+});
+
+test("barcodePrefill_leavesTheMealSlotToTheReview", () => {
+  const prefill = barcodePrefill({ name: "Oat drink", calories: 130, mealType: "snack" });
+  assert.deepEqual(prefill, { name: "Oat drink", calories: 130, source: "barcode" });
 });

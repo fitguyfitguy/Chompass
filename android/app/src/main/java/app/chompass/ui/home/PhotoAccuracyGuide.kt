@@ -1,14 +1,9 @@
 package app.chompass.ui.home
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
@@ -28,90 +23,24 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.chompass.R
-/**
- * Progressive accuracy guidance for photo entry: a dismissible tip card for early
- * entries, otherwise a compact Info control that opens the same body in a dialog.
- */
+
+/** Note section title with an Info control that opens the full accuracy guide. */
 @Composable
-fun PhotoAccuracyGuide(
-    showProminentCard: Boolean,
-    modifier: Modifier = Modifier,
-    sectionTitle: String? = null,
-) {
-    var cardDismissed by remember { mutableStateOf(false) }
+fun PhotoNoteHeader(title: String, modifier: Modifier = Modifier) {
     var showDialog by remember { mutableStateOf(false) }
-    val showCard = showProminentCard && !cardDismissed
-
-    Column(
-        modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+    Row(
+        modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (showCard) {
-            PhotoAccuracyTipCard(onDismiss = { cardDismissed = true })
-        }
-        Row(
-            Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            if (sectionTitle != null) {
-                Text(
-                    sectionTitle,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.weight(1f),
-                )
-            }
-            if (!showCard) {
-                PhotoAccuracyInfoButton(onClick = { showDialog = true })
-            }
-        }
+        Text(
+            title,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.weight(1f),
+        )
+        PhotoAccuracyInfoButton(onClick = { showDialog = true })
     }
-
     if (showDialog) {
         PhotoAccuracyGuideDialog(onDismiss = { showDialog = false })
-    }
-}
-
-@Composable
-fun PhotoAccuracyTipCard(
-    onDismiss: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Column(
-        modifier
-            .fillMaxWidth()
-            .background(
-                MaterialTheme.colorScheme.primary.copy(alpha = 0.10f),
-                MaterialTheme.shapes.medium,
-            )
-            .padding(start = 14.dp, end = 4.dp, top = 10.dp, bottom = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Row(
-            Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                stringResource(R.string.photo_accuracy_guide_title),
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.weight(1f),
-            )
-            IconButton(onClick = onDismiss, modifier = Modifier.size(36.dp)) {
-                Icon(
-                    Icons.Outlined.Close,
-                    contentDescription = stringResource(R.string.photo_accuracy_guide_dismiss),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(18.dp),
-                )
-            }
-        }
-        Text(
-            stringResource(R.string.photo_accuracy_guide_body),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurface,
-        )
     }
 }
 
@@ -120,7 +49,7 @@ fun PhotoAccuracyInfoButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    IconButton(onClick = onClick, modifier = modifier.size(36.dp)) {
+    IconButton(onClick = onClick, modifier = modifier.size(48.dp)) {
         Icon(
             Icons.Outlined.Info,
             contentDescription = stringResource(R.string.photo_accuracy_guide_cd),

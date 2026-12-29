@@ -1113,6 +1113,8 @@ internal fun reattachLocalFields(entry: FoodEntry, local: Map<UUID, FoodEntry>):
         photoFilenames = entry.photoFilenames.ifEmpty { localEntry.photoFilenames },
         // `planned` is not on the wire: without this a sync turns plans into eaten food.
         planned = localEntry.planned,
+        variantOf = localEntry.variantOf,
+        photoOutdated = localEntry.photoOutdated,
     )
 }
 

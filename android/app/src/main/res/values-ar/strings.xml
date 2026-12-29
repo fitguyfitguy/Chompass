@@ -678,7 +678,6 @@
     <string name="queue_run_with">التشغيل باستخدام…</string>
     <string name="queue_last_attempt">آخر محاولة: %1$s · %2$s</string>
     <string name="queue_run_with_direct_note">تم استخدام «%1$s» مباشرةً — تم تخطي الملف الشخصي الاحتياطي.</string>
-    <string name="queue_run_refused_busy">هناك تحليل آخر قيد التنفيذ بالفعل. انتظر حتى ينتهي، ثم شغّل الإدخال مرة أخرى.</string>
     <string name="widget_all_metrics_label">Chompass اليوم</string>
     <string name="widget_all_metrics_description">شاهد سعرات اليوم والبروتين والكربوهيدرات والدهون في أداة واحدة.</string>
     <string name="settings_needs_health_connect">يتطلب Health Connect</string>
@@ -760,17 +759,7 @@
     <string name="manual_active_subtitle">أضِف السعرات المحروقة من مشي أو ركوب أو تمرين. تمتد ميزانية اليوم عند تفعيل «إضافة الحرق النشط».</string>
     <string name="manual_active_title">تسجيل الحرق النشط</string>
     <string name="meal_photos_add_label">إضافة ملصق</string>
-    <string name="meal_photos_confirm_back">متابعة التعديل</string>
-    <string name="meal_photos_confirm_continue">التحليل على أي حال</string>
-    <string name="meal_photos_confirm_no_note">لا توجد ملاحظة بعد. تقديرات الذكاء الاصطناعي أقل دقة بدون كميات أو وصف. المتابعة على أي حال؟</string>
-    <string name="meal_photos_confirm_one_photo">صورة واحدة فقط. لقطة ثانية (زاوية أخرى أو ملصق التغذية) تساعد غالبًا. المتابعة بصورة واحدة؟</string>
-    <string name="meal_photos_confirm_sparse">لا ملاحظة وصورة واحدة فقط. أضِف نصيحة أو صورة ملصق لتقدير أفضل، أو تابع على أي حال.</string>
-    <string name="meal_photos_confirm_title">التحليل الآن؟</string>
-    <string name="meal_photos_dont_ask_note">عدم السؤال عن ملاحظة مرة أخرى</string>
     <string name="meal_photos_note_section">ما هذا؟</string>
-    <string name="meal_photos_skip_note">تخطّي الملاحظة والتحليل</string>
-    <string name="meal_photos_subtitle">أضِف ملاحظة قصيرة وصورة ثانية اختياريًا (مثل ملصق التغذية)، ثم اضغط تحليل. يبدأ الذكاء الاصطناعي فقط بعد التأكيد.</string>
-    <string name="meal_photos_subtitle_note_optional">أضِف صورة أخرى أو نصيحة إن أردت، ثم تحليل. يبدأ الذكاء الاصطناعي فقط بعد التأكيد.</string>
     <string name="meal_photos_title">قبل التحليل</string>
     <string name="on_device_model_accuracy_notice">هذه النماذج ليست بدقة الذكاء الاصطناعي السحابي. توقّع سعرات خاطئة أو عناصر فائتة أو قراءة ضعيفة للصور، خاصة مع نموذج E2B الأصغر. يبقى المزوّدون السحابيون الخيار الموصى به للتسجيل الموثوق.</string>
     <string name="on_device_model_device_notice">مُختبر على Pixel 9a (GrapheneOS). أجهزة أخرى، خاصة الأقل مستوى أو غير Tensor، لم تُتحقّق بعد وقد تكون أبطأ أو غير مدعومة؛ المزوّد السحابي أكثر أمانًا هناك.</string>
@@ -807,8 +796,6 @@
     <string name="settings_offline_index_wifi_only">التنزيل عبر Wi-Fi فقط</string>
     <string name="settings_offline_index_wifi_only_desc">تنتظر تنزيلات الحزم اتصالاً غير محدود ما لم تعطّل هذا.</string>
     <string name="settings_offline_index_license_footer">بيانات الحزم: Open Food Facts (رخصة قاعدة البيانات المفتوحة) وUSDA FoodData Central (ملكية عامة). تُنزَّل الحزم مرة واحدة من صفحة إصدارات هذا المشروع؛ ولا ترسل عمليات المسح أي استعلام إلى مكان جديد. اضغط على حزمة مُنزَّلة لإزالتها.</string>
-    <string name="settings_photo_note_prompt">السؤال عن ملاحظة للصورة</string>
-    <string name="settings_photo_note_prompt_footer">عند التفعيل، يُبرز إدخال الصورة حقل الملاحظة قبل التحليل. يمكنك التأكيد والمتابعة بدون ملاحظة.</string>
     <string name="settings_progress_default_range">النطاق الافتراضي للتقدّم</string>
     <string name="about_app_version">إصدار التطبيق</string>
     <string name="about_asset_credits">المصدر المفتوح والأصول</string>
@@ -2636,12 +2623,6 @@
         <item>الغداء</item>
         <item>العشاء</item>
         <item>جدول</item>
-    </string-array>
-    <string-array name="settings_search_kw_photo_note_prompt">
-        <item>صورة</item>
-        <item>سؤال</item>
-        <item>ملاحظة</item>
-        <item>وصف</item>
     </string-array>
     <string-array name="settings_search_kw_meal_constituents">
         <item>المكونات</item>

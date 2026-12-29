@@ -74,7 +74,7 @@ How logging behaves. Android has this as its own hub group. On the PWA, meal tim
 | Default to Grams (Android) | New review sheets open on grams. You can still switch unit before logging. In-app ⓘ dialog. |
 | Food log sort (Android) | Group by meal, or latest first. |
 | Meal times | On Android, a toggle plus breakfast, lunch, dinner, and snack start times. Those boundaries drive automatic meal grouping. On the PWA the four start times are always under Units & schedule. |
-| Ask for a photo note (Android) | Highlights the note field before Analyze. You can continue without a note. |
+| Analyze right after taking a photo (Android) | Off by default. Camera photos from Add Food and the Camera shortcut skip the note screen. Gallery and shared photos still open it. |
 | Meal ingredient breakdown | Asks the AI to split a meal into editable ingredients. Off for on-device Gemma (needs a stronger model). |
 | Serving unit inference | Grams only, heuristic from the food name, or an extra AI call when the model omits a unit. |
 | Serving Unit Heuristics (Android) | Shown in heuristic mode. Rules used to guess a non-gram unit. |

@@ -128,7 +128,7 @@ private const val SERVING_QUANTITY_ITEM_INDEX = 8
  * experience. Differences from FoodResultSheet:
  *   - Sticky primary action says "Save" instead of "Log".
  *   - Initial values come from the existing entry; save mutates it via onSave.
- * Deletion is handled by swipe-to-delete on the Home food log list.
+ * Duplicate, Copy to day and Delete live in the toolbar's overflow menu.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -150,8 +150,7 @@ fun EditFoodEntrySheet(
     focusServingAmountOnOpen: Boolean = false,
     onReprocess: suspend (
         updatedNote: String,
-        /** RECALCULATE only: the sheet's current edited mix the estimate runs over; null = Reanalyze (stored entry + note). */
-        editedMix: FoodEntry?,
+        request: ReprocessRequest,
         onProgress: (FoodAnalysisProgress) -> Unit,
     ) -> FoodAnalysis,
     /** Fill-missing analysis: text-only, no photo, no note; result merges into empty fields only. */
@@ -160,6 +159,14 @@ fun EditFoodEntrySheet(
     ) -> FoodAnalysis,
     onSave: (FoodEntry, applyTimeToMeal: Boolean) -> Unit,
     onLogNow: ((FoodEntry) -> Unit)? = null,
+    /**
+     * Toolbar menu. Duplicate and Copy to day receive the values on screen,
+     * unsaved edits included, and leave the stored entry as it was. Delete
+     * drops unsaved edits; its Undo brings back the stored entry.
+     */
+    onDuplicate: ((FoodEntry) -> Unit)? = null,
+    onCopyToDay: ((FoodEntry) -> Unit)? = null,
+    onDelete: (() -> Unit)? = null,
     onDismiss: () -> Unit
 ) {
     var currentBaseEntry by remember(entry) { mutableStateOf(entry) }
@@ -327,6 +334,8 @@ fun EditFoodEntrySheet(
     // Entry icon: pickable emoji and/or photo (see EditFoodIconDialog).
     var editableEmoji by remember(currentBaseEntry) { mutableStateOf(currentBaseEntry.emoji) }
     var editableImageFilename by remember(currentBaseEntry) { mutableStateOf(currentBaseEntry.imageFilename) }
+    val photoCurrent = photoMatchesIngredients(currentBaseEntry, editableConstituents, editableImageFilename)
+    val photoOutdated = editableImageFilename != null && !photoCurrent
     var showIconPicker by remember { mutableStateOf(false) }
     var iconPickError by remember { mutableStateOf<String?>(null) }
     val isDark = isDarkTheme()
@@ -412,15 +421,16 @@ fun EditFoodEntrySheet(
                     ),
                     emoji = editableEmoji,
                     imageFilename = editableImageFilename,
+                    photoOutdated = photoOutdated,
                 )
             )
     }
 
     // Re-run the AI on this entry with the edited note and overwrite the fields in
-    // place; marking customNote as the current note flips the primary button back to Save.
+    // place; marking customNote as the current note hides "Correct with AI" again.
     fun reprocess() {
-        // Unreachable via UI when the master switch is off (button says Save,
-        // section is hidden); belt-and-braces against a stale callback.
+        // Unreachable via UI when the master switch is off (no button, section
+        // is hidden); belt-and-braces against a stale callback.
         if (!aiFeaturesEnabled) return
         scope.launch {
             isReprocessing = true
@@ -430,8 +440,12 @@ fun EditFoodEntrySheet(
             reprocessPartial = null
             val before = currentBaseEntry
             try {
-                val editedMix = if (aiActionMode == AiActionMode.RECALCULATE) buildUpdated() else null
-                val newAnalysis = onReprocess(noteText, editedMix) { progress ->
+                val request = if (aiActionMode == AiActionMode.RECALCULATE) {
+                    ReprocessRequest.Recalculate(buildUpdated())
+                } else {
+                    ReprocessRequest.Reanalyze(buildUpdated(), usePhoto = photoCurrent)
+                }
+                val newAnalysis = onReprocess(noteText, request) { progress ->
                     when (progress) {
                         is FoodAnalysisProgress.Phase -> reprocessPhase = progress.phase
                         is FoodAnalysisProgress.Partial -> {
@@ -478,6 +492,8 @@ fun EditFoodEntrySheet(
                         emoji = newAnalysis.emoji,
                         constituents = newAnalysis.constituents,
                         microsCompositionSignature = app.chompass.models.microsCompositionSignature(newAnalysis.constituents),
+                        imageFilename = request.entry.imageFilename,
+                        photoOutdated = request.entry.photoOutdated,
                     ).let { newAnalysis.toMicronutrients().applyTo(it) }
                 }
                 editableCalories = newAnalysis.calories
@@ -616,13 +632,11 @@ fun EditFoodEntrySheet(
         // coupling; the footer still pads itself from the raw insets.
         contentWindowInsets = { WindowInsets(0, 0, 0, 0) },
     ) {
-        // While the note differs from what's saved, the primary button becomes
-        // "Reprocess"; once reprocessed (or unchanged) it reverts to "Save".
-        // With the master AI switch off the note is a plain stored field, so the
-        // button is always "Save" (no AI path exists to flip it).
-        // Save → "Correct with AI" flip applies to the Reanalyze mode only;
-        // Fill and Recalculate never flip the primary button (WP2 UX-1).
-        val noteChanged = shouldOfferReprocess(aiFeaturesEnabled, noteText, currentBaseEntry.customNote) &&
+        // The primary button is always Save and stores the note as typed. While
+        // the note differs from what's saved, "Correct with AI" sits beside it.
+        // Reanalyze mode only: Fill and Recalculate do not read the note
+        // (WP2 UX-1), and with the master AI switch off no AI path exists.
+        val offerCorrection = shouldOfferReprocess(aiFeaturesEnabled, noteText, currentBaseEntry.customNote) &&
             aiActionMode == AiActionMode.REANALYZE
         Column(
             Modifier
@@ -632,6 +646,20 @@ fun EditFoodEntrySheet(
             SheetReviewToolbar(
                 title = stringResource(R.string.sheet_edit_food),
                 onCancel = { if (!isReprocessing) onDismiss() },
+                trailing = {
+                    // Same flush the Save bar does, so a serving still being
+                    // typed is part of the copy.
+                    fun onScreen(): FoodEntry {
+                        MagnitudeDrafts.commitAll()
+                        return buildUpdated()
+                    }
+                    EditEntryOverflowMenu(
+                        enabled = !isReprocessing,
+                        onDuplicate = onDuplicate?.let { duplicate -> { duplicate(onScreen()) } },
+                        onCopyToDay = onCopyToDay?.let { copy -> { copy(onScreen()) } },
+                        onDelete = onDelete,
+                    )
+                },
             )
 
             Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
@@ -1027,6 +1055,7 @@ fun EditFoodEntrySheet(
                         scale,
                     ),
                     optionalGoals = optionalGoals,
+                    mealForBaseRow = ::buildUpdated,
                     expanded = constituentsExpanded,
                     onExpandedChange = { constituentsExpanded = it },
                     onRowsChange = { displayRows ->
@@ -1082,6 +1111,7 @@ fun EditFoodEntrySheet(
                                 aiModeOverride = mode
                                 if (!showAiCorrectBody) aiCorrectExpanded = true
                             },
+                            onReselect = { if (!showAiCorrectBody) aiCorrectExpanded = true },
                             label = { mode ->
                                 stringResource(
                                     when (mode) {
@@ -1125,6 +1155,14 @@ fun EditFoodEntrySheet(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     lineHeight = 18.sp,
                                 )
+                                if (photoOutdated) {
+                                    Text(
+                                        stringResource(R.string.edit_reprocess_photo_outdated),
+                                        fontSize = 13.sp,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        lineHeight = 18.sp,
+                                    )
+                                }
                                 OutlinedTextField(
                                     value = noteText,
                                     onValueChange = {
@@ -1294,13 +1332,12 @@ fun EditFoodEntrySheet(
             SheetStickyPrimaryBar(
                 primaryLabel = when {
                     isReprocessing -> stringResource(R.string.edit_reprocessing)
-                    noteChanged -> stringResource(R.string.edit_reprocess)
                     else -> stringResource(R.string.action_save)
                 },
                 primaryEnabled = !isReprocessing,
                 onPrimary = {
                     if (!isReprocessing) {
-                        if (noteChanged) reprocess() else onSave(buildUpdated(), applyTimeToMeal && timeChanged)
+                        onSave(buildUpdated(), applyTimeToMeal && timeChanged)
                     }
                 },
                 textActionLabel = if (entry.planned && onLogNow != null && !isReprocessing) {
@@ -1315,6 +1352,12 @@ fun EditFoodEntrySheet(
                 } else {
                     null
                 },
+                secondaryLabel = if (offerCorrection && !isReprocessing) {
+                    stringResource(R.string.edit_reprocess)
+                } else {
+                    null
+                },
+                onSecondary = { reprocess() },
             )
         }
     }
@@ -1421,10 +1464,9 @@ fun EditFoodEntrySheet(
 internal enum class AiActionMode { FILL, REANALYZE, RECALCULATE }
 
 /**
- * Primary-button decision for the edit sheet: a note edit flips Save →
- * "Correct with AI" only while AI features are on. With the master switch
- * off (Codeberg #20) the note is a plain stored field — Save is the only
- * primary action, so the AI path is unreachable from this sheet.
+ * Whether the edit sheet offers "Correct with AI" beside Save: the note was
+ * edited and AI features are on. With the master switch off (Codeberg #20) the
+ * note is a plain stored field, so the AI path is unreachable from this sheet.
  */
 internal fun shouldOfferReprocess(
     aiFeaturesEnabled: Boolean,

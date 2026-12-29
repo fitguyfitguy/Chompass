@@ -5,6 +5,9 @@
 import { foodEntries, recipes as recipesStore } from "./db.js";
 import { guessMealTypeFromPrefs } from "./meal-schedule.js";
 import { ALL_MICRO_KEYS } from "./home-nutrients.js";
+import { aggregatesFromConstituents } from "./chompass-core/constituents.js";
+import { microsCompositionSignature } from "./chompass-core/micros-composition.js";
+import { foodAsConstituent } from "./meal-variants.js";
 
 /**
  * @typedef {Object} RecipeIngredient
@@ -114,6 +117,37 @@ export async function logRecipe(recipe, date, appPrefs) {
     await foodEntries.put(entry);
   }
   return recipeLogId;
+}
+
+/**
+ * A recipe as one food with a breakdown, so "Change" can open it for review.
+ * Weight is unknown (null) when any ingredient's is.
+ * @param {Recipe} recipe
+ */
+export function recipeAsFood(recipe) {
+  const constituents = recipe.ingredients.map((ing) => {
+    const { micros, ...n } = scaled(ing);
+    return foodAsConstituent({ name: ing.name, ...n, ...micros });
+  });
+  const totals = aggregatesFromConstituents(constituents);
+  const weightKnown = constituents.length > 0 && constituents.every((c) => c.servingSizeGrams > 0);
+  /** @type {Record<string, any>} */
+  const food = {
+    name: recipe.name,
+    calories: totals?.calories ?? 0,
+    proteinG: totals?.proteinG ?? 0,
+    carbsG: totals?.carbsG ?? 0,
+    fatG: totals?.fatG ?? 0,
+    quantityG: weightKnown ? totals?.servingSizeGrams : null,
+    source: "manual",
+    constituents,
+    microsCompositionSignature: microsCompositionSignature(constituents),
+  };
+  for (const key of ALL_MICRO_KEYS) {
+    const present = constituents.map((c) => c[key]).filter((v) => v != null);
+    food[key] = present.length ? present.reduce((sum, v) => sum + Number(v), 0) : null;
+  }
+  return food;
 }
 
 export async function listRecipes() {

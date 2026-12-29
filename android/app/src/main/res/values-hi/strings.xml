@@ -674,7 +674,6 @@
     <string name="queue_run_with">इसके साथ चलाएँ…</string>
     <string name="queue_last_attempt">आख़िरी कोशिश: %1$s · %2$s</string>
     <string name="queue_run_with_direct_note">%1$s को सीधे उपयोग किया गया — फ़ॉलबैक प्रोफ़ाइल छोड़ दिया गया।</string>
-    <string name="queue_run_refused_busy">एक और विश्लेषण पहले से चल रहा है। इसके पूरा होने का इंतज़ार करें, फिर प्रविष्टि को फिर से चलाएँ।</string>
     <string name="widget_all_metrics_label">Chompass आज</string>
     <string name="widget_all_metrics_description">आज की कैलोरी, प्रोटीन, कार्ब्स और फैट एक ही विजेट में देखें।</string>
     <string name="settings_needs_health_connect">Health Connect ज़रूरी है</string>
@@ -756,17 +755,7 @@
     <string name="manual_active_subtitle">चलने, सवारी या वर्कआउट से जली कैलोरी जोड़ें। "सक्रिय बर्न बजट में जोड़ें" चालू होने पर ये आज का बजट बढ़ाती हैं।</string>
     <string name="manual_active_title">सक्रिय बर्न लॉग करें</string>
     <string name="meal_photos_add_label">लेबल जोड़ें</string>
-    <string name="meal_photos_confirm_back">संपादन जारी रखें</string>
-    <string name="meal_photos_confirm_continue">फिर भी विश्लेषण करें</string>
-    <string name="meal_photos_confirm_no_note">अभी कोई नोट नहीं। मात्रा या विवरण के बिना AI अनुमान कम सटीक होते हैं। फिर भी जारी रखें?</string>
-    <string name="meal_photos_confirm_one_photo">केवल एक फ़ोटो। दूसरी शॉट (दूसरा कोण या पोषण लेबल) अक्सर मदद करती है। एक फ़ोटो से जारी रखें?</string>
-    <string name="meal_photos_confirm_sparse">नोट नहीं और केवल एक फ़ोटो। बेहतर अनुमान के लिए सुझाव या लेबल फ़ोटो जोड़ें, या फिर भी जारी रखें।</string>
-    <string name="meal_photos_confirm_title">अभी विश्लेषण करें?</string>
-    <string name="meal_photos_dont_ask_note">नोट फिर न पूछें</string>
     <string name="meal_photos_note_section">यह क्या है?</string>
-    <string name="meal_photos_skip_note">नोट छोड़ें और विश्लेषण करें</string>
-    <string name="meal_photos_subtitle">संक्षिप्त नोट और वैकल्पिक दूसरी फ़ोटो (जैसे पोषण लेबल) जोड़ें, फिर विश्लेषण पर टैप करें। AI केवल पुष्टि के बाद शुरू होता है।</string>
-    <string name="meal_photos_subtitle_note_optional">चाहें तो और फ़ोटो या सुझाव जोड़ें, फिर विश्लेषण। AI केवल पुष्टि के बाद शुरू होता है।</string>
     <string name="meal_photos_title">विश्लेषण से पहले</string>
     <string name="on_device_model_accuracy_notice">ये मॉडल क्लाउड AI जितने सटीक नहीं हैं। गलत कैलोरी, छूटे आइटम या कमज़ोर फ़ोटो रीड की उम्मीद करें, खासकर छोटे E2B मॉडल से। विश्वसनीय लॉगिंग के लिए क्लाउड प्रदाता अनुशंसित डिफ़ॉल्ट हैं।</string>
     <string name="on_device_model_device_notice">Pixel 9a (GrapheneOS) पर परीक्षित। अन्य डिवाइस, खासकर निचले-स्तर या गैर-Tensor हार्डवेयर, अभी सत्यापित नहीं और धीमे या असमर्थित हो सकते हैं; वहाँ क्लाउड प्रदाता सुरक्षित विकल्प है।</string>
@@ -803,8 +792,6 @@
     <string name="settings_offline_index_wifi_only">केवल Wi-Fi पर डाउनलोड करें</string>
     <string name="settings_offline_index_wifi_only_desc">इसे बंद करने तक पैक डाउनलोड असीमित कनेक्शन की प्रतीक्षा करते हैं।</string>
     <string name="settings_offline_index_license_footer">पैक डेटा: Open Food Facts (ओपन डेटाबेस लाइसेंस) और USDA FoodData Central (सार्वजनिक डोमेन)। पैक इस परियोजना के रिलीज़ पृष्ठ से एक बार डाउनलोड होते हैं; स्कैन कहीं नया क्वेरी नहीं करते। हटाने के लिए डाउनलोड किए पैक पर टैप करें।</string>
-    <string name="settings_photo_note_prompt">फ़ोटो नोट पूछें</string>
-    <string name="settings_photo_note_prompt_footer">चालू होने पर फ़ोटो एंट्री विश्लेषण से पहले नोट फ़ील्ड हाइलाइट करती है। बिना नोट के भी पुष्टि और जारी रख सकते हैं।</string>
     <string name="settings_progress_default_range">प्रगति डिफ़ॉल्ट रेंज</string>
     <string name="about_app_version">ऐप संस्करण</string>
     <string name="about_asset_credits">ओपन सोर्स और संसाधन</string>
@@ -2584,12 +2571,6 @@
         <item>दोपहर का भोजन</item>
         <item>रात का भोजन</item>
         <item>शेड्यूल</item>
-    </string-array>
-    <string-array name="settings_search_kw_photo_note_prompt">
-        <item>फ़ोटो</item>
-        <item>पूछें</item>
-        <item>नोट</item>
-        <item>वर्णन</item>
     </string-array>
     <string-array name="settings_search_kw_meal_constituents">
         <item>सामग्री</item>

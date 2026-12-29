@@ -2684,6 +2684,7 @@ form.entry-form > button.btn--primary,
 
 .saved-row__edit {
   flex: 0 0 auto;
+  min-width: 3rem;
   color: var(--muted);
   padding: 0 0.9rem;
 }
@@ -4072,6 +4073,33 @@ body.dialog-open {
   text-align: left;
 }
 
+.add-food-relog-item {
+  display: flex;
+  align-items: stretch;
+  flex: 0 0 auto;
+}
+
+.add-food-relog-item .add-food-relog-chip {
+  min-height: 3rem;
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
+}
+
+/* Its own target next to the one-tap log. */
+.add-food-relog-change {
+  min-width: 3rem;
+  min-height: 3rem;
+  padding: 0 0.8rem;
+  border: 1px solid var(--line);
+  border-inline-start: 0;
+  border-start-end-radius: var(--radius-pill);
+  border-end-end-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--text);
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+
 .add-food-relog-chip__emoji {
   font-size: 1rem;
   line-height: 1;
@@ -5008,6 +5036,41 @@ body.camera-open {
   color: var(--teal-deep);
   font-size: 0.95rem;
   font-weight: 600;
+}
+
+.entry-photo-estimate {
+  margin: 0 0 0.35rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.entry-portions {
+  display: flex;
+  gap: 0.45rem;
+  margin-bottom: 0.75rem;
+}
+
+.entry-portions .chip {
+  flex: 1;
+  min-height: 3rem;
+  padding: 0;
+}
+
+.entry-portions .chip[aria-pressed="true"] {
+  background: var(--teal-deep);
+  border-color: var(--teal-deep);
+  color: var(--accent-ink);
+}
+
+.entry-suggestions .chip,
+.entry-constituent-card__head [data-constituent-remove] {
+  min-width: 3rem;
+  min-height: 3rem;
+}
+
+.ingredient-picker {
+  display: grid;
+  gap: 0.75rem;
 }
 
 .entry-constituents__toggle {

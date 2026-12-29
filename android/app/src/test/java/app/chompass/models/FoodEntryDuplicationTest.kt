@@ -81,4 +81,41 @@ class FoodEntryDuplicationTest {
         assertEquals(source.emoji, copy.emoji)
         assertNotEquals(source.id, copy.id)
     }
+
+    @Test
+    fun duplicatedForLogging_keepsServingNoteBreakdownAndNutrients() {
+        val source = FoodEntry(
+            name = "Porridge",
+            calories = 300,
+            protein = 10.0,
+            carbs = 50.0,
+            fat = 6.0,
+            timestamp = Instant.parse("2026-01-15T08:30:00Z"),
+            emoji = "🥣",
+            source = FoodSource.TEXT_INPUT,
+            mealType = MealType.BREAKFAST.id,
+            fiber = 7.0,
+            sodium = 40.0,
+            omega3 = 0.2,
+            servingSizeGrams = 320.0,
+            servingUnitOptions = listOf(ServingUnitOption(unit = "bowl", gramsPerUnit = 320.0)),
+            selectedServingUnit = "bowl",
+            selectedServingQuantity = 1.0,
+            customNote = "oat milk",
+            constituents = listOf(
+                FoodConstituent(name = "Oats", servingSizeGrams = 60.0, calories = 230, protein = 8.0, carbs = 40.0, fat = 4.0),
+            ),
+            planned = true,
+        )
+        val at = Instant.parse("2026-07-22T18:05:00Z")
+
+        val copy = source.duplicatedForLogging(at, MealType.DINNER.id)
+
+        // A copy is logged, not planned, whatever the source row was.
+        assertEquals(
+            source.copy(id = copy.id, timestamp = at, mealType = MealType.DINNER.id, planned = false),
+            copy,
+        )
+        assertNotEquals(source.id, copy.id)
+    }
 }

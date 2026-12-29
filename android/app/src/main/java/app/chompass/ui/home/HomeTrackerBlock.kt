@@ -11,6 +11,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.chompass.R
 import app.chompass.models.WaterAmountFormat
+import app.chompass.models.WaterQuickPresets
 import app.chompass.ui.util.formatClockMillis
 import java.time.Instant
 import java.time.LocalDate
@@ -24,6 +25,7 @@ internal fun HomeTrackerBlock(
     onStopFast: () -> Unit,
     onOpenSettings: (() -> Unit)?,
     onOpenWaterHistory: () -> Unit,
+    onLogWater: (Int) -> Unit,
     onOpenNicotineHistory: () -> Unit,
     onOpenCaffeineHistory: () -> Unit,
     modifier: Modifier = Modifier,
@@ -77,6 +79,8 @@ internal fun HomeTrackerBlock(
                 onAutoClick = onOpenSettings,
                 nextDrinkLabel = nextDrinkLabel,
                 onClick = onOpenWaterHistory,
+                quickAmountMl = WaterQuickPresets(ui.waterQuickPresetsMl).defaultAmountMl,
+                onQuickLog = onLogWater,
                 modifier = Modifier.padding(horizontal = 16.dp),
             )
         }

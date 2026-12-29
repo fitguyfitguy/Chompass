@@ -52,4 +52,13 @@ class WaterQuickPresetsTest {
             assertEquals(flOz, WaterAmountFormat.flOzFromMl(WaterAmountFormat.mlFromFlOz(flOz)))
         }
     }
+
+    @Test
+    fun defaultAmount_isTheMiddlePreset() {
+        assertEquals(500, WaterQuickPresets().defaultAmountMl)
+        assertEquals(600, WaterQuickPresets(listOf(200, 400, 600, 800)).defaultAmountMl)
+        assertEquals(400, WaterQuickPresets(listOf(200, 400)).defaultAmountMl)
+        // Invalid stored presets fall back to the defaults, like the Add Food slider.
+        assertEquals(500, WaterQuickPresets(emptyList()).defaultAmountMl)
+    }
 }

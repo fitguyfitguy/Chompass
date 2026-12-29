@@ -20,6 +20,10 @@ data class SavedFoodIndexEntry(
     val lastLogged: Instant,
     val normalizedName: String,
     val nameTokens: Set<String>,
+    /** When it was eaten in the last [USUAL_LOOKBACK], for the time-of-day order. Plans do not count. */
+    val recentLogs: List<Instant> = emptyList(),
+    /** Base meal from [FoodEntry.variantOf], when any row of this food carries the link. */
+    val variantOf: String? = null,
 )
 
 /**
@@ -58,7 +62,11 @@ internal fun buildSavedFoodIndex(
     favorites: List<FoodEntry>,
     frequentThreshold: Int = 3,
     hiddenKeys: Set<String> = emptySet(),
+    now: Instant = Instant.now(),
 ): List<SavedFoodIndexEntry> {
+    val usualSince = now.minus(USUAL_LOOKBACK)
+    val recentLogs = mutableMapOf<String, MutableList<Instant>>()
+    val bases = mutableMapOf<String, String>()
     val favoriteKeys = favorites.mapNotNull { it.favoriteKey.takeIf(String::isNotEmpty) }.toSet()
     val counts = mutableMapOf<String, Int>()
     val templates = LinkedHashMap<String, FoodEntry>()
@@ -72,6 +80,10 @@ internal fun buildSavedFoodIndex(
         // key is the newest diary row — what ordering by last-logged needs.
         templates.putIfAbsent(key, entry)
         lastLogged.putIfAbsent(key, entry.timestamp)
+        if (!entry.planned && !entry.timestamp.isBefore(usualSince)) {
+            recentLogs.getOrPut(key) { mutableListOf() } += entry.timestamp
+        }
+        entry.variantOf?.let { bases.putIfAbsent(key, it) }
     }
     // A favorited serving snapshot is the one-tap template even when diary
     // rows are newer. Favorites the user has never logged (or not inside the
@@ -97,6 +109,8 @@ internal fun buildSavedFoodIndex(
             lastLogged = lastLogged[key] ?: template.timestamp,
             normalizedName = QueryNormalizer.normalizeQuery(template.name),
             nameTokens = QueryNormalizer.normalizeTokens(template.name).toSet(),
+            recentLogs = recentLogs[key].orEmpty(),
+            variantOf = bases[key] ?: template.variantOf,
         )
     }
 }

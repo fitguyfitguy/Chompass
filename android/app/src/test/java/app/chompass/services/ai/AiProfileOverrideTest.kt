@@ -183,6 +183,29 @@ class AiProfileOverrideTest {
     }
 
     @Test
+    fun fallback_skippedWhenAiWasSwitchedOffDuringThePrimaryCall() = runBlocking {
+        prefs.setFallbackEnabled(true)
+        prefs.setFallbackAiProfileId(profileB.id.toString())
+        val switchOff = OkHttpClient.Builder().addInterceptor { chain ->
+            chain.proceed(chain.request()).also { runBlocking { prefs.setAiFeaturesEnabled(false) } }
+        }.build()
+        val service = FoodAnalysisService(
+            prefs = prefs,
+            okHttp = switchOff,
+            keyLookup = { "key" },
+            inferenceModeForTest = ServingUnitInferenceMode.GRAMS_ONLY,
+        )
+        serverA.enqueue(MockResponse().setResponseCode(400).setBody("""{"error":{"message":"boom"}}"""))
+        serverB.enqueue(MockResponse().setBody(chunk(mealJson(), "stop")))
+
+        val error = runCatching { service.analyzeFood(byteArrayOf(1, 2, 3, 4)) { } }.exceptionOrNull()
+
+        assertEquals(AiError.Disabled, error)
+        assertEquals(1, serverA.requestCount)
+        assertEquals("nothing may leave after the switch", 0, serverB.requestCount)
+    }
+
+    @Test
     fun override_doesNotFallBackToGlobalFallback() = runBlocking {
         prefs.setFallbackEnabled(true)
         prefs.setFallbackAiProfileId(profileA.id.toString())

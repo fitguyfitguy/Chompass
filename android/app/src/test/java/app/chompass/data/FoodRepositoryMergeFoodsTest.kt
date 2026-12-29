@@ -188,4 +188,16 @@ class FoodRepositoryMergeFoodsTest {
         assertEquals(0, repo.mergeFoodKey("oatmeal", "oatmeal"))
         assertEquals(listOf(row), prefs.foodEntries.first())
     }
+
+    @Test
+    fun `mergeFoodKey moves variants of the source to the target`() = runBlocking {
+        val prefs = prefs()
+        val repo = FoodRepository(prefs)
+        val variant = entry("Oatmeal with nuts").copy(variantOf = "oatmeal")
+        prefs.replaceAllFoodEntries(listOf(entry("Oatmeal"), entry("Porridge"), variant))
+
+        assertEquals(1, repo.mergeFoodKey("oatmeal", "porridge"))
+
+        assertEquals("porridge", prefs.foodEntries.first().first { it.id == variant.id }.variantOf)
+    }
 }

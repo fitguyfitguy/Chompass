@@ -338,7 +338,7 @@ async function runPhotoAnalysis(args) {
     if (args.onComplete) {
       args.onComplete(estimate);
     } else {
-      location.hash = `#/entry/new?date=${encodeURIComponent(args.date)}&prefill=${encodeURIComponent(JSON.stringify(estimate))}`;
+      location.hash = `#/entry/new?date=${encodeURIComponent(args.date)}&prefill=${encodeURIComponent(JSON.stringify({ ...estimate, photoEstimate: true }))}`;
     }
   } catch (err) {
     if (isAbortError(err) || ac.signal.aborted) {

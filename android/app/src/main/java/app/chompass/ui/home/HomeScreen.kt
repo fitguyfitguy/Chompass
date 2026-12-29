@@ -76,6 +76,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.pluralStringResource
@@ -97,6 +98,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.util.UUID
@@ -109,6 +111,7 @@ import app.chompass.models.MacroPlanResolver
 import app.chompass.services.grounding.FoodSuggestion
 import app.chompass.models.CurrentMealCatalog
 import app.chompass.models.FoodSource
+import app.chompass.models.toConstituent
 import app.chompass.models.offersFavoriteSave
 import app.chompass.models.CaffeineEntry
 import app.chompass.models.NicotineEntry
@@ -118,7 +121,9 @@ import app.chompass.models.HomeFoodLogLayout
 import app.chompass.models.HomeTrackerPosition
 import app.chompass.models.HomeTopNutrient
 import app.chompass.models.MilkKind
+import app.chompass.models.WaterAmountFormat
 import app.chompass.models.WaterEntry
+import app.chompass.models.WaterQuickPresets
 import app.chompass.models.eaten
 import app.chompass.services.FillGapsFeature
 import app.chompass.services.FoodPhotoSession
@@ -133,6 +138,7 @@ import app.chompass.ui.components.ChompassDialogActions
 import app.chompass.ui.components.ChompassSnackbarHost
 import app.chompass.ui.components.contentMaxWidth
 import app.chompass.ui.components.rememberChompassSheetState
+import app.chompass.ui.components.showUndoSnackbar
 import app.chompass.ui.settings.RecalcResultSheet
 import app.chompass.ui.components.ChompassSurface
 import app.chompass.ui.components.InAppCameraCaptureDialog
@@ -149,6 +155,7 @@ import app.chompass.ui.theme.AppMotion
 import app.chompass.ui.theme.CapsuleShape
 import app.chompass.ui.theme.dayTypeColor
 import app.chompass.ui.theme.nutrientAccentColor
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -170,6 +177,7 @@ fun HomeScreen(
     val trackersAboveDiary = ui.homeDisplay.trackerPosition == HomeTrackerPosition.ABOVE_DIARY
     val ctx = LocalContext.current
     val textInputDraft by vm.textInputDraft.collectAsStateWithLifecycle()
+    val foodSelection by vm.foodSelection.collectAsStateWithLifecycle()
     val seedingSampleData by container.testDataSeeder.seeding.collectAsStateWithLifecycle()
     val weekStartDay by container.prefs.weekStartDay.collectAsStateWithLifecycle(initialValue = app.chompass.models.WeekStartDay.MONDAY)
     // Codeberg #20 phase 2: master AI-features switch — hides the AI entry tiles
@@ -239,7 +247,8 @@ fun HomeScreen(
     /** #159: only a saved-food tap focuses the amount when its edit sheet opens. */
     var focusServingOnEdit by remember { mutableStateOf(false) }
     var editingRecipe by remember { mutableStateOf<app.chompass.models.Recipe?>(null) }
-    var variantRecipe by remember { mutableStateOf<app.chompass.models.Recipe?>(null) }
+    // Saved food or recipe open in the Change sheet; logged only from there.
+    var changingMeal by remember { mutableStateOf<FoodEntry?>(null) }
     // Codeberg #66: favorite currently open in the saved-food editor.
     var editingFavorite by remember { mutableStateOf<FoodEntry?>(null) }
     var nutritionDetailScope by rememberSaveable { mutableStateOf<String?>(null) }
@@ -257,19 +266,37 @@ fun HomeScreen(
     var showCameraCapture by rememberSaveable { mutableStateOf(false) }
     /** Photo review's initial note, refreshed before adding another image. */
     var initialPhotoNote by rememberSaveable { mutableStateOf("") }
-    /** When true, next capture/gallery pick appends into an in-flight analysis re-run. */
-    var appendPhotoForReanalyze by rememberSaveable { mutableStateOf(false) }
+    var initialPhotoWeight by rememberSaveable { mutableStateOf("") }
+    var cameraDeniedFor by rememberSaveable { mutableStateOf<CameraUse?>(null) }
+    /** Tip and grams of the Log sheet while its "Add photo" chooser is open. */
     var appendReanalyzeNote by rememberSaveable { mutableStateOf<String?>(null) }
     var appendReanalyzeGrams by rememberSaveable { mutableStateOf<Double?>(null) }
     var showAppendPhotoChooser by rememberSaveable { mutableStateOf(false) }
     /** When true, camera opens without clearing staged photos (Add label / Add photo). */
     var appendToStagedPhotos by rememberSaveable { mutableStateOf(false) }
     val photoSession = container.foodPhotoSession
+    fun closeAppendPhotoChooser() {
+        showAppendPhotoChooser = false
+        appendReanalyzeNote = null
+        appendReanalyzeGrams = null
+    }
+    fun armReanalysis() {
+        photoSession.armReanalysis(appendReanalyzeNote, appendReanalyzeGrams)
+        closeAppendPhotoChooser()
+    }
     val stagedPhotoBytes by photoSession.stagedImages.collectAsStateWithLifecycle()
     val showMultiPhotoCapture by photoSession.reviewOpen.collectAsStateWithLifecycle()
     val isImportingPhotos by photoSession.importFromLibrary.collectAsStateWithLifecycle()
     val importFailedTick by photoSession.importFailedTick.collectAsStateWithLifecycle()
-    var showDiscardPhotosConfirm by remember { mutableStateOf(false) }
+    var showDiscardPhotosConfirm by rememberSaveable { mutableStateOf(false) }
+    // Staged photos do not survive process death; drop a restored confirm then.
+    LaunchedEffect(Unit) {
+        if (photoSession.stagedImages.value.isEmpty()) showDiscardPhotosConfirm = false
+    }
+    fun clearPhotoInputs() {
+        initialPhotoNote = ""
+        initialPhotoWeight = ""
+    }
     val snackbarHostState = remember { SnackbarHostState() }
     val photoImportFailedMessage = stringResource(R.string.photo_import_failed)
     // Meal planning: suggestion-row Plan action parks the pick here; the
@@ -280,6 +307,8 @@ fun HomeScreen(
         val activity = ctx.findComponentActivity() as? MainActivity ?: return
         if (showCameraCapture) {
             showCameraCapture = false
+            // A cancelled pick must not leave staged photos hidden.
+            photoSession.openReviewIfStaged()
             // Post after Dialog window teardown so the Activity Result is not lost.
             activity.window.decorView.post {
                 activity.launchFoodGalleryPick()
@@ -291,7 +320,7 @@ fun HomeScreen(
 
     LaunchedEffect(importFailedTick) {
         if (importFailedTick == 0) return@LaunchedEffect
-        initialPhotoNote = ""
+        if (photoSession.stagedImages.value.isEmpty()) clearPhotoInputs()
         snackbarHostState.showSnackbar(photoImportFailedMessage)
     }
 
@@ -314,6 +343,14 @@ fun HomeScreen(
         vm.ackHealthSyncFailed()
     }
 
+    AnalysisNoticeEffect(
+        notice = ui.analysisNotice,
+        snackbarHostState = snackbarHostState,
+        onReview = vm::reviewAnalysis,
+        onDelete = vm::deleteQueued,
+        onShown = vm::clearAnalysisNotice,
+    )
+
     // Plan week canvas handoff: open Home on the tapped chip's day.
     LaunchedEffect(Unit) {
         container.planWeekReturnDay.collect { day ->
@@ -325,26 +362,19 @@ fun HomeScreen(
     }
 
     // Mid-flight "Add photo" from the Log sheet only — never auto-start LLM on staging.
-    // Keyed on booleans: the array identity changed on every session update and
-    // re-launched this effect for nothing.
-    LaunchedEffect(stagedPhotoBytes.isNotEmpty(), appendPhotoForReanalyze) {
-        if (stagedPhotoBytes.isEmpty() || !appendPhotoForReanalyze) return@LaunchedEffect
-        val images = stagedPhotoBytes.toList()
-        val note = appendReanalyzeNote
-        val grams = appendReanalyzeGrams
-        photoSession.clear()
-        appendPhotoForReanalyze = false
-        appendReanalyzeNote = null
-        appendReanalyzeGrams = null
-        vm.appendPhotosAndReanalyze(images, note, grams)
+    val reanalysisPhotos by photoSession.reanalysisPhotos.collectAsStateWithLifecycle()
+    LaunchedEffect(reanalysisPhotos) {
+        val picked = photoSession.takeReanalysisPhotos() ?: return@LaunchedEffect
+        vm.appendPhotosAndReanalyze(picked.images, picked.note, picked.grams)
     }
 
     // Share-sheet photos only. Merge into FoodPhotoSession while RESUMED so a
     // stopped duplicate MainActivity cannot clear the inbox first.
     val sharedImages by container.sharedImageInbox.collectAsStateWithLifecycle()
-    // Busy flips on every analysis phase; read it through the updated state
-    // and wait it out instead of restarting repeatOnLifecycle per flip.
-    val analysisBusy by rememberUpdatedState(ui.isEntryAnalysisBusy)
+    // A lookup holds the Log sheet; an AI analysis just moves to the background
+    // once the photos are staged. Read busy through the updated state and wait it
+    // out instead of restarting repeatOnLifecycle per flip.
+    val analysisBusy by rememberUpdatedState(ui.isLookupBusy)
     LaunchedEffect(sharedImages, lifecycleOwner) {
         if (sharedImages.isEmpty()) return@LaunchedEffect
         snapshotFlow { analysisBusy }.first { !it }
@@ -352,7 +382,8 @@ fun HomeScreen(
             val images = container.sharedImageInbox.value
             if (images.isEmpty() || analysisBusy) return@repeatOnLifecycle
             container.sharedImageInbox.value = emptyList()
-            initialPhotoNote = ""
+            if (photoSession.stagedImages.value.isEmpty()) clearPhotoInputs()
+            closeAppendPhotoChooser()
             photoSession.mergeExternalShare(images)
         }
     }
@@ -375,26 +406,34 @@ fun HomeScreen(
     // after a remount until dismiss clears it.
     val showBarcodeScanner = showBarcodeScannerLocal
 
+    fun showCamera() {
+        if (appendToStagedPhotos) {
+            photoSession.hideReviewKeepStaged()
+        } else {
+            photoSession.prepareFreshCameraCapture()
+            initialPhotoWeight = ""
+        }
+        showCameraCapture = true
+    }
+
     val cameraPermission = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
         if (granted) {
-            appendToStagedPhotos = false
-            photoSession.prepareFreshCameraCapture()
-            showCameraCapture = true
+            showCamera()
         } else {
             clearShortcut(ShortcutEntryAction.CAMERA)
-            addFoodFlowActive = false
+            cameraDeniedFor = CameraUse.PHOTO
         }
     }
 
-    fun openCamera() {
+    fun openCamera(forReanalysis: Boolean = false) {
+        if (!forReanalysis) photoSession.cancelReanalysis()
+        appendToStagedPhotos = false
         if (ContextCompat.checkSelfPermission(ctx, Manifest.permission.CAMERA) ==
             PackageManager.PERMISSION_GRANTED
         ) {
-            appendToStagedPhotos = false
-            photoSession.prepareFreshCameraCapture()
-            showCameraCapture = true
+            showCamera()
         } else {
             cameraPermission.launch(Manifest.permission.CAMERA)
         }
@@ -402,12 +441,12 @@ fun HomeScreen(
 
     /** Add another photo/label without wiping the staging sheet. */
     fun openCameraAppendStaged() {
+        photoSession.cancelReanalysis()
+        appendToStagedPhotos = true
         if (ContextCompat.checkSelfPermission(ctx, Manifest.permission.CAMERA) ==
             PackageManager.PERMISSION_GRANTED
         ) {
-            appendToStagedPhotos = true
-            photoSession.hideReviewKeepStaged()
-            showCameraCapture = true
+            showCamera()
         } else {
             cameraPermission.launch(Manifest.permission.CAMERA)
         }
@@ -431,7 +470,7 @@ fun HomeScreen(
             showBarcodeScannerLocal = true
         } else {
             clearShortcut(ShortcutEntryAction.BARCODE)
-            addFoodFlowActive = false
+            cameraDeniedFor = CameraUse.BARCODE
         }
     }
 
@@ -447,10 +486,11 @@ fun HomeScreen(
 
     // Drive Camera / Barcode openers from the sticky inbox. Voice is derived
     // above (no opener needed). Do not clear here — clear on dismiss/submit.
-    LaunchedEffect(shortcutEntry, ui.isEntryAnalysisBusy, aiFeaturesEnabled, lifecycleOwner) {
+    LaunchedEffect(shortcutEntry, ui.isLookupBusy, aiFeaturesEnabled, lifecycleOwner) {
         if (shortcutEntry == null) return@LaunchedEffect
-        if (ui.isEntryAnalysisBusy) return@LaunchedEffect
+        if (ui.isLookupBusy) return@LaunchedEffect
         lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            if (container.shortcutEntryInbox.value != ShortcutEntryAction.FASTING) vm.sendAnalysisToBackground()
             when (container.shortcutEntryInbox.value) {
                 // AI logging is off: camera/voice shortcuts are no-ops (cleared so
                 // they cannot re-fire after a remount); barcode stays (OFF lookup).
@@ -505,8 +545,14 @@ fun HomeScreen(
     }
     var selectedEntryIds by remember(ui.date) { mutableStateOf<Set<UUID>>(emptySet()) }
     var pasteTargetDate by remember { mutableStateOf(today) }
+    /** The paste sheet was opened by the edit sheet, not by the user's own selection. */
+    var pasteFromEditSheet by remember { mutableStateOf(false) }
     fun resetPasteTargets() {
         pasteTargetDate = today
+        if (pasteFromEditSheet) {
+            pasteFromEditSheet = false
+            selectedEntryIds = emptySet()
+        }
     }
     val selectedEntries = remember(ui.todayEntries, selectedEntryIds) {
         ui.todayEntries.filter { it.id in selectedEntryIds }
@@ -552,6 +598,53 @@ fun HomeScreen(
     val undoLabel = stringResource(R.string.action_undo)
     val savedMealLoggedMessage = stringResource(R.string.saved_meal_logged)
     val dayTypeSwitchedMessage = stringResource(R.string.home_day_type_switched)
+    val entryDuplicatedMessage = stringResource(R.string.entry_duplicated)
+    val recipeDeletedMessage = stringResource(R.string.recipe_deleted)
+    val waterDeletedMessage = stringResource(R.string.history_entry_deleted)
+    val waterLoggedPattern = stringResource(R.string.water_logged)
+    val waterAmountPattern = stringResource(
+        if (ui.weightMetric) R.string.water_amount_ml else R.string.water_amount_fl_oz,
+    )
+
+    fun offerUndo(message: String, onUndo: suspend () -> Unit) {
+        scope.launch {
+            if (snackbarHostState.showUndoSnackbar(message, undoLabel)) {
+                haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+                onUndo()
+            }
+        }
+    }
+
+    val selectionFailedMessage = stringResource(R.string.add_food_select_failed)
+    fun logFoodSelectionWithUndo() {
+        vm.logFoodSelection(
+            onLogged = { entries ->
+                val message = ctx.resources.getQuantityString(R.plurals.foods_logged, entries.size, entries.size)
+                offerUndo(message) { vm.deleteEntries(entries) }
+            },
+            onFailed = { scope.launch { snackbarHostState.showSnackbar(selectionFailedMessage) } },
+        )
+    }
+
+    fun logWaterWithUndo(ml: Int) {
+        val shown = if (ui.weightMetric) ml else WaterAmountFormat.flOzFromMl(ml)
+        vm.addWater(ml) { sip ->
+            offerUndo(waterLoggedPattern.format(waterAmountPattern.format(shown))) { vm.deleteWater(sip.id) }
+        }
+    }
+
+    // The edit sheet's Delete: the same steps as the row swipe.
+    fun deleteEntryWithUndo(entry: FoodEntry) {
+        vm.deleteEntry(entry)
+        offerUndo(foodRemovedMessage) { vm.restoreEntry(entry) }
+    }
+
+    fun deleteRecipeWithUndo(recipe: app.chompass.models.Recipe) {
+        val position = scope.async { container.recipeRepository.deleteRecipe(recipe) }
+        offerUndo(recipeDeletedMessage) {
+            container.recipeRepository.restoreRecipe(recipe, position.await())
+        }
+    }
 
     // One-shot "saved to favorites" confirmation after a barcode favorites
     // save. Undo removes the favorite again; a replace (same name) is
@@ -607,6 +700,10 @@ fun HomeScreen(
         showAddFoodSheet = true
     }
 
+    // Height of the status rows floating above the nav bar: the list scrolls past
+    // them and the snackbar sits above them.
+    var homeRowsHeight by remember { mutableStateOf(0.dp) }
+    val density = androidx.compose.ui.platform.LocalDensity.current
     // No topBar: the empty TopAppBar used to act as the status-bar spacer, but the
     // ad strip above this screen (TabWithBanner) now owns that inset.
     Scaffold(
@@ -618,10 +715,13 @@ fun HomeScreen(
             // the delete-undo action's tap zone sat under the FAB, so an Undo
             // tap opened the hub). BottomFabScrollClearance is the same FAB
             // footprint the food-log list already scrolls past (#156).
-            ChompassSnackbarHost(
-                hostState = snackbarHostState,
-                modifier = Modifier.padding(bottom = BottomOverlayPadding + BottomFabScrollClearance),
-            )
+            // These two sheets draw the same snackbar over themselves.
+            if (!showWaterHistory && savedMealsTab == null) {
+                ChompassSnackbarHost(
+                    hostState = snackbarHostState,
+                    modifier = Modifier.padding(bottom = BottomOverlayPadding + BottomFabScrollClearance + homeRowsHeight),
+                )
+            }
         },
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding)) {
@@ -634,7 +734,7 @@ fun HomeScreen(
                 // #156: the Add FAB docks above the pill, so the list must
                 // scroll past it — BottomNavScrollPadding alone left the last
                 // row's trailing chips behind the button at max scroll.
-                bottom = BottomNavScrollPadding + BottomFabScrollClearance
+                bottom = BottomNavScrollPadding + BottomFabScrollClearance + homeRowsHeight
             )
         ) {
 
@@ -942,6 +1042,7 @@ fun HomeScreen(
                         onStopFast = vm::stopFast,
                         onOpenSettings = onOpenSettings,
                         onOpenWaterHistory = { showWaterHistory = true },
+                        onLogWater = ::logWaterWithUndo,
                         onOpenNicotineHistory = { showNicotineHistory = true },
                         onOpenCaffeineHistory = { showCaffeineHistory = true },
                         modifier = Modifier.padding(top = 12.dp),
@@ -1110,6 +1211,7 @@ fun HomeScreen(
                         onStopFast = vm::stopFast,
                         onOpenSettings = onOpenSettings,
                         onOpenWaterHistory = { showWaterHistory = true },
+                        onLogWater = ::logWaterWithUndo,
                         onOpenNicotineHistory = { showNicotineHistory = true },
                         onOpenCaffeineHistory = { showCaffeineHistory = true },
                     )
@@ -1284,7 +1386,8 @@ fun HomeScreen(
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(
-                                pluralStringResource(R.plurals.paste_n_entries, copied.size, copied.size),
+                                if (pasteFromEditSheet) stringResource(R.string.edit_copy_to_day)
+                                else pluralStringResource(R.plurals.paste_n_entries, copied.size, copied.size),
                                 modifier = Modifier.weight(1f),
                                 style = MaterialTheme.typography.titleLarge,
                             )
@@ -1427,15 +1530,29 @@ fun HomeScreen(
             !showCameraCapture &&
             !showMultiPhotoCapture &&
             !inSelectionMode
+        val analysisRows = remember(ui.queueEntries, ui.activeRun) {
+            analysisStatusRows(ui.queueEntries, ui.activeRun)
+        }
+        val showAnalysisRows = analysisRows.isNotEmpty() &&
+            !ui.showFoodResultSheet &&
+            !ui.showProgressiveMealSheet &&
+            !ui.showAnalysisQueue &&
+            !showAddFoodSheet &&
+            !showCameraCapture &&
+            !showMultiPhotoCapture &&
+            !inSelectionMode
         LaunchedEffect(fillGapsBanner != null) {
             if (FillGapsFeature.ENABLED && fillGapsBanner != null) vm.onFillGapsBannerShown()
         }
-        if (showRecoveredChip || showFillGapsChip || showDayTypePrompt) {
+        val showHomeRows = showAnalysisRows || showRecoveredChip || showFillGapsChip || showDayTypePrompt
+        LaunchedEffect(showHomeRows) { if (!showHomeRows) homeRowsHeight = 0.dp }
+        if (showHomeRows) {
             Column(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .navigationBarsPadding()
                     .padding(start = 16.dp, end = 16.dp, bottom = BottomOverlayPadding + 64.dp)
+                    .onSizeChanged { homeRowsHeight = with(density) { it.height.toDp() } }
                     .zIndex(1f),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -1525,6 +1642,18 @@ fun HomeScreen(
                             }
                         }
                     }
+                }
+                if (showAnalysisRows) {
+                    AnalysisStatusRows(
+                        rows = analysisRows,
+                        store = container.analysisQueue,
+                        onReopen = vm::reopenAnalysis,
+                        onCancel = vm::cancelAnalysis,
+                        onReview = vm::reviewAnalysis,
+                        onRetry = vm::retryAnalysis,
+                        onOpenQueue = vm::openQueue,
+                        onDismiss = vm::dismissAnalysisRow,
+                    )
                 }
                 if (showRecoveredChip && recoveredReview != null) {
                     ChompassSurface(
@@ -1639,7 +1768,7 @@ fun HomeScreen(
                 vm.openQueue()
             },
             queuePendingCount = ui.queuePendingCount,
-            onWater = { ml -> vm.addWater(ml) },
+            onWater = ::logWaterWithUndo,
             onWaterCustom = { showCustomWaterLog = true },
             nicotineTrackingEnabled = ui.nicotineTrackingEnabled,
             nicotineQuickKinds = ui.nicotineQuickKinds,
@@ -1705,6 +1834,15 @@ fun HomeScreen(
                 }
                 vm.clearAddFoodQuery()
             },
+            onChangeSuggestion = { suggestion ->
+                // Cancelling Change returns here, so the flow stays active.
+                addFoodFlowActive = true
+                changingMeal = when (suggestion) {
+                    is FoodSuggestion.SavedFood -> suggestion.template
+                    is FoodSuggestion.SavedRecipe -> suggestion.recipe.toNamedMealEntry(Instant.now())
+                    is FoodSuggestion.DatabaseHit -> null
+                }
+            },
             planningMode = ui.mealPlanningEnabled,
             onPlanSuggestion = {
                 addFoodFlowActive = false
@@ -1718,9 +1856,19 @@ fun HomeScreen(
                     vm.clearAddFoodQuery()
                 }
             },
+            selection = foodSelection,
+            onSelectionChange = vm::updateFoodSelection,
+            onLogSelection = ::logFoodSelectionWithUndo,
+            onCombineSelection = {
+                // Cancelling Change returns here with the picks, so the flow stays active.
+                addFoodFlowActive = true
+                vm.updateFoodSelection { it.copy(combining = true) }
+                showAddFoodSheet = false
+            },
             onDismiss = {
                 showAddFoodSheet = false
                 addFoodFlowActive = false
+                vm.updateFoodSelection { FoodSelection() }
                 // Closing the flow drops the search; backing out of a
                 // sub-destination (returnToAddFoodGrid) deliberately does not,
                 // so a typed query survives a detour through Copy-from-day.
@@ -1763,7 +1911,7 @@ fun HomeScreen(
         WaterCustomAmountSheet(
             useMetric = ui.weightMetric,
             onDismiss = { showCustomWaterLog = false },
-            onAdd = vm::addWater,
+            onAdd = ::logWaterWithUndo,
         )
     }
 
@@ -1774,7 +1922,18 @@ fun HomeScreen(
             useMetric = ui.weightMetric,
             onDismiss = { showWaterHistory = false },
             onEdit = { editingWaterEntry = it },
-            onDelete = { vm.deleteWater(it.id) },
+            onDelete = { sip ->
+                vm.deleteWater(sip.id)
+                offerUndo(waterDeletedMessage) { vm.restoreWater(sip) }
+            },
+            quickAmountMl = WaterQuickPresets(ui.waterQuickPresetsMl).defaultAmountMl,
+            onLog = ::logWaterWithUndo,
+            // Dismiss-then-open keeps one sheet on screen (AddFoodSheet custom path).
+            onCustom = {
+                showWaterHistory = false
+                showCustomWaterLog = true
+            },
+            snackbarHostState = snackbarHostState,
         )
     }
 
@@ -1995,10 +2154,65 @@ fun HomeScreen(
         )
     }
 
+    fun logSavedMeal(entry: FoodEntry) {
+        vm.relogMeal(entry) { newEntry ->
+            scope.launch {
+                val result = snackbarHostState.showSnackbar(
+                    message = savedMealLoggedMessage,
+                    actionLabel = undoLabel,
+                    duration = SnackbarDuration.Long,
+                )
+                if (result == SnackbarResult.ActionPerformed) {
+                    haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+                    vm.deleteEntry(newEntry)
+                }
+            }
+        }
+    }
+
+    changingMeal?.let { meal ->
+        ChangeMealSheet(
+            container = container,
+            source = meal,
+            aiFeaturesEnabled = aiFeaturesEnabled,
+            onLog = { changed ->
+                changingMeal = null
+                addFoodFlowActive = false
+                vm.clearAddFoodQuery()
+                logSavedMeal(changed)
+            },
+            onDismiss = {
+                changingMeal = null
+                returnToAddFoodGrid()
+            },
+        )
+    }
+
+    if (foodSelection.combining) {
+        val meals = remember(foodSelection.items) { foodSelection.toMeals(Instant.now()) }
+        ChangeMealSheet(
+            container = container,
+            source = meals.first(),
+            added = remember(meals) { meals.drop(1).map { it.toConstituent() } },
+            aiFeaturesEnabled = aiFeaturesEnabled,
+            onLog = { combined ->
+                vm.updateFoodSelection { FoodSelection() }
+                addFoodFlowActive = false
+                vm.clearAddFoodQuery()
+                logSavedMeal(combined)
+            },
+            onDismiss = {
+                vm.updateFoodSelection { it.copy(combining = false) }
+                returnToAddFoodGrid()
+            },
+        )
+    }
+
     savedMealsTab?.let { tab ->
         SavedMealsSheet(
             container = container,
             initialTab = tab,
+            logTime = ui.logTimeOverride,
             onDismiss = {
                 savedMealsTab = null
                 returnToAddFoodGrid()
@@ -2015,28 +2229,19 @@ fun HomeScreen(
                 addFoodFlowActive = false
                 // Quick-log is one tap with no review step, so it needs the
                 // same undo window the delete path already has.
-                vm.relogMeal(entry) { newEntry ->
-                    scope.launch {
-                        val result = snackbarHostState.showSnackbar(
-                            message = savedMealLoggedMessage,
-                            actionLabel = undoLabel,
-                            duration = SnackbarDuration.Long,
-                        )
-                        if (result == SnackbarResult.ActionPerformed) {
-                            haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
-                            vm.deleteEntry(newEntry)
-                        }
-                    }
-                }
+                logSavedMeal(entry)
             },
             onLogRecipe = { recipe ->
                 addFoodFlowActive = false
                 vm.logRecipe(recipe)
             },
-            onLogRecipeVariant = { recipe ->
+            onChangeEntry = { entry ->
                 savedMealsTab = null
-                addFoodFlowActive = false
-                variantRecipe = recipe
+                changingMeal = entry
+            },
+            onChangeRecipe = { recipe ->
+                savedMealsTab = null
+                changingMeal = recipe.toNamedMealEntry(Instant.now())
             },
             onEditRecipe = { recipe ->
                 savedMealsTab = null
@@ -2054,7 +2259,9 @@ fun HomeScreen(
                 savedMealsTab = null
                 addFoodFlowActive = false
                 editingFavorite = favorite
-            }
+            },
+            onDeleteRecipe = ::deleteRecipeWithUndo,
+            snackbarHostState = snackbarHostState,
         )
     }
 
@@ -2064,9 +2271,8 @@ fun HomeScreen(
             entry = favorite,
             optionalGoals = ui.optionalNutrientGoals,
             aiFeaturesEnabled = aiFeaturesEnabled,
-            onReprocess = { updatedNote, editedMix, onProgress ->
-                if (editedMix != null) vm.reestimateFoodEntry(editedMix, onProgress)
-                else vm.reprocessFoodEntry(favorite, updatedNote, onProgress)
+            onReprocess = { updatedNote, request, onProgress ->
+                vm.reprocessFoodEntry(request, updatedNote, onProgress)
             },
             onFill = { onProgress ->
                 vm.fillFoodEntry(favorite, onProgress)
@@ -2093,21 +2299,6 @@ fun HomeScreen(
                 vm.saveRecipe(updated)
                 vm.logRecipe(updated)
                 editingRecipe = null
-            }
-        )
-    }
-
-    variantRecipe?.let { recipe ->
-        RecipeBuilderSheet(
-            container = container,
-            recipe = recipe,
-            aiFeaturesEnabled = aiFeaturesEnabled,
-            logOnly = true,
-            onDismiss = { variantRecipe = null },
-            onSave = { variantRecipe = null },
-            onLogNow = { updated ->
-                vm.logRecipe(updated)
-                variantRecipe = null
             }
         )
     }
@@ -2175,11 +2366,7 @@ fun HomeScreen(
 
     if (showAppendPhotoChooser) {
         ChompassDialog(
-            onDismissRequest = {
-                showAppendPhotoChooser = false
-                appendReanalyzeNote = null
-                appendReanalyzeGrams = null
-            },
+            onDismissRequest = { closeAppendPhotoChooser() },
         ) {
             Text(
                 stringResource(R.string.add_food_photo_source_title),
@@ -2189,27 +2376,48 @@ fun HomeScreen(
             ChompassDialogActions(
                 primaryText = stringResource(R.string.add_food_photo_camera),
                 onPrimary = {
-                    showAppendPhotoChooser = false
-                    appendPhotoForReanalyze = true
-                    openCamera()
+                    armReanalysis()
+                    openCamera(forReanalysis = true)
                 },
                 dismissText = stringResource(R.string.add_food_photo_gallery),
                 onDismiss = {
-                    showAppendPhotoChooser = false
-                    appendPhotoForReanalyze = true
+                    armReanalysis()
                     openGalleryPicker()
                 },
             )
             TextButton(
-                onClick = {
-                    showAppendPhotoChooser = false
-                    appendReanalyzeNote = null
-                    appendReanalyzeGrams = null
-                },
+                onClick = { closeAppendPhotoChooser() },
             ) {
                 Text(stringResource(R.string.action_cancel))
             }
         }
+    }
+
+    cameraDeniedFor?.let { use ->
+        fun leave() {
+            cameraDeniedFor = null
+            if (use == CameraUse.PHOTO && (stagedPhotoBytes.isNotEmpty() || photoSession.isReanalysisArmed)) {
+                // The staging or Log sheet is still open underneath.
+                photoSession.cancelReanalysis()
+                appendToStagedPhotos = false
+            } else {
+                clearPhotoInputs()
+                returnToDraftOrAddFoodGrid()
+            }
+        }
+        CameraPermissionDeniedDialog(
+            use = use,
+            onPickFromGallery = {
+                cameraDeniedFor = null
+                if (!appendToStagedPhotos) photoSession.prepareFreshCameraCapture()
+                openGalleryPicker()
+            },
+            onOpenSettings = {
+                leave()
+                ctx.openAppDetailsSettings()
+            },
+            onDismiss = { leave() },
+        )
     }
 
     if (showCameraCapture) {
@@ -2219,15 +2427,21 @@ fun HomeScreen(
             onCapture = { bytes ->
                 showCameraCapture = false
                 clearShortcut(ShortcutEntryAction.CAMERA)
+                val reanalysis = photoSession.takeReanalysis()
                 when {
-                    appendPhotoForReanalyze -> {
-                        appendPhotoForReanalyze = false
+                    reanalysis != null -> {
                         appendToStagedPhotos = false
-                        val note = appendReanalyzeNote
-                        val grams = appendReanalyzeGrams
-                        appendReanalyzeNote = null
-                        appendReanalyzeGrams = null
-                        vm.appendPhotosAndReanalyze(listOf(bytes), note, grams)
+                        vm.appendPhotosAndReanalyze(listOf(bytes), reanalysis.note, reanalysis.grams)
+                    }
+                    shouldAnalyzeOnCapture(
+                        expressMode = ui.photoExpressAnalyze,
+                        addsToStaged = appendToStagedPhotos || stagedPhotoBytes.isNotEmpty(),
+                    ) -> {
+                        val note = initialPhotoNote.trim()
+                        clearPhotoInputs()
+                        addFoodFlowActive = false
+                        if (ui.showFoodResultSheet) vm.dismissPending()
+                        vm.analyzePhotos(listOf(bytes), note)
                     }
                     else -> {
                         // Stage into pre-Analyze sheet (do not call the LLM yet).
@@ -2240,13 +2454,11 @@ fun HomeScreen(
             onDismiss = {
                 showCameraCapture = false
                 clearShortcut(ShortcutEntryAction.CAMERA)
-                appendPhotoForReanalyze = false
+                photoSession.cancelReanalysis()
                 appendToStagedPhotos = false
-                appendReanalyzeNote = null
-                appendReanalyzeGrams = null
                 photoSession.openReviewIfStaged()
                 if (stagedPhotoBytes.isEmpty()) {
-                    initialPhotoNote = ""
+                    clearPhotoInputs()
                     returnToDraftOrAddFoodGrid()
                 }
             }
@@ -2263,16 +2475,13 @@ fun HomeScreen(
             imageBytesList = stagedPhotoBytes,
             addsFromLibrary = isImportingPhotos,
             initialNote = initialPhotoNote,
+            initialWeightText = initialPhotoWeight,
             showScaleTip = ui.progressiveMeal?.items?.isNotEmpty() == true,
-            requireNote = !ui.skipPhotoNotePrompt,
-            showDontAskAgain = !ui.skipPhotoNotePrompt &&
-                ui.photoNoteSkipCount >= HomeViewModel.PHOTO_NOTE_SKIP_OFFER_THRESHOLD,
-            showAccuracyGuide = ui.photoAccuracyGuideCount < HomeViewModel.PHOTO_ACCURACY_GUIDE_COUNT,
-            analyzeConfirmAcknowledged = ui.photoAnalyzeConfirmAcknowledged,
             recentPrompts = recentPrompts,
-            onAddPhoto = { note ->
+            onAddPhoto = { note, weightText ->
                 if (stagedPhotoBytes.size < FoodPhotoSession.MAX_IMAGES) {
                     initialPhotoNote = note
+                    initialPhotoWeight = weightText
                     if (isImportingPhotos) {
                         openGalleryPicker()
                     } else {
@@ -2283,33 +2492,33 @@ fun HomeScreen(
             onRemove = { index ->
                 photoSession.removeAt(index)
             },
-            onAnalyze = { note, grams, dontAskAgain, acknowledgeConfirm ->
+            onAnalyze = { note, grams ->
                 val images = photoSession.stagedImages.value
                 photoSession.clear()
-                initialPhotoNote = ""
-                if (!ui.isEntryAnalysisBusy) {
-                    addFoodFlowActive = false
-                    vm.analyzePhotosFromStaging(images, note, grams, dontAskAgain, acknowledgeConfirm)
-                }
+                clearPhotoInputs()
+                addFoodFlowActive = false
+                vm.analyzePhotos(images, note, grams)
             },
             onQueueForLater = { note, grams ->
                 // Codeberg #53: store time + photos + description WITHOUT an AI
                 // call; the queue sheet opens so it can be run later.
                 val images = photoSession.stagedImages.value
                 photoSession.clear()
-                initialPhotoNote = ""
+                clearPhotoInputs()
                 addFoodFlowActive = false
                 vm.queueStaged(images, note, grams)
             },
-            onDismiss = {
+            onDismiss = { note, weightText ->
                 if (stagedPhotoBytes.isNotEmpty()) {
+                    initialPhotoNote = note
+                    initialPhotoWeight = weightText
                     // Close the sheet first so the confirm is not stacked
                     // under it; Keep re-opens the same staged photos.
                     photoSession.hideReviewKeepStaged()
                     showDiscardPhotosConfirm = true
                 } else {
                     photoSession.clear()
-                    initialPhotoNote = ""
+                    clearPhotoInputs()
                     returnToDraftOrAddFoodGrid()
                 }
             },
@@ -2317,7 +2526,11 @@ fun HomeScreen(
     }
 
     if (showDiscardPhotosConfirm) {
-        ChompassDialog(onDismissRequest = { showDiscardPhotosConfirm = false }) {
+        val keepPhotos = {
+            showDiscardPhotosConfirm = false
+            photoSession.openReviewIfStaged()
+        }
+        ChompassDialog(onDismissRequest = keepPhotos) {
             Text(
                 stringResource(R.string.photo_discard_title),
                 fontSize = 20.sp,
@@ -2328,14 +2541,11 @@ fun HomeScreen(
                 onPrimary = {
                     showDiscardPhotosConfirm = false
                     photoSession.clear()
-                    initialPhotoNote = ""
+                    clearPhotoInputs()
                     returnToDraftOrAddFoodGrid()
                 },
                 dismissText = stringResource(R.string.photo_discard_keep),
-                onDismiss = {
-                    showDiscardPhotosConfirm = false
-                    photoSession.openReviewIfStaged()
-                },
+                onDismiss = keepPhotos,
                 destructive = true,
             )
         }
@@ -2349,6 +2559,7 @@ fun HomeScreen(
             onRun = vm::runQueuedItem,
             onRunWith = vm::runQueuedItemWith,
             onRunAll = vm::runAllQueued,
+            onKeepForLater = vm::keepQueuedForLater,
             onUpdate = vm::updateQueued,
             onAddPhotos = vm::addQueuedPhotos,
             onRemovePhoto = vm::removeQueuedPhoto,
@@ -2407,9 +2618,8 @@ fun HomeScreen(
             mealTimesEnabled = ui.mealTimesEnabled,
             planningMode = ui.mealPlanningEnabled,
             focusServingAmountOnOpen = focusServingOnEdit,
-            onReprocess = { updatedNote, editedMix, onProgress ->
-                if (editedMix != null) vm.reestimateFoodEntry(editedMix, onProgress)
-                else vm.reprocessFoodEntry(entry, updatedNote, onProgress)
+            onReprocess = { updatedNote, request, onProgress ->
+                vm.reprocessFoodEntry(request, updatedNote, onProgress)
             },
             onFill = { onProgress ->
                 vm.fillFoodEntry(entry, onProgress)
@@ -2437,6 +2647,29 @@ fun HomeScreen(
                             snackbarHostState.showSnackbar(saveFailedMessage)
                         }
                 }
+            },
+            onDuplicate = { onScreen ->
+                editingEntry = null
+                focusServingOnEdit = false
+                vm.duplicateAsEatenNow(onScreen) { copy ->
+                    offerUndo(entryDuplicatedMessage) { vm.deleteEntry(copy) }
+                }
+            },
+            // The selection bar's Copy, with this row as the selection.
+            onCopyToDay = { onScreen ->
+                editingEntry = null
+                focusServingOnEdit = false
+                pasteFromEditSheet = true
+                selectedEntryIds = setOf(entry.id)
+                completingPasteAction = null
+                vm.setCopiedEntries(listOf(onScreen))
+                pasteTargetDate = today
+                showPasteActions = true
+            },
+            onDelete = {
+                editingEntry = null
+                focusServingOnEdit = false
+                deleteEntryWithUndo(entry)
             },
             onDismiss = { editingEntry = null; focusServingOnEdit = false }
         )
@@ -2507,12 +2740,37 @@ fun HomeScreen(
         )
     }
 
+    ui.unsavedAnalysis?.let { id ->
+        UnsavedAnalysisDialog(
+            onRetry = { vm.retryUnsavedAnalysis(id) },
+            onDiscard = { vm.discardUnsavedAnalysis(id) },
+        )
+    }
+
     ui.error?.let { err ->
-        val hasRetryableInput = ui.pendingInputImageBytes != null ||
-            ui.pendingInputDraftImageFilenames.isNotEmpty()
-        val autoSavedToQueue = ui.pendingQueueEntryId != null
+        val hasRetryableInput = ui.pendingQueueEntryId != null
         val uriHandler = LocalUriHandler.current
-        ChompassDialog(onDismissRequest = { vm.clearError() }) {
+        val notFoundBarcode = ui.errorNotFoundBarcode
+        if (notFoundBarcode != null && !hasRetryableInput) {
+            BarcodeNotFoundDialog(
+                barcode = notFoundBarcode,
+                onScanAgain = { vm.clearError(); openBarcodeScanner() },
+                onPhotographLabel = if (aiFeaturesEnabled) {
+                    {
+                        vm.clearError()
+                        initialPhotoNote = ""
+                        openCamera()
+                    }
+                } else {
+                    null
+                },
+                onEnterManually = { vm.clearError(); showManual = true },
+                // The user types or scans the code into OFF's form (the URL
+                // param does not prefill it). No account needed.
+                onAddToOpenFoodFacts = { uriHandler.openUri(OpenFoodFactsService.addProductUrl(notFoundBarcode)) },
+                onDismiss = { vm.clearError() },
+            )
+        } else ChompassDialog(onDismissRequest = { vm.clearError() }) {
             Text(stringResource(R.string.error_title), fontSize = 20.sp, fontWeight = FontWeight.Bold)
             Text(err, color = MaterialTheme.colorScheme.onSurfaceVariant)
             ui.errorDetail?.let { detail ->
@@ -2540,8 +2798,8 @@ fun HomeScreen(
                     primaryText = stringResource(R.string.action_retry),
                     onPrimary = { vm.retryFailedInput() },
                     primaryEnabled = !ui.isEntryAnalysisBusy,
-                    dismissText = stringResource(R.string.action_discard),
-                    onDismiss = { vm.dismissFailedInput() }
+                    dismissText = stringResource(R.string.analysis_keep_for_later),
+                    onDismiss = { vm.clearError() }
                 )
             } else {
                 ChompassDialogActions(
@@ -2561,7 +2819,7 @@ fun HomeScreen(
                     Text(stringResource(R.string.barcode_add_to_off))
                 }
             }
-            if (autoSavedToQueue) {
+            if (hasRetryableInput) {
                 // Codeberg #53: the failed photos + description are already in
                 // the analysis queue — nothing is lost, and it can run later.
                 Text(
@@ -2606,7 +2864,7 @@ fun HomeScreen(
             // Codeberg #102: Saved Meals review follows the log-time slot when
             // suggestions are on; the stored slot is kept only when they are
             // off (#88 / #66). Fresh analyses still use the time-of-day guess.
-            initialMealType = reviewSlotFor(
+            initialMealType = ui.pendingTarget?.mealType ?: reviewSlotFor(
                 ui.pendingReviewSource?.mealType,
                 ui.mealTimesEnabled,
                 CurrentMealCatalog.value,
@@ -2616,9 +2874,9 @@ fun HomeScreen(
             mealTimesEnabled = ui.mealTimesEnabled,
             planningMode = ui.mealPlanningEnabled,
             initialMealPrep = ui.progressiveMeal?.mealPrep == true,
-            logTimeOverride = ui.logTimeOverride,
+            logTimeOverride = ui.pendingTarget?.time ?: ui.logTimeOverride,
             useSystemDateTimePickers = useSystemDateTimePickers,
-            onLogTimeOverride = vm::setLogTimeOverride,
+            onLogTimeOverride = vm::setReviewLogTime,
             mealTypeFromSavedMeal = ui.pendingReviewSource != null,
             onWhatIfSuggestion = if (aiFeaturesEnabled) vm::suggestMealWhatIf else null,
             onReanalyzeWithTip = if (
@@ -2731,7 +2989,9 @@ fun HomeScreen(
                 val hasDraft = ui.progressiveMeal?.items?.isNotEmpty() == true
                 vm.dismissPending()
                 if (hasDraft) vm.showProgressiveMealSheet(true)
-            }
+            },
+            onBackground = if (ui.activeRun?.foreground == true) vm::sendAnalysisToBackground else null,
+            onCancelAnalysis = vm::cancelAnalysis,
         )
     }
 

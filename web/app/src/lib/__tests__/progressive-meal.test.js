@@ -70,6 +70,15 @@ describe("progressive meal draft", () => {
     assert.equal(entries[0].id === entries[1].id, false);
   });
 
+  it("a named meal with an item of unknown weight has no weight", () => {
+    addToProgressiveMeal({ analysis: analysis("Buckwheat", 200, 7, 40, 2, 180) });
+    addToProgressiveMeal({ analysis: analysis("Sauce", 90, 1, 4, 8, null) });
+    updateProgressiveMealMeta("Bowl", "lunch");
+    const [entry] = progressiveMealToFoodEntries(/** @type {any} */ (getProgressiveMeal()), { date: "2026-08-03", time: "12:00" });
+    assert.equal(entry.quantityG, null);
+    assert.equal(entry.calories, 290);
+  });
+
   it("named toFoodEntries is one entry with constituents", () => {
     addToProgressiveMeal({
       analysis: { ...analysis("A", 100, 10, 5, 2, 100), fiberG: 4 },

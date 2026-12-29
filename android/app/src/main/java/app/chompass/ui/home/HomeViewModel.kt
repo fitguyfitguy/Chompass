@@ -8,11 +8,13 @@ import app.chompass.R
 import app.chompass.data.SavedFoodIndexEntry
 import app.chompass.data.asSuggestion
 import app.chompass.data.disambiguateFoodName
+import app.chompass.data.frequentSavedRows
+import app.chompass.data.recentSavedRows
+import app.chompass.data.usualTimeNow
 import app.chompass.data.mergesWithSavedFood
 import app.chompass.data.loadLastGoalChangeSheet
 import app.chompass.models.ActiveBurnShade
 import app.chompass.models.GaugeBudget
-import app.chompass.models.AiFeature
 import app.chompass.models.AiProfile
 import app.chompass.models.analysisSelectedModel
 import app.chompass.models.resolveModelForRequest
@@ -48,11 +50,11 @@ import app.chompass.models.toFoodEntry
 import app.chompass.models.builtinCaffeineDefaultMg
 import app.chompass.models.OptionalNutrientGoals
 import app.chompass.models.PendingFoodAnalysisDraft
-import app.chompass.models.PendingFoodInputDraft
 import app.chompass.models.ProgressiveMealDraft
 import app.chompass.models.toFoodEntries
 import app.chompass.models.ProgressiveMealItem
 import app.chompass.models.QueuedAnalysis
+import app.chompass.models.AnalysisTicket
 import app.chompass.models.QueueStatus
 import app.chompass.models.ServingUnitOption
 import app.chompass.models.UserProfile
@@ -62,7 +64,6 @@ import app.chompass.models.WaterQuickPresets
 import app.chompass.models.WaterEntry
 import app.chompass.BuildConfig
 import app.chompass.debug.DebugTrace
-import app.chompass.services.FoodImageComposer
 import app.chompass.services.FastingAutoPlanner
 import app.chompass.services.nextFastingStartMillis
 import app.chompass.services.FoodPhotoSession
@@ -102,6 +103,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.drop
@@ -117,7 +119,6 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
-import java.util.Locale
 import java.util.UUID
 import kotlin.math.roundToInt
 
@@ -214,14 +215,8 @@ data class HomeUiState(
     val lastRecalcSheet: app.chompass.services.ai.RecalcSheetData? = null,
     /** Recalc details sheet currently shown (opened from the hero ⓘ budget dialog). */
     val recalcSheet: app.chompass.services.ai.RecalcSheetData? = null,
-    /** When false (default), photo staging requires a text note before Analyze. */
-    val skipPhotoNotePrompt: Boolean = false,
-    /** Consecutive empty-note photo analyzes; at ≥3 offer “don’t ask again”. */
-    val photoNoteSkipCount: Int = 0,
-    /** User confirmed the sparse “Analyze now?” dialog once; skip it on later noteless single-photo analyzes. */
-    val photoAnalyzeConfirmAcknowledged: Boolean = false,
-    /** Completed photo staging Analyzes; tip card while below [HomeViewModel.PHOTO_ACCURACY_GUIDE_COUNT]. */
-    val photoAccuracyGuideCount: Int = 0,
+    /** Analyze a fresh camera photo right away, without the staging sheet. */
+    val photoExpressAnalyze: Boolean = false,
     val hasSeenCameraScaleTip: Boolean = true,
     val weightMetric: Boolean = true,
     val favoriteKeys: Set<String> = emptySet(),
@@ -246,27 +241,27 @@ data class HomeUiState(
     val recoveredReview: PendingFoodAnalysisDraft? = null,
     /** AI fill-missing Home banner (Batch 2); null = nothing gapped or already shown/dismissed today. */
     val fillGapsBanner: app.chompass.services.FillGapsBanner? = null,
-    val pendingInputImageBytes: ByteArray? = null,
     val pendingInputNote: String? = null,
     val pendingInputConfirmedPortionGrams: Double? = null,
     /**
-     * Text of the in-flight text-only analysis (Codeberg #53): lets the
-     * failure auto-save see the prompt even though the sheet owns the field.
-     * Cleared on success / dismiss.
-     */
-    val pendingPromptText: String? = null,
-    /**
-     * Auto-saved analysis-queue entry for the current failed/retried input
-     * (Codeberg #53): retries update the same entry; a successful retry marks
-     * it DONE. Cleared on success / dismiss / fresh enqueue.
+     * Queue entry behind the Log sheet or the failure dialog: the run it
+     * shows, the result under review, or the input that failed. Null for
+     * barcode, search and Saved Meals reviews.
      */
     val pendingQueueEntryId: UUID? = null,
+    /** Day, meal slot and time of the moment that entry was started. */
+    val pendingTarget: AnalysisTarget? = null,
+    /** The running AI analysis, visible or in the background. */
+    val activeRun: ActiveAnalysis? = null,
+    /** One-shot snackbar: a background result is ready, or a run was cancelled. */
+    val analysisNotice: AnalysisNotice? = null,
+    /** Input the queue could not store; it is kept in memory for Retry. */
+    val unsavedAnalysis: UUID? = null,
     /**
      * True when the pending review already received exact grams on multi-photo /
      * context note (tip strip / prior note).
      */
     val pendingPortionPreConfirmed: Boolean = false,
-    val pendingInputDraftImageFilenames: List<String> = emptyList(),
     /**
      * Unified Add Food search: what the user typed, and the ranked suggestions
      * for it. Owned by the ViewModel rather than the sheet because the search
@@ -430,8 +425,11 @@ data class HomeUiState(
     val healthSyncFailed: Boolean = false,
 ) {
     val isEntryAnalysisBusy: Boolean get() = analyzing || analysisPhase != null || inferringUnits
-    /** Pending (runnable) queue items — badge count for the Add Food hub row. */
-    val queuePendingCount: Int get() = queueEntries.count { it.status == QueueStatus.PENDING }
+    /** A barcode, search or grounded lookup holds the Log sheet; it cannot go to the background. */
+    val isLookupBusy: Boolean get() = isEntryAnalysisBusy && activeRun?.foreground != true
+    /** Queue items the user can still run: badge count for the Add Food hub row. */
+    val queuePendingCount: Int get() =
+        queueEntries.count { it.status == QueueStatus.PENDING && it.ticket != AnalysisTicket.WAITING }
     /** Progressive Log sheet: analysis running or a completed review is waiting. */
     val showFoodResultSheet: Boolean get() = pendingAnalysis != null || isEntryAnalysisBusy
     /** Fields + Log unlocked only after the AI call (and unit inference) finish. */
@@ -750,10 +748,7 @@ data class HomeUiState(
             preferGramsByDefault == other.preferGramsByDefault &&
             lastRecalcSheet == other.lastRecalcSheet &&
             recalcSheet == other.recalcSheet &&
-            skipPhotoNotePrompt == other.skipPhotoNotePrompt &&
-            photoNoteSkipCount == other.photoNoteSkipCount &&
-            photoAnalyzeConfirmAcknowledged == other.photoAnalyzeConfirmAcknowledged &&
-            photoAccuracyGuideCount == other.photoAccuracyGuideCount &&
+            photoExpressAnalyze == other.photoExpressAnalyze &&
             hasSeenCameraScaleTip == other.hasSeenCameraScaleTip &&
             weightMetric == other.weightMetric &&
             favoriteKeys == other.favoriteKeys &&
@@ -763,15 +758,16 @@ data class HomeUiState(
             pendingAnalysisImages.indices.all { pendingAnalysisImages[it].contentEquals(other.pendingAnalysisImages[it]) } &&
             pendingReviewSource == other.pendingReviewSource &&
             recoveredReview == other.recoveredReview &&
-            pendingInputImageBytes.contentEquals(other.pendingInputImageBytes) &&
             pendingFoodSource == other.pendingFoodSource &&
             pendingDraftImageFilename == other.pendingDraftImageFilename &&
             pendingInputNote == other.pendingInputNote &&
             pendingInputConfirmedPortionGrams == other.pendingInputConfirmedPortionGrams &&
-            pendingPromptText == other.pendingPromptText &&
             pendingQueueEntryId == other.pendingQueueEntryId &&
+            pendingTarget == other.pendingTarget &&
+            activeRun == other.activeRun &&
+            analysisNotice == other.analysisNotice &&
+            unsavedAnalysis == other.unsavedAnalysis &&
             pendingPortionPreConfirmed == other.pendingPortionPreConfirmed &&
-            pendingInputDraftImageFilenames == other.pendingInputDraftImageFilenames &&
             addFoodQuery == other.addFoodQuery &&
             addFoodSuggestions == other.addFoodSuggestions &&
             addFoodSavedTab == other.addFoodSavedTab &&
@@ -864,10 +860,7 @@ data class HomeUiState(
         result = 31 * result + preferGramsByDefault.hashCode()
         result = 31 * result + (lastRecalcSheet?.hashCode() ?: 0)
         result = 31 * result + (recalcSheet?.hashCode() ?: 0)
-        result = 31 * result + skipPhotoNotePrompt.hashCode()
-        result = 31 * result + photoNoteSkipCount
-        result = 31 * result + photoAnalyzeConfirmAcknowledged.hashCode()
-        result = 31 * result + photoAccuracyGuideCount
+        result = 31 * result + photoExpressAnalyze.hashCode()
         result = 31 * result + hasSeenCameraScaleTip.hashCode()
         result = 31 * result + weightMetric.hashCode()
         result = 31 * result + favoriteKeys.hashCode()
@@ -876,15 +869,16 @@ data class HomeUiState(
         result = 31 * result + pendingAnalysisImages.fold(1) { acc, bytes -> 31 * acc + bytes.contentHashCode() }
         result = 31 * result + (pendingReviewSource?.hashCode() ?: 0)
         result = 31 * result + (recoveredReview?.hashCode() ?: 0)
-        result = 31 * result + (pendingInputImageBytes?.contentHashCode() ?: 0)
         result = 31 * result + (pendingFoodSource?.hashCode() ?: 0)
         result = 31 * result + (pendingDraftImageFilename?.hashCode() ?: 0)
         result = 31 * result + (pendingInputNote?.hashCode() ?: 0)
         result = 31 * result + (pendingInputConfirmedPortionGrams?.hashCode() ?: 0)
-        result = 31 * result + (pendingPromptText?.hashCode() ?: 0)
         result = 31 * result + (pendingQueueEntryId?.hashCode() ?: 0)
+        result = 31 * result + (pendingTarget?.hashCode() ?: 0)
+        result = 31 * result + (activeRun?.hashCode() ?: 0)
+        result = 31 * result + (analysisNotice?.hashCode() ?: 0)
+        result = 31 * result + (unsavedAnalysis?.hashCode() ?: 0)
         result = 31 * result + pendingPortionPreConfirmed.hashCode()
-        result = 31 * result + pendingInputDraftImageFilenames.hashCode()
         result = 31 * result + addFoodQuery.hashCode()
         result = 31 * result + addFoodSuggestions.hashCode()
         result = 31 * result + addFoodSavedTab.hashCode()
@@ -986,7 +980,8 @@ internal class ActivitySnapshotRefreshGuard {
 }
 
 /**
- * Live-run slot for food analysis (Codeberg #136). Generation-gated like
+ * Live-run slot for the foreground lookups: barcode, food search, grounded
+ * (Codeberg #136). AI analyses go through [AnalysisScheduler]. Generation-gated like
  * [ActivitySnapshotRefreshGuard], but also tracks whether a run currently
  * holds the slot: only a genuinely in-flight run refuses a new one, so a
  * stale busy flag can no longer wedge every later run.
@@ -1048,12 +1043,11 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
     private val _textInputDraft = MutableStateFlow("")
     val textInputDraft: StateFlow<String> = _textInputDraft.asStateFlow()
 
-    companion object {
-        /** After this many empty-note photo analyzes, offer “don’t ask again”. */
-        const val PHOTO_NOTE_SKIP_OFFER_THRESHOLD = 3
-        /** Show the prominent accuracy tip card for the first N photo staging Analyzes. */
-        const val PHOTO_ACCURACY_GUIDE_COUNT = 3
+    /** Add Food select mode. Here rather than in the sheet, so it survives rotation. */
+    private val _foodSelection = MutableStateFlow(FoodSelection())
+    val foodSelection: StateFlow<FoodSelection> = _foodSelection.asStateFlow()
 
+    companion object {
         /**
          * Add Food search pacing. The offline wait is short enough to feel like
          * typeahead but long enough that a fast typist never queues work on the
@@ -1086,8 +1080,19 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
         }
     }
 
-    /** Live-run slot for food analysis; the busy UI flags are no longer a gate (Codeberg #136). */
+    /** Live-run slot for lookups; the busy UI flags are no longer a gate (Codeberg #136). */
     private val analysisRunGate = AnalysisRunGate()
+    /** Runs AI analyses, one at a time, in the Log sheet or in the background. */
+    private val analysisRunner = AnalysisRunner(
+        container = container,
+        scope = viewModelScope,
+        ui = _ui,
+        currentTarget = ::currentAnalysisTarget,
+        openDay = { _selectedDate.value = it },
+        reviewName = { analysis, source ->
+            container.foodRepository.savedOrDisambiguatedName(analysis.name, analysisBarcode(analysis, source))
+        },
+    )
     /** Last-requested-wins guard for [refreshActivitySnapshot] (Codeberg #22). */
     private val activitySnapshotGuard = ActivitySnapshotRefreshGuard()
     /** One full hourly backfill per calendar day. Later refreshes only rewrite today. */
@@ -1222,6 +1227,8 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
                 pendingIdentityName = null,
                 pendingReviewSource = null,
                 pendingPortionPreConfirmed = false,
+                pendingQueueEntryId = null,
+                pendingTarget = null,
                 analyzing = true,
                 analysisPhase = if (phased) EntryAnalysisPhase.Preparing else null,
                 analysisPreview = null,
@@ -1230,28 +1237,6 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
             )
         )
         return AnalysisStart(gen, previousDraftImage)
-    }
-
-    /**
-     * Invalidate any in-flight analysis so a tip / add-photo restart can call
-     * [beginAnalysis] immediately. Keeps staged image bytes for re-analyze.
-     */
-    private fun cancelInFlightAnalysisKeepInput() {
-        analysisRunGate.invalidate()
-        container.analyzingFood.value = false
-        _ui.update { it.copy(
-            pendingAnalysis = null,
-            pendingIdentityName = null,
-            pendingReviewSource = null,
-            analyzing = false,
-            analysisPhase = null,
-            analysisPreview = null,
-            analysisPartial = null,
-            inferringUnits = false,
-            error = null,
-            errorNotFoundBarcode = null,
-            errorDetail = null,
-        ) }
     }
 
     private fun onFoodAnalysisProgress(generation: Int, progress: FoodAnalysisProgress) {
@@ -1305,7 +1290,6 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
 
     private fun failAnalysis(gen: Int, message: String?, notFoundBarcode: String? = null, detail: String? = null) {
         if (!analysisRunGate.isCurrent(gen)) return
-        autoSaveFailedInput(message)
         _ui.update { it.copy(
             analyzing = false,
             analysisPhase = null,
@@ -1316,55 +1300,6 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
             errorNotFoundBarcode = notFoundBarcode,
             errorDetail = detail,
         ) }
-    }
-
-    /**
-     * Codeberg #53: a failed AI call must not discard the photos + description.
-     * Every failed prompt (photo or text) is persisted into the analysis queue
-     * (PENDING, runnable later — e.g. against a home-PC local HTTP model).
-     * Retries of the same input update the same entry (via
-     * [HomeUiState.pendingQueueEntryId]); a successful retry marks it DONE.
-     * Barcode/search failures carry no prompt input and are not recorded.
-     */
-    private fun autoSaveFailedInput(message: String?) {
-        val s = _ui.value
-        val images = s.pendingAnalysisImages.filter { it.isNotEmpty() }
-        val text = s.pendingPromptText?.trim().orEmpty()
-        val note = text.ifEmpty { s.pendingInputNote?.trim().orEmpty() }
-        if (images.isEmpty() && note.isEmpty()) return
-        viewModelScope.launch {
-            val store = container.analysisQueue
-            val existingId = s.pendingQueueEntryId
-            if (existingId != null && store.item(existingId) != null) {
-                // Same input failed again (retry / queued run): update in place.
-                store.markFailed(existingId, message)
-                return@launch
-            }
-            val id = UUID.randomUUID()
-            val filenames = store.storeImages(id, images)
-            store.upsert(
-                QueuedAnalysis(
-                    id = id,
-                    createdAt = Instant.now(),
-                    targetDate = _selectedDate.value,
-                    imageFilenames = filenames,
-                    note = note.ifEmpty { null },
-                    confirmedPortionGrams = s.pendingInputConfirmedPortionGrams,
-                    singleIngredient = s.progressiveMeal?.items?.isNotEmpty() == true,
-                    source = s.pendingFoodSource
-                        ?: if (images.isNotEmpty()) FoodSource.SNAP_FOOD else FoodSource.TEXT_INPUT,
-                    status = QueueStatus.PENDING,
-                    error = message,
-                )
-            )
-            _ui.update { it.copy(pendingQueueEntryId = id) }
-            // Link the persisted input draft (if any) so a successful retry
-            // resolves this entry instead of leaving it PENDING forever.
-            val draft = container.prefs.pendingFoodInputDraft.first()
-            if (draft != null && draft.queueEntryId == null) {
-                container.prefs.setPendingFoodInputDraft(draft.copy(queueEntryId = id))
-            }
-        }
     }
 
     private fun endAnalysis(gen: Int) {
@@ -1400,8 +1335,6 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
         phased: Boolean = false,
         defaultErrorRes: Int = R.string.error_analysis_failed,
         shouldEnd: () -> Boolean = { true },
-        /** Appended to the localized AiError message when non-blank (queue "Run with…" no-fallback note). */
-        aiErrorSuffix: String? = null,
         configure: (HomeUiState) -> HomeUiState,
         block: suspend (AnalysisStart) -> Unit,
     ): Boolean {
@@ -1414,10 +1347,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
             discardPendingDraft(start.previousDraftImage)
             block(start)
         } catch (e: AiError) {
-            val msg = listOf(e.userMessage(container.appContext), aiErrorSuffix)
-                .filter { !it.isNullOrBlank() }
-                .joinToString(" ")
-            failAnalysis(start.generation, msg, detail = errorDetail(e))
+            failAnalysis(start.generation, e.userMessage(container.appContext), detail = errorDetail(e))
         } catch (e: OpenFoodFactsService.LookupException) {
             // LookupException messages are the barcode surface's user copy
             // (not-found / trouble / unreadable), so they render verbatim;
@@ -1468,9 +1398,8 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
         // Analysis queue + prompt history (Codeberg #53): load once (with
         // retention pruning) and mirror mutations into ui state for the badge
         // and the queue sheet.
-        viewModelScope.launch {
-            runCatching { container.analysisQueue.ensureLoaded() }
-        }
+        analysisRunner.recoverInterrupted()
+        analysisRunner.stopWhenAiIsOff()
         viewModelScope.launch {
             container.analysisQueue.entries.collect { entries ->
                 _ui.update { it.copy(queueEntries = entries) }
@@ -1638,27 +1567,9 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
             }
             .launchIn(viewModelScope)
 
-        container.prefs.skipPhotoNotePrompt
-            .onEach { skip ->
-                _ui.update { it.copy(skipPhotoNotePrompt = skip) }
-            }
-            .launchIn(viewModelScope)
-
-        container.prefs.photoNoteSkipCount
-            .onEach { count ->
-                _ui.update { it.copy(photoNoteSkipCount = count) }
-            }
-            .launchIn(viewModelScope)
-
-        container.prefs.photoAnalyzeConfirmAcknowledged
-            .onEach { acknowledged ->
-                _ui.update { it.copy(photoAnalyzeConfirmAcknowledged = acknowledged) }
-            }
-            .launchIn(viewModelScope)
-
-        container.prefs.photoAccuracyGuideCount
-            .onEach { count ->
-                _ui.update { it.copy(photoAccuracyGuideCount = count) }
+        container.prefs.photoExpressAnalyze
+            .onEach { express ->
+                _ui.update { it.copy(photoExpressAnalyze = express) }
             }
             .launchIn(viewModelScope)
 
@@ -1900,10 +1811,12 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
                 } else {
                     restorePendingDraft(analysisDraft)
                 }
-            } else {
-                container.prefs.pendingFoodInputDraft.first()?.let { restorePendingInputDraft(it) }
             }
         }
+    }
+
+    override fun onCleared() {
+        analysisRunner.release()
     }
 
     fun setSelectedDate(date: LocalDate) {
@@ -1944,12 +1857,23 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
         _ui.update { it.copy(logTimeOverride = time?.withSecond(0)?.withNano(0)) }
     }
 
-    fun addWater(milliliters: Int) {
+    /** A time picked in the Log sheet. It also replaces the pinned one of a queue review. */
+    fun setReviewLogTime(time: LocalTime?) {
+        setLogTimeOverride(time)
+        if (time == null) return
+        _ui.update {
+            val slot = if (it.mealTimesEnabled) CurrentMealCatalog.value.mealIdAt(time) else null
+            it.copy(pendingTarget = it.pendingTarget?.at(time, slot))
+        }
+    }
+
+    /** [onLogged] gets the stored sip, so its Undo can delete exactly that one by id. */
+    fun addWater(milliliters: Int, onLogged: ((WaterEntry) -> Unit)? = null) {
         if (milliliters <= 0) return
         launchSafe {
-            container.waterRepository.add(
-                WaterEntry(date = timestampForSelectedDay(), milliliters = milliliters),
-            )
+            val sip = WaterEntry(date = timestampForSelectedDay(), milliliters = milliliters)
+            container.waterRepository.add(sip)
+            onLogged?.invoke(sip)
         }
     }
 
@@ -1962,6 +1886,11 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
     /** Removes an individual sip (history sheet delete). */
     fun deleteWater(id: UUID) {
         launchSafe { container.waterRepository.delete(id) }
+    }
+
+    /** Puts a deleted sip back (Undo). */
+    fun restoreWater(entry: WaterEntry) {
+        launchSafe { container.waterRepository.restore(entry) }
     }
 
     /** Saves (or, when blank, clears) the note for [day], the day the sheet was opened on. */
@@ -2250,137 +2179,44 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
         }
     }
 
+    /** Day, meal slot and clock time a food logged right now would get. */
+    private fun currentAnalysisTarget(): AnalysisTarget {
+        val state = _ui.value
+        val time = state.logTimeOverride ?: LocalTime.now().withSecond(0).withNano(0)
+        return AnalysisTarget(
+            date = _selectedDate.value,
+            mealType = suggestedSlotFor(state.mealTimesEnabled, CurrentMealCatalog.value, time),
+            time = time,
+        )
+    }
+
     fun analyzeText(description: String) {
-        runFoodAnalysis(phased = true, configure = { state ->
-            state.copy(
-                pendingImageBytes = null,
-                pendingAnalysisImages = emptyList(),
-                pendingFoodSource = FoodSource.TEXT_INPUT,
-                pendingDraftImageFilename = null,
-                pendingPromptText = description,
-            )
-        }) { start ->
-            val analysis = container.foodAnalysis.analyzeText(description) { progress ->
-                onFoodAnalysisProgress(start.generation, progress)
-            }
-            savePendingDraft(analysis, imageBytes = null, source = FoodSource.TEXT_INPUT, generation = start.generation)
-        }
+        analysisRunner.start(
+            images = emptyList(),
+            note = description,
+            confirmedPortionGrams = null,
+            source = FoodSource.TEXT_INPUT,
+            target = currentAnalysisTarget(),
+            singleIngredient = false,
+        )
     }
 
-    fun analyzePhoto(bytes: ByteArray) {
-        runFoodAnalysis(phased = true, configure = { state ->
-            state.copy(
-                pendingImageBytes = bytes,
-                pendingAnalysisImages = listOf(bytes),
-                pendingFoodSource = FoodSource.SNAP_FOOD,
-                pendingDraftImageFilename = null,
-            )
-        }) { start ->
-            val singleIngredient = _ui.value.progressiveMeal?.items?.isNotEmpty() == true
-            val analysis = if (singleIngredient) {
-                container.foodAnalysis.analyzeFood(
-                    bytes,
-                    description = null,
-                    singleIngredient = true,
-                ) { progress ->
-                    onFoodAnalysisProgress(start.generation, progress)
-                }
-            } else {
-                container.foodAnalysis.analyzeAuto(bytes) { progress ->
-                    onFoodAnalysisProgress(start.generation, progress)
-                }
-            }
-            savePendingDraft(analysis, imageBytes = bytes, source = FoodSource.SNAP_FOOD, generation = start.generation)
-        }
-    }
-
+    /** Analyzes the photos now, or once the running analysis is done. */
     fun analyzePhotos(
         imageBytesList: List<ByteArray>,
         note: String? = null,
         confirmedPortionGrams: Double? = null,
     ) {
-        viewModelScope.launch {
-            val images = imageBytesList.filter { it.isNotEmpty() }.take(10)
-            if (images.isEmpty()) return@launch
-            val displayBytes = when {
-                images.size >= 2 -> withContext(Dispatchers.Default) {
-                    FoodImageComposer.sideBySide(images[0], images[1])
-                }
-                else -> images.first()
-            }
-            val grams = confirmedPortionGrams?.takeIf { it > 0 }
-            val singleIngredient = _ui.value.progressiveMeal?.items?.isNotEmpty() == true
-            withFoodAnalysis(phased = true, configure = { state ->
-                state.copy(
-                    pendingImageBytes = displayBytes,
-                    pendingAnalysisImages = images,
-                    pendingFoodSource = FoodSource.SNAP_FOOD,
-                    pendingDraftImageFilename = null,
-                )
-            }) { start ->
-                if (images.isNotEmpty()) {
-                    savePendingInputDraft(
-                        images,
-                        note.orEmpty(),
-                        FoodSource.SNAP_FOOD,
-                        confirmedPortionGrams = grams,
-                        queueEntryId = _ui.value.pendingQueueEntryId,
-                    )
-                }
-                val analysis = container.foodAnalysis.analyzeFood(
-                    images,
-                    note?.takeIf { it.isNotBlank() },
-                    singleIngredient = singleIngredient,
-                    confirmedPortionGrams = grams,
-                ) { progress ->
-                    onFoodAnalysisProgress(start.generation, progress)
-                }.copy(customNote = note?.takeIf { it.isNotBlank() })
-                clearPendingInputDraft()
-                savePendingDraft(
-                    analysis,
-                    imageBytes = displayBytes,
-                    source = FoodSource.SNAP_FOOD,
-                    generation = start.generation,
-                    portionPreConfirmed = grams != null,
-                )
-            }
-        }
-    }
-
-    /**
-     * Photo staging Analyze: update skip / don’t-ask prefs, then run [analyzePhotos].
-     * [dontAskAgain] persists opt-out when the user checked the offer after ≥3 skips.
-     * [acknowledgeAnalyzeConfirm] persists the sparse “Analyze now?” confirmation so
-     * later noteless single-photo analyzes run without the dialog.
-     */
-    fun analyzePhotosFromStaging(
-        imageBytesList: List<ByteArray>,
-        note: String?,
-        confirmedPortionGrams: Double?,
-        dontAskAgain: Boolean = false,
-        acknowledgeAnalyzeConfirm: Boolean = false,
-    ) {
-        viewModelScope.launch {
-            val trimmed = note?.trim().orEmpty()
-            if (dontAskAgain) {
-                container.prefs.setSkipPhotoNotePrompt(true)
-                container.prefs.setPhotoNoteSkipCount(0)
-            } else if (!_ui.value.skipPhotoNotePrompt) {
-                if (trimmed.isEmpty()) {
-                    container.prefs.setPhotoNoteSkipCount(_ui.value.photoNoteSkipCount + 1)
-                } else {
-                    container.prefs.setPhotoNoteSkipCount(0)
-                }
-            }
-            if (acknowledgeAnalyzeConfirm) {
-                container.prefs.setPhotoAnalyzeConfirmAcknowledged(true)
-            }
-            val guideCount = _ui.value.photoAccuracyGuideCount
-            if (guideCount < PHOTO_ACCURACY_GUIDE_COUNT) {
-                container.prefs.setPhotoAccuracyGuideCount(guideCount + 1)
-            }
-        }
-        analyzePhotos(imageBytesList, note, confirmedPortionGrams)
+        val images = imageBytesList.filter { it.isNotEmpty() }.take(FoodPhotoSession.MAX_IMAGES)
+        if (images.isEmpty()) return
+        analysisRunner.start(
+            images = images,
+            note = note,
+            confirmedPortionGrams = confirmedPortionGrams,
+            source = FoodSource.SNAP_FOOD,
+            target = currentAnalysisTarget(),
+            singleIngredient = _ui.value.progressiveMeal?.items?.isNotEmpty() == true,
+        )
     }
 
     fun analyzePhotos(firstBytes: ByteArray, secondBytes: ByteArray) {
@@ -2614,11 +2450,8 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
             when (tab) {
                 // Score is unused when there is no query to score against; the
                 // explicit sort per tab is the ordering.
-                SavedTab.RECENTS -> index.sortedByDescending { it.lastLogged }.map { it.asSuggestion() }
-                SavedTab.FREQUENT -> index.filter { it.logCount > 0 }
-                    .sortedWith(compareByDescending<SavedFoodIndexEntry> { it.logCount }
-                        .thenBy { it.template.name.lowercase(Locale.ROOT) })
-                    .map { it.asSuggestion() }
+                SavedTab.RECENTS -> recentSavedRows(index, usualTimeNow(_ui.value.logTimeOverride))
+                SavedTab.FREQUENT -> frequentSavedRows(index)
                 SavedTab.FAVORITES -> index.filter { it.kind == SuggestionKind.FAVORITE }
                     .map { it.asSuggestion() }
                 SavedTab.RECIPES -> recipes.map { FoodSuggestion.SavedRecipe(it, score = 0.0) }
@@ -2949,13 +2782,18 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
         val reviewSource = _ui.value.pendingReviewSource
         val pendingFoodSource = _ui.value.pendingFoodSource
         val pendingDraftImageFilename = _ui.value.pendingDraftImageFilename
+        val queueEntryId = _ui.value.pendingQueueEntryId
         launchSafe {
             if (_ui.value.saving) return@launchSafe
             _ui.update { it.copy(saving = true) }
             try {
                 withContext(Dispatchers.Default) {
                 val imageBytes = _ui.value.pendingImageBytes
-                val id = UUID.randomUUID()
+                // Every queue result has one diary row id, so saving it twice
+                // (killed or failed before the queue settled) finds the row.
+                val resultEntryId = queueEntryId?.let { container.analysisQueue.item(it) }
+                    ?.takeIf { it.ticket == AnalysisTicket.READY }?.resultEntryId
+                val id = resultEntryId ?: UUID.randomUUID()
                 // If this analysis came from a Saved Meals review, reuse the
                 // template's existing on-disk image so we don't duplicate the
                 // JPEG. Otherwise (fresh AI analysis), persist the in-memory
@@ -3026,6 +2864,8 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
                             entryTimestamp = stamp,
                             now = stampNow,
                         ),
+                        variantOf = reviewedVariantOf(reviewSource, resolvedName),
+                        photoOutdated = reviewedPhotoOutdated(filename, reviewSource, pendingAnalysis, constituents),
                     )
                 )
                 // Capture the saved identity this save merges into (if any)
@@ -3045,7 +2885,16 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
                 // sheet from the pre-commit draft; crash after leaves the row and
                 // no stale draft — strictly better than the old two-edit window
                 // that could restore a review which double-logs on re-save).
-                container.foodRepository.addEntry(entry, clearDraft = true, writeHealth = false)
+                // A review from the analysis queue has no draft; a draft on disk
+                // then belongs to another review and stays.
+                val logged = resultEntryId?.let { container.foodRepository.entries.first().firstOrNull { row -> row.id == it } }
+                if (logged != null) {
+                    container.foodRepository.updateEntry(logged, entry)
+                } else {
+                    container.foodRepository.addEntry(entry, clearDraft = queueEntryId == null, writeHealth = false)
+                }
+                // The meal is logged; a queue that cannot be written must not keep the review open.
+                queueEntryId?.let { runCatching { analysisRunner.settle(it) } }
                 promoteSavedIndex(entry)
                 // Keep a persisted favorite's macros in step with the newest
                 // serving snapshot when this save merged into it (#98) —
@@ -3054,7 +2903,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
                 // Health Connect mirroring is the slowest save step (IPC). Run it
                 // in the background so the review sheet can dismiss as soon as the
                 // diary row is on disk instead of after the HC round-trip.
-                mirrorToHealthBackground(listOf(entry))
+                if (logged == null) mirrorToHealthBackground(listOf(entry))
                 _ui.update { it.copy(
                     pendingAnalysis = null,
                     pendingIdentityName = null,
@@ -3062,7 +2911,9 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
                     pendingAnalysisImages = emptyList(),
                     pendingFoodSource = null,
                     pendingDraftImageFilename = null,
-                    pendingReviewSource = null
+                    pendingReviewSource = null,
+                    pendingQueueEntryId = null,
+                    pendingTarget = null,
                 ) }
                 }
             } finally {
@@ -3098,6 +2949,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
         val entrySource = _ui.value.pendingFoodSource ?: return
         if (!entrySource.offersFavoriteSave()) return
         val pendingDraftImageFilename = _ui.value.pendingDraftImageFilename
+        val queueEntryId = _ui.value.pendingQueueEntryId
         launchSafe {
             if (_ui.value.saving) return@launchSafe
             _ui.update { it.copy(saving = true) }
@@ -3149,12 +3001,14 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
                             productMetadata = analysis.productMetadata,
                             microsCompositionSignature = app.chompass.models.microsCompositionSignature(constituents),
                             planned = false,
+                            photoOutdated = reviewedPhotoOutdated(filename, null, pendingAnalysis, constituents),
                         )
                     )
                     val existed = container.foodRepository.isFavorite(entry)
                     val stored = container.foodRepository.upsertFavorite(entry)
                     // Clear the consumed review; the diary is untouched.
-                    container.prefs.setPendingFoodAnalysisDraft(null)
+                    if (queueEntryId != null) analysisRunner.settle(queueEntryId)
+                    else container.prefs.setPendingFoodAnalysisDraft(null)
                     _ui.update { it.copy(
                         pendingAnalysis = null,
                         pendingIdentityName = null,
@@ -3163,6 +3017,8 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
                         pendingFoodSource = null,
                         pendingDraftImageFilename = null,
                         pendingReviewSource = null,
+                        pendingQueueEntryId = null,
+                        pendingTarget = null,
                         savedFavoriteAck = SavedFavoriteAck(stored, inserted = !existed),
                     ) }
                     DebugTrace.event(
@@ -3251,6 +3107,8 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
                             microsCompositionSignature = app.chompass.models.microsCompositionSignature(constituents),
                             planned = template.planned,
                             recipeLogId = template.recipeLogId,
+                            variantOf = reviewedVariantOf(template, resolvedName),
+                            photoOutdated = reviewedPhotoOutdated(filename, template, pendingAnalysis, constituents),
                         )
                     )
                     container.foodRepository.updateSavedTemplate(template, built)
@@ -3319,6 +3177,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
             mealPrep = mealPrep,
         )
         val previousDraftImage = _ui.value.pendingDraftImageFilename
+        val queueEntryId = _ui.value.pendingQueueEntryId
         _ui.update { it.copy(
             progressiveMeal = draft,
             pendingAnalysis = null,
@@ -3328,11 +3187,14 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
             pendingFoodSource = null,
             pendingDraftImageFilename = null,
             pendingReviewSource = null,
+            pendingQueueEntryId = null,
+            pendingTarget = null,
             resumeProgressiveCapture = resumeCapture,
             showProgressiveMealSheet = !resumeCapture,
         ) }
-        viewModelScope.launch {
-            discardPendingDraft(previousDraftImage)
+        launchSafe {
+            if (queueEntryId != null) analysisRunner.settle(queueEntryId)
+            else discardPendingDraft(previousDraftImage)
         }
     }
 
@@ -3582,12 +3444,17 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
     }
 
     fun dismissPending() {
+        // A running AI analysis goes on in the background instead of being lost.
+        if (analysisRunner.sendToBackground()) return
         val snapshot = _ui.value
+        // A result from the analysis queue simply stays there, ready for review.
+        val fromQueue = snapshot.pendingQueueEntryId != null
         val previousDraftImage = snapshot.pendingDraftImageFilename
         // A completed, unsaved AI review is worth an API call: keep the
         // persisted draft for the recovered-review chip instead of discarding.
         // Saved Meals / favorites reviews cost no AI call and stay dismissible.
-        val keepForRecovery = snapshot.analysisReadyForEdit && snapshot.pendingReviewSource == null
+        val keepForRecovery = !fromQueue &&
+            snapshot.analysisReadyForEdit && snapshot.pendingReviewSource == null
         analysisRunGate.invalidate()
         _ui.update { it.copy(
             pendingAnalysis = null,
@@ -3599,6 +3466,8 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
             pendingReviewSource = null,
             pendingGroundedReview = null,
             pendingPortionPreConfirmed = false,
+            pendingQueueEntryId = null,
+            pendingTarget = null,
             analysisPhase = null,
             analysisPreview = null,
             analysisPartial = null,
@@ -3615,24 +3484,18 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
                 if (recovered != null) {
                     _ui.update { it.copy(recoveredReview = recovered) }
                 }
-            } else {
+            } else if (!fromQueue) {
                 discardPendingDraft(previousDraftImage)
             }
         }
     }
 
     /**
-     * Cancel the current (or completed) photo analysis and re-run with an optional
-     * tip note and/or exact grams. Used from the progressive Log sheet tip strip.
+     * Re-run the reviewed photos with an optional tip note and/or exact grams.
+     * Used from the progressive Log sheet tip strip.
      */
-    fun reanalyzeWithTip(note: String?, confirmedPortionGrams: Double?) {
-        val images = _ui.value.pendingAnalysisImages.ifEmpty {
-            listOfNotNull(_ui.value.pendingImageBytes)
-        }
-        if (images.isEmpty()) return
-        cancelInFlightAnalysisKeepInput()
-        analyzePhotos(images, note, confirmedPortionGrams)
-    }
+    fun reanalyzeWithTip(note: String?, confirmedPortionGrams: Double?) =
+        reanalyze(emptyList(), note, confirmedPortionGrams)
 
     /**
      * Append photo(s) to the current pending set and re-analyze (label + plate, etc.).
@@ -3645,73 +3508,93 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
     ) {
         val added = newImages.filter { it.isNotEmpty() }
         if (added.isEmpty()) return
-        val existing = _ui.value.pendingAnalysisImages.ifEmpty {
-            listOfNotNull(_ui.value.pendingImageBytes)
-        }
-        val merged = (existing + added).take(FoodPhotoSession.MAX_IMAGES)
-        if (merged.isEmpty()) return
+        val state = _ui.value
         val tip = note?.takeIf { it.isNotBlank() }
-            ?: _ui.value.pendingAnalysis?.customNote?.takeIf { it.isNotBlank() }
-            ?: _ui.value.pendingInputNote?.takeIf { it.isNotBlank() }
+            ?: state.pendingAnalysis?.customNote?.takeIf { it.isNotBlank() }
+            ?: state.pendingInputNote?.takeIf { it.isNotBlank() }
         val grams = confirmedPortionGrams?.takeIf { it > 0 }
-            ?: _ui.value.pendingInputConfirmedPortionGrams?.takeIf { it > 0 }
-        cancelInFlightAnalysisKeepInput()
-        analyzePhotos(merged, tip, grams)
+            ?: state.pendingInputConfirmedPortionGrams?.takeIf { it > 0 }
+        reanalyze(added, tip, grams)
     }
+
+    private fun reanalyze(newImages: List<ByteArray>, note: String?, confirmedPortionGrams: Double?) {
+        // Photos added while the analysis still runs become their own entry.
+        val stillRunning = analysisRunner.sendToBackground()
+        val state = _ui.value
+        val existing = if (stillRunning) emptyList() else {
+            state.pendingAnalysisImages.ifEmpty { listOfNotNull(state.pendingImageBytes) }
+        }
+        val added = newImages.take((FoodPhotoSession.MAX_IMAGES - existing.size).coerceAtLeast(0))
+        val images = existing + added
+        if (images.isEmpty()) return
+        val replacedDraftImage = state.pendingDraftImageFilename
+        if (state.pendingQueueEntryId == null) dismissReviewForReanalysis()
+        analysisRunner.start(
+            images = images,
+            note = note,
+            confirmedPortionGrams = confirmedPortionGrams,
+            source = FoodSource.SNAP_FOOD,
+            target = state.pendingTarget ?: currentAnalysisTarget(),
+            singleIngredient = state.progressiveMeal?.items?.isNotEmpty() == true,
+            replaces = state.pendingQueueEntryId,
+            added = added.size,
+        )
+        if (replacedDraftImage != null) launchSafe { discardPendingDraft(replacedDraftImage) }
+    }
+
+    /** A barcode or Saved Meals review whose photo is analyzed instead makes room for it. */
+    private fun dismissReviewForReanalysis() {
+        analysisRunGate.invalidate()
+        _ui.update { it.withoutForegroundEntry() }
+    }
+
+    // -- Background analysis ----------------------------------------------
+
+    fun sendAnalysisToBackground() {
+        analysisRunner.sendToBackground()
+    }
+
+    fun reopenAnalysis() = analysisRunner.reopenProgress()
+
+    /** Stops the request; photo and note stay in the queue. */
+    fun cancelAnalysis() = analysisRunner.cancelActive()
+
+    fun reviewAnalysis(id: UUID) = analysisRunner.openReview(id)
+
+    /** Row Retry: the run stays in the background. */
+    fun retryAnalysis(id: UUID) = analysisRunner.runStored(id, foreground = false)
+
+    /** Row close: the result or the failure is dealt with; the entry stays in the queue sheet. */
+    fun dismissAnalysisRow(id: UUID) = launchSafe { analysisRunner.settle(id) }
+
+    fun keepQueuedForLater(id: UUID) = analysisRunner.keepForLater(id)
+
+    fun clearAnalysisNotice(notice: AnalysisNotice) = analysisRunner.clearNotice(notice)
 
     fun retryFailedInput() {
-        viewModelScope.launch {
-            val snapshot = _ui.value
-            val draft = container.prefs.pendingFoodInputDraft.first()
-            // Multi-photo retries replay the persisted draft files (the real
-            // images); single-photo-without-draft falls back to the in-memory
-            // bytes captured at attempt start.
-            val bytes = draft?.resolvedImageFilenames
-                ?.let { filenames ->
-                    withContext(Dispatchers.IO) {
-                        filenames.mapNotNull { filename ->
-                            runCatching { container.imageStore.file(filename).readBytes() }.getOrNull()
-                        }
-                    }
-                }
-                ?.takeIf { it.isNotEmpty() }
-                ?: snapshot.pendingInputImageBytes?.let { listOf(it) }
-                ?: emptyList()
-            if (bytes.isEmpty()) {
-                clearPendingInputDraft()
-                _ui.update { it.copy(
-                    pendingQueueEntryId = null,
-                    error = container.appContext.getString(R.string.error_failed_input_missing),
-                    errorNotFoundBarcode = null,
-                    errorDetail = null,
-                ) }
-                return@launch
-            }
-            // Keep the auto-saved queue entry linked so this retry resolves it.
-            _ui.update {
-                it.copy(pendingQueueEntryId = draft?.queueEntryId ?: snapshot.pendingQueueEntryId)
-            }
-            analyzePhotos(
-                bytes,
-                snapshot.pendingInputNote.orEmpty(),
-                snapshot.pendingInputConfirmedPortionGrams,
-            )
-        }
-    }
-
-    fun dismissFailedInput() {
-        viewModelScope.launch {
-            clearPendingInputDraft()
-            _ui.update { it.copy(error = null, errorNotFoundBarcode = null, errorDetail = null, pendingQueueEntryId = null, pendingPromptText = null) }
-        }
+        val id = _ui.value.pendingQueueEntryId
+        _ui.update { it.copy(error = null, errorNotFoundBarcode = null, errorDetail = null, pendingQueueEntryId = null) }
+        if (id != null) analysisRunner.runStored(id)
     }
 
     fun clearError() {
-        // No retryable input left: the failed prompt stays in the analysis
-        // queue (Codeberg #53), but the retry link is dropped so the next
-        // failure creates a fresh entry.
-        _ui.update { it.copy(error = null, errorNotFoundBarcode = null, errorDetail = null, pendingQueueEntryId = null, pendingPromptText = null) }
+        // The failed input stays in the analysis queue (Codeberg #53); the user
+        // has seen the failure, so Home does not repeat it.
+        val failedId = _ui.value.takeIf { it.error != null }?.pendingQueueEntryId
+        _ui.update {
+            it.copy(
+                error = null,
+                errorNotFoundBarcode = null,
+                errorDetail = null,
+                pendingQueueEntryId = if (failedId != null) null else it.pendingQueueEntryId,
+            )
+        }
+        if (failedId != null) analysisRunner.dismissFailure(failedId)
     }
+
+    fun retryUnsavedAnalysis(id: UUID) = analysisRunner.retryUnsaved(id)
+
+    fun discardUnsavedAnalysis(id: UUID) = analysisRunner.discardUnsaved(id)
 
     // -- Analysis queue (Codeberg #53) ------------------------------------
 
@@ -3739,130 +3622,21 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
                     status = QueueStatus.PENDING,
                 )
             )
-            _ui.update { it.copy(pendingQueueEntryId = null, showAnalysisQueue = true) }
+            _ui.update { it.copy(showAnalysisQueue = true) }
         }
     }
 
-    fun runQueuedItem(id: UUID) {
-        viewModelScope.launch { runQueuedItemInternal(id) }
-    }
+    fun runQueuedItem(id: UUID) = analysisRunner.runStored(id)
 
     /**
      * Runs one queued entry with a one-off profile override (queue "Run with…"):
      * this run dispatches [profile]'s provider/model/key while the globally
      * active profile stays untouched.
      */
-    fun runQueuedItemWith(id: UUID, profile: AiProfile) {
-        viewModelScope.launch { runQueuedItemInternal(id, profileOverride = profile) }
-    }
+    fun runQueuedItemWith(id: UUID, profile: AiProfile) = analysisRunner.runStored(id, profileOverride = profile)
 
-    /**
-     * Runs each PENDING item in order; stops at the first success (the review
-     * sheet opens). Failures stay PENDING with the error recorded and the next
-     * item is tried.
-     */
-    fun runAllQueued() {
-        viewModelScope.launch {
-            val pending = _ui.value.queueEntries.filter { it.status == QueueStatus.PENDING }
-            for (item in pending) {
-                if (runQueuedItemInternal(item.id)) break
-            }
-        }
-    }
-
-    /**
-     * Runs one queued item through the shared analysis envelope (provider
-     * dispatch + fallback, streaming partials, error mapping — identical to a
-     * live analysis). A run result opens the FoodResultSheet review, logging
-     * to the entry's target day. Returns true when the review is ready.
-     * History entries (FAILED/DONE) re-run too (#99); [runAllQueued] stays
-     * PENDING-only.
-     */
-    private suspend fun runQueuedItemInternal(id: UUID, profileOverride: AiProfile? = null): Boolean {
-        val item = container.analysisQueue.item(id) ?: return false
-        if (!item.status.reRunnable) return false
-        if (!analysisRunGate.canBegin()) {
-            _ui.update { it.copy(error = container.appContext.getString(R.string.queue_run_refused_busy)) }
-            return false
-        }
-        _ui.update { it.copy(queueRunningId = id, showAnalysisQueue = false) }
-        try {
-            _selectedDate.value = item.targetDate
-            val images = item.imageFilenames.mapNotNull { filename ->
-                runCatching { container.analysisQueue.loadImage(filename) }.getOrNull()
-            }
-            // Record what this run will try (one-off override or the profile the
-            // entry type routes to) so the queue row can show "Last tried: profile · model".
-            val cfg = container.prefs.aiCallConfig(
-                profileOverride,
-                if (images.isNotEmpty()) AiFeature.FOOD_PHOTO else AiFeature.FOOD_TEXT,
-            )
-            container.analysisQueue.upsert(
-                queuedEntryWithAttemptRecord(item, cfg.profile, hasImages = images.isNotEmpty())
-            )
-            val note = item.note?.trim()?.takeIf { it.isNotEmpty() }
-            val started = withFoodAnalysis(
-                phased = true,
-                // "Run with…" skips the global fallback chain on purpose — say
-                // so on failures (rate-limit surprise on the queue sheet).
-                aiErrorSuffix = profileOverride?.let {
-                    container.appContext.getString(R.string.queue_run_with_direct_note, it.name)
-                },
-                configure = { state ->
-                    state.copy(
-                        pendingImageBytes = images.firstOrNull(),
-                        pendingAnalysisImages = images,
-                        pendingFoodSource = item.source,
-                        pendingDraftImageFilename = null,
-                        pendingPromptText = null,
-                        // Failure auto-save updates this same entry (no duplicates);
-                        // success resolves it via savePendingDraft.
-                        pendingQueueEntryId = id,
-                    )
-                },
-            ) { start ->
-                if (images.isEmpty() && note.isNullOrBlank()) {
-                    throw AiError.InvalidResponse
-                }
-                // Text-only rows must take the text path: the multi-image
-                // analyzeFood refuses an empty image list, so note-only
-                // entries failed every retry before any provider call (#136).
-                val analysis = if (images.isEmpty()) {
-                    container.foodAnalysis.analyzeText(
-                        note!!,
-                        profileOverride = profileOverride,
-                    ) { progress ->
-                        onFoodAnalysisProgress(start.generation, progress)
-                    }
-                } else {
-                    container.foodAnalysis.analyzeFood(
-                        images,
-                        note,
-                        singleIngredient = item.singleIngredient,
-                        confirmedPortionGrams = item.confirmedPortionGrams,
-                        profileOverride = profileOverride,
-                    ) { progress ->
-                        onFoodAnalysisProgress(start.generation, progress)
-                    }
-                }.copy(customNote = note)
-                savePendingDraft(
-                    analysis,
-                    imageBytes = images.firstOrNull(),
-                    source = item.source,
-                    generation = start.generation,
-                )
-            }
-            // Lost the race between the probe above and beginAnalysis: say
-            // why instead of failing silently (#136).
-            if (!started) {
-                _ui.update { it.copy(error = container.appContext.getString(R.string.queue_run_refused_busy)) }
-                return false
-            }
-            return _ui.value.pendingAnalysis != null
-        } finally {
-            _ui.update { it.copy(queueRunningId = null) }
-        }
-    }
+    /** Runs each PENDING item in turn; every result waits for its own review. */
+    fun runAllQueued() = analysisRunner.runAll()
 
     /** Edits note / confirmed grams / target day of a queued entry. */
     fun updateQueued(
@@ -3872,31 +3646,30 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
         targetDate: LocalDate,
     ) {
         viewModelScope.launch {
-            val item = container.analysisQueue.item(id) ?: return@launch
             val trimmed = note?.trim().orEmpty()
-            container.analysisQueue.upsert(
+            container.analysisQueue.update(id) { item ->
                 item.copy(
                     note = trimmed.takeIf { it.isNotEmpty() },
                     confirmedPortionGrams = confirmedPortionGrams?.takeIf { it > 0 },
                     targetDate = targetDate,
                 )
-            )
+            }
         }
     }
 
     fun addQueuedPhotos(id: UUID, bytes: List<ByteArray>) {
         viewModelScope.launch {
-            val item = container.analysisQueue.item(id) ?: return@launch
+            if (container.analysisQueue.item(id) == null) return@launch
             val filtered = bytes.filter { it.isNotEmpty() }
             if (filtered.isEmpty()) return@launch
             val newFiles = container.analysisQueue.storeImages(id, filtered)
             if (newFiles.isEmpty()) return@launch
-            container.analysisQueue.upsert(
+            container.analysisQueue.update(id) { item ->
                 item.copy(
                     imageFilenames = (item.imageFilenames + newFiles)
                         .take(FoodPhotoSession.MAX_IMAGES),
                 )
-            )
+            }
         }
     }
 
@@ -3904,15 +3677,13 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
         viewModelScope.launch {
             val item = container.analysisQueue.item(id) ?: return@launch
             if (filename !in item.imageFilenames) return@launch
-            container.analysisQueue.upsert(
-                item.copy(imageFilenames = item.imageFilenames - filename)
-            )
+            container.analysisQueue.update(id) { it.copy(imageFilenames = it.imageFilenames - filename) }
             container.analysisQueue.deleteImages(listOf(filename))
         }
     }
 
     fun deleteQueued(id: UUID) {
-        viewModelScope.launch { container.analysisQueue.delete(id) }
+        analysisRunner.delete(id)
     }
 
     fun clearQueueHistory() {
@@ -3977,6 +3748,8 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
                 pendingFoodSource = template.source,
                 pendingDraftImageFilename = null,
                 pendingReviewSource = template,
+                pendingQueueEntryId = null,
+                pendingTarget = null,
                 pendingPortionPreConfirmed = false,
                 // A saved meal already is the source of record: nothing to offer,
                 // and any strip left over from a previous analysis is stale.
@@ -4080,9 +3853,8 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
             relogAckAtNs = System.nanoTime()
             relogAckPriorCount = _ui.value.todayEntries.size
         }
-        promoteSavedIndex(template)
         viewModelScope.launch {
-            PerfLog.measure("relog", "addEntry", "name=${template.name}") {
+            PerfLog.measure("relog", "addEntry") {
                 val entryTimestamp = timestampForFoodLog()
                 val entry = template.duplicatedForLogging(entryTimestamp, loggingMealId(template.mealType))
                     .copy(
@@ -4093,12 +3865,72 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
                             now = Instant.now(),
                         )
                     )
+                promoteSavedIndex(entry)
                 container.foodRepository.addEntry(entry, writeHealth = false)
                 onLogged?.invoke(entry)
                 // Health Connect mirrors in the background so the relog ack does
                 // not wait on the HC binder (same contract as saveAnalysis).
                 mirrorToHealthBackground(listOf(entry))
             }
+        }
+    }
+
+    fun updateFoodSelection(change: (FoodSelection) -> FoodSelection) = _foodSelection.update(change)
+
+    /**
+     * Logs every picked food as its own entry, in one write, and ends select
+     * mode. Taking the picks first makes a double tap log them once. [onLogged]
+     * gets the entries that are really in the diary, so its Undo removes exactly
+     * those; [onFailed] runs when none are.
+     */
+    fun logFoodSelection(onLogged: (List<FoodEntry>) -> Unit, onFailed: () -> Unit) {
+        val picked = _foodSelection.getAndUpdate { FoodSelection() }
+        if (!picked.canLog) return
+        launchSafe {
+            val now = Instant.now()
+            val timestamp = timestampForFoodLog(now = now)
+            val planned = plannedFor(
+                _ui.value.mealPlanningEnabled,
+                planAction = false,
+                entryTimestamp = timestamp,
+                now = now,
+            )
+            val entries = picked.toEntries(timestamp, planned, ::loggingMealId)
+            val stored = try {
+                container.foodRepository.addEntries(entries, writeHealth = false)
+                entries
+            } catch (e: CancellationException) {
+                throw e
+            } catch (t: Throwable) {
+                android.util.Log.w("Chompass", "op=log_selection phase=failed", t)
+                // A step after the diary write can fail too, so ask the diary.
+                val ids = container.foodRepository.entries.first().mapTo(HashSet()) { it.id }
+                entries.filter { it.id in ids }
+            }
+            if (stored.isEmpty()) {
+                onFailed()
+                return@launchSafe
+            }
+            stored.forEach(::promoteSavedIndex)
+            onLogged(stored)
+            mirrorToHealthBackground(stored)
+        }
+    }
+
+    /** Edit-sheet Duplicate: logs a copy of [source] as eaten now, whatever day is on screen. */
+    fun duplicateAsEatenNow(source: FoodEntry, onLogged: (FoodEntry) -> Unit) {
+        launchSafe {
+            val meal = loggingSlotFor(
+                source.mealType,
+                _ui.value.mealTimesEnabled,
+                CurrentMealCatalog.value,
+                null,
+                LocalTime.now(),
+            )
+            val copy = source.duplicatedAsEatenNow(Instant.now(), meal)
+            container.foodRepository.addEntry(copy, writeHealth = false)
+            onLogged(copy)
+            mirrorToHealthBackground(listOf(copy))
         }
     }
 
@@ -4478,11 +4310,11 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
                 source = source,
                 // Codeberg #16 family: keep the diary day the sheet was opened
                 // for, so a process-death restore still logs to that day.
-                targetDate = _selectedDate.value
+                targetDate = _selectedDate.value,
+                portionPreConfirmed = portionPreConfirmed,
             )
         )
         if (!analysisRunGate.isCurrent(generation)) return
-        resolveQueueEntryOnSuccess(uniqueAnalysis, source)
         _ui.update { it.copy(
             analyzing = false,
             analysisPhase = null,
@@ -4494,51 +4326,12 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
             pendingFoodSource = source,
             pendingDraftImageFilename = imageFilename,
             pendingReviewSource = null,
-            pendingInputImageBytes = null,
             pendingInputNote = null,
             pendingInputConfirmedPortionGrams = null,
-            pendingPromptText = null,
             pendingQueueEntryId = null,
             pendingPortionPreConfirmed = portionPreConfirmed,
-            pendingInputDraftImageFilenames = emptyList(),
             pendingIdentityName = uniqueAnalysis.name,
         ) }
-    }
-
-    /**
-     * Codeberg #53 success path: a successful analysis resolves the auto-saved
-     * queue entry for this input (markDone), or — for a fresh prompt that never
-     * failed — records a DONE history row so the prompt history is complete
-     * and past prompts stay re-runnable. Barcode/search/grounded flows carry
-     * no prompt input and are not recorded.
-     */
-    private suspend fun resolveQueueEntryOnSuccess(analysis: FoodAnalysis, source: FoodSource) {
-        val s = _ui.value
-        val images = s.pendingAnalysisImages.filter { it.isNotEmpty() }
-        val text = s.pendingPromptText?.trim().orEmpty()
-        if (images.isEmpty() && text.isEmpty()) return
-        val store = container.analysisQueue
-        val linkedId = s.pendingQueueEntryId
-        if (linkedId != null) {
-            store.markDone(linkedId, analysis)
-        } else {
-            val id = UUID.randomUUID()
-            val filenames = store.storeImages(id, images)
-            store.upsert(
-                QueuedAnalysis(
-                    id = id,
-                    createdAt = Instant.now(),
-                    targetDate = _selectedDate.value,
-                    imageFilenames = filenames,
-                    note = text.ifEmpty { analysis.customNote?.trim()?.takeIf { it.isNotEmpty() } },
-                    confirmedPortionGrams = s.pendingInputConfirmedPortionGrams,
-                    singleIngredient = s.progressiveMeal?.items?.isNotEmpty() == true,
-                    source = source,
-                    status = QueueStatus.DONE,
-                    result = analysis,
-                )
-            )
-        }
     }
 
     private fun restorePendingDraft(draft: PendingFoodAnalysisDraft) {
@@ -4575,13 +4368,11 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
                 pendingFoodSource = draft.source,
                 pendingDraftImageFilename = draft.imageFilename,
                 pendingReviewSource = null,
-                pendingInputImageBytes = null,
                 pendingInputNote = null,
                 pendingInputConfirmedPortionGrams = null,
-                pendingPortionPreConfirmed = false,
-                pendingInputDraftImageFilenames = emptyList(),
+                pendingPortionPreConfirmed = draft.portionPreConfirmed,
                 pendingQueueEntryId = null,
-                pendingPromptText = null,
+                pendingTarget = null,
                 error = null,
                 errorNotFoundBarcode = null,
                 errorDetail = null,
@@ -4612,88 +4403,6 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
         analysis.productMetadata?.barcode
             ?: analysis.grounding?.sourceId?.takeIf { source == FoodSource.BARCODE }
 
-    private suspend fun savePendingInputDraft(
-        imageBytesList: List<ByteArray>,
-        note: String,
-        source: FoodSource = FoodSource.SNAP_FOOD,
-        confirmedPortionGrams: Double? = null,
-        queueEntryId: UUID? = null,
-    ) {
-        // Multi-photo since Codeberg #53: every staged photo survives a failed
-        // AI call, so the failure dialog's Retry covers all photo cases.
-        val previousFilenames = _ui.value.pendingInputDraftImageFilenames
-            .ifEmpty { container.prefs.pendingFoodInputDraft.first()?.resolvedImageFilenames.orEmpty() }
-        val filenames = imageBytesList.mapNotNull { persistImage(it, UUID.randomUUID()) }
-        if (filenames.isEmpty()) return
-        for (previous in previousFilenames) {
-            if (previous !in filenames) container.imageStore.delete(previous)
-        }
-        val grams = confirmedPortionGrams?.takeIf { it > 0 }
-        container.prefs.setPendingFoodInputDraft(
-            PendingFoodInputDraft(
-                imageFilenames = filenames,
-                note = note,
-                confirmedPortionGrams = grams,
-                source = source,
-                // Same day-restore intent as [PendingFoodAnalysisDraft.targetDate].
-                targetDate = _selectedDate.value,
-                queueEntryId = queueEntryId,
-            )
-        )
-        _ui.update { it.copy(
-            pendingInputImageBytes = imageBytesList.firstOrNull(),
-            pendingInputNote = note,
-            pendingInputConfirmedPortionGrams = grams,
-            pendingInputDraftImageFilenames = filenames
-        ) }
-    }
-
-    private suspend fun restorePendingInputDraft(draft: PendingFoodInputDraft) {
-        // Re-target the diary day the input sheet was opened for (same rationale
-        // as [restorePendingDraft]): the resumed Log must land on that day.
-        _selectedDate.value = draft.targetDate
-        val bytes = withContext(Dispatchers.IO) {
-            draft.resolvedImageFilenames.mapNotNull { filename ->
-                runCatching { container.imageStore.file(filename).readBytes() }.getOrNull()
-            }
-        }
-        if (bytes.isEmpty()) {
-            clearPendingInputDraft()
-            _ui.update { it.copy(
-                error = container.appContext.getString(R.string.error_failed_input_missing),
-                errorNotFoundBarcode = null,
-                errorDetail = null,
-            ) }
-            return
-        }
-        _ui.update { it.copy(
-            pendingInputImageBytes = bytes.firstOrNull(),
-            pendingInputNote = draft.note,
-            pendingInputConfirmedPortionGrams = draft.confirmedPortionGrams?.takeIf { it > 0 },
-            pendingInputDraftImageFilenames = draft.resolvedImageFilenames,
-            pendingQueueEntryId = draft.queueEntryId,
-            error = null,
-            errorNotFoundBarcode = null,
-            errorDetail = null,
-        ) }
-    }
-
-    private suspend fun clearPendingInputDraft() {
-        // Note: deliberately keeps [HomeUiState.pendingQueueEntryId] — the
-        // success path clears the input draft before savePendingDraft resolves
-        // the linked queue entry. Dismiss clears the link explicitly.
-        val filenames = _ui.value.pendingInputDraftImageFilenames
-            .ifEmpty { container.prefs.pendingFoodInputDraft.first()?.resolvedImageFilenames.orEmpty() }
-        container.prefs.setPendingFoodInputDraft(null)
-        filenames.forEach { container.imageStore.delete(it) }
-        _ui.update { it.copy(
-            pendingInputImageBytes = null,
-            pendingInputNote = null,
-            pendingInputConfirmedPortionGrams = null,
-            pendingInputDraftImageFilenames = emptyList()
-        ) }
-    }
-
     /**
      * Marks the persisted draft of a dismissed completed review as awaiting
      * review (the Home recovered-analysis chip). [snapshot] was captured
@@ -4711,6 +4420,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
             source = snapshot.pendingFoodSource,
             targetDate = _selectedDate.value,
             awaitingReview = true,
+            portionPreConfirmed = snapshot.pendingPortionPreConfirmed,
         )
         container.prefs.setPendingFoodAnalysisDraft(draft)
         return draft
@@ -4773,6 +4483,8 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
                 ?: QueryNormalizer.normalizeQuery(template.name),
             nameTokens = existing?.nameTokens
                 ?: QueryNormalizer.normalizeTokens(template.name).toSet(),
+            recentLogs = existing?.recentLogs.orEmpty() + listOfNotNull(template.timestamp.takeIf { !template.planned }),
+            variantOf = template.variantOf ?: existing?.variantOf,
         )
         savedIndexCache = listOf(updated) + cache.filter { it.template.favoriteKey != key }
     }
@@ -4937,42 +4649,42 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
             HomeViewModel(container) as T
     }
 
+    /**
+     * AI re-run from an edit sheet, over the draft the sheet shows.
+     *
+     * Recalculate: new totals for the edited mix, no photo, no note. Reanalyze:
+     * with a photo that still shows the meal, name + serving + note go along as
+     * extra grounding. Without one, an entry with ingredients is described by
+     * that list, and only a plain food by name + serving + note.
+     */
     suspend fun reprocessFoodEntry(
-        entry: FoodEntry,
+        request: ReprocessRequest,
         updatedNote: String,
         onProgress: (FoodAnalysisProgress) -> Unit = {},
     ): FoodAnalysis {
-        val imageBytes = entry.imageFilename?.let {
+        val entry = request.entry
+        if (request !is ReprocessRequest.Reanalyze) return container.foodAnalysis.reestimateEntry(entry, onProgress)
+        val imageBytes = entry.imageFilename?.takeIf { request.usePhoto }?.let {
             withContext(Dispatchers.IO) {
                 runCatching { container.imageStore.file(it).readBytes() }.getOrNull()
             }
         }
-        // Compose name + serving + note so a photo-less (text / voice / emoji) entry
-        // keeps its food context instead of re-analyzing the bare note; a photo entry
-        // gets the name/note as extra grounding on top of the image.
         val description = reprocessDescription(entry, updatedNote)
-        val result = if (imageBytes != null) {
-            container.foodAnalysis.analyzeFood(
+        val result = when {
+            imageBytes != null -> container.foodAnalysis.analyzeFood(
                 imageBytes,
                 description.takeIf { it.isNotBlank() },
                 onProgress = onProgress,
             )
-        } else {
-            container.foodAnalysis.analyzeText(description, onProgress = onProgress)
+            entry.constituents.any { it.name.isNotBlank() } ->
+                container.foodAnalysis.reestimateEntry(entry, onProgress, changeText = updatedNote).let { reply ->
+                    // A reply without rows must not cost an unchanged meal its breakdown.
+                    if (reply.constituents.isEmpty() && updatedNote.isBlank()) reply.copy(constituents = entry.constituents) else reply
+                }
+            else -> container.foodAnalysis.analyzeText(description, onProgress = onProgress)
         }
         return result.copy(customNote = updatedNote.takeIf { it.isNotBlank() })
     }
-
-    /**
-     * Recalculate: AI re-estimate of the entry's totals over the EDITED mix
-     * the edit sheet passes (its Save-path snapshot). No photo, no note
-     * steering — the mix is the whole input. The sheet applies the reply as
-     * a totals-only overwrite.
-     */
-    suspend fun reestimateFoodEntry(
-        edited: FoodEntry,
-        onProgress: (FoodAnalysisProgress) -> Unit = {},
-    ): FoodAnalysis = container.foodAnalysis.reestimateEntry(edited, onProgress)
 
     /**
      * Fill-missing analysis for an already-logged entry: text-only metadata

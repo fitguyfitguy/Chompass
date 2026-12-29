@@ -1,8 +1,6 @@
 package app.chompass.ui.home
 
 import app.chompass.ui.components.ChompassBottomSheet
-import app.chompass.ui.components.ChompassDialog
-import app.chompass.ui.components.ChompassDialogActions
 import app.chompass.ui.components.rememberChompassSheetState
 import app.chompass.ui.theme.CapsuleShape
 import androidx.compose.foundation.background
@@ -280,8 +278,7 @@ fun ContextNoteSheet(
 
 /**
  * Lightweight pre-LLM staging only — never starts analysis by itself.
- * Photos first, then an optional tip note; Analyze asks for confirmation when
- * the note is empty and/or there is only one photo.
+ * Photos first, then an optional note and weight; Analyze runs directly.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -290,85 +287,35 @@ fun MultiPhotoCaptureSheet(
     addsFromLibrary: Boolean,
     /** Optional food description carried over from the Add Food search field. */
     initialNote: String = "",
+    /** Weight typed before the sheet was closed to add a photo or confirm a discard. */
+    initialWeightText: String = "",
     showScaleTip: Boolean = false,
-    /** When true, expand the note field by default (until user opts out in settings). */
-    requireNote: Boolean = true,
-    /** After several empty-note analyzes, offer a persistent opt-out checkbox. */
-    showDontAskAgain: Boolean = false,
-    /** User confirmed the sparse “Analyze now?” dialog once; later noteless single-photo analyzes skip it. */
-    analyzeConfirmAcknowledged: Boolean = false,
-    /** First N photo Analyzes: show the prominent accuracy tip card. */
-    showAccuracyGuide: Boolean = false,
     /** Codeberg #53: previously saved analysis prompts for quick reuse. */
     recentPrompts: List<String> = emptyList(),
-    onAddPhoto: (note: String) -> Unit,
+    onAddPhoto: (note: String, weightText: String) -> Unit,
     onRemove: (Int) -> Unit,
-    onAnalyze: (note: String?, confirmedPortionGrams: Double?, dontAskAgain: Boolean, acknowledgeConfirm: Boolean) -> Unit,
+    onAnalyze: (note: String?, confirmedPortionGrams: Double?) -> Unit,
     /** Codeberg #53: store photos + note WITHOUT an AI call, run later from the queue. */
     onQueueForLater: (note: String?, confirmedPortionGrams: Double?) -> Unit,
-    onDismiss: () -> Unit,
+    /** Gets the current input so a kept draft can reopen unchanged. */
+    onDismiss: (note: String, weightText: String) -> Unit,
 ) {
     val state = rememberChompassSheetState()
     var note by rememberSaveable { mutableStateOf(initialNote) }
-    var weightText by rememberSaveable { mutableStateOf("") }
-    var tipExpanded by remember(requireNote) { mutableStateOf(requireNote) }
-    var dontAskAgain by remember { mutableStateOf(false) }
-    var pendingConfirm by remember { mutableStateOf(false) }
+    var weightText by rememberSaveable { mutableStateOf(initialWeightText) }
     // Grey auto-fill (device walk 2026-08-24): a picked history prompt renders
     // muted until the user edits it.
     var autofilled by remember { mutableStateOf(false) }
     var showHistory by remember { mutableStateOf(false) }
 
-    fun commitAnalyze(acknowledgeConfirm: Boolean = false) {
-        val trimmed = note.trim()
-        onAnalyze(
-            trimmed.takeIf { it.isNotEmpty() },
-            parsePositiveGrams(weightText),
-            dontAskAgain && showDontAskAgain,
-            acknowledgeConfirm,
-        )
-    }
-
-    fun requestAnalyze() {
-        val trimmed = note.trim()
-        if (needsAnalyzeConfirm(requireNote, trimmed.isEmpty(), imageBytesList.size, analyzeConfirmAcknowledged)) {
-            pendingConfirm = true
-        } else {
-            commitAnalyze()
-        }
-    }
-
-    val sparseConfirm = note.isBlank() && imageBytesList.size < 2
-    val confirmMessage = when {
-        sparseConfirm ->
-            stringResource(R.string.meal_photos_confirm_sparse)
-        note.isBlank() ->
-            stringResource(R.string.meal_photos_confirm_no_note)
-        else ->
-            stringResource(R.string.meal_photos_confirm_one_photo)
-    }
-
-    if (pendingConfirm) {
-        ChompassDialog(onDismissRequest = { pendingConfirm = false }) {
-            Text(
-                stringResource(R.string.meal_photos_confirm_title),
-                style = MaterialTheme.typography.headlineSmall,
-            )
-            Text(confirmMessage, style = MaterialTheme.typography.bodyMedium)
-            ChompassDialogActions(
-                primaryText = stringResource(R.string.meal_photos_confirm_continue),
-                onPrimary = {
-                    pendingConfirm = false
-                    commitAnalyze(acknowledgeConfirm = sparseConfirm)
-                },
-                dismissText = stringResource(R.string.meal_photos_confirm_back),
-                onDismiss = { pendingConfirm = false },
-            )
-        }
+    // A typed weight stays a draft until committed; flush it before the sheet closes.
+    val dismissWithInput = {
+        MagnitudeDrafts.commitAll()
+        onDismiss(note, weightText)
     }
 
     ChompassBottomSheet(
-        onDismiss = onDismiss,
+        onDismiss = dismissWithInput,
         sheetState = state,
         // Codeberg #6/#14: zero the chrome insets (sticky bar pads itself;
         // default M3 insets + SheetStickyPrimaryBar imePadding loop while the
@@ -382,7 +329,7 @@ fun MultiPhotoCaptureSheet(
         ) {
             SheetReviewToolbar(
                 title = stringResource(R.string.meal_photos_title),
-                onCancel = onDismiss,
+                onCancel = dismissWithInput,
             )
 
             Column(
@@ -393,16 +340,6 @@ fun MultiPhotoCaptureSheet(
                     .imePadding(),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
-                Text(
-                    stringResource(
-                        if (requireNote) R.string.meal_photos_subtitle
-                        else R.string.meal_photos_subtitle_note_optional,
-                    ),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 20.dp),
-                )
-
                 if (showScaleTip) {
                     Text(
                         stringResource(R.string.progressive_meal_scale_tip),
@@ -471,7 +408,10 @@ fun MultiPhotoCaptureSheet(
                                     else R.string.meal_photos_add_photo,
                                 ),
                                 addsFromLibrary = addsFromLibrary,
-                                onAddPhoto = { onAddPhoto(note) },
+                                onAddPhoto = {
+                                    MagnitudeDrafts.commitAll()
+                                    onAddPhoto(note, weightText)
+                                },
                             )
                         }
                     }
@@ -483,109 +423,85 @@ fun MultiPhotoCaptureSheet(
                         .padding(horizontal = 20.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    if (requireNote || tipExpanded) {
-                        PhotoAccuracyGuide(
-                            showProminentCard = showAccuracyGuide,
-                            sectionTitle = stringResource(R.string.meal_photos_note_section),
-                        )
-                        Text(
-                            stringResource(R.string.context_note_hint),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        ChompassTextField(
-                            value = note,
-                            onValueChange = {
-                                note = it
-                                autofilled = false
+                    PhotoNoteHeader(stringResource(R.string.meal_photos_note_section))
+                    Text(
+                        stringResource(R.string.meal_photos_note_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    ChompassTextField(
+                        value = note,
+                        onValueChange = {
+                            note = it
+                            autofilled = false
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 88.dp),
+                        placeholder = stringResource(R.string.context_note_placeholder),
+                        textStyle = MaterialTheme.typography.bodyLarge.copy(
+                            color = if (autofilled) {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            } else {
+                                MaterialTheme.colorScheme.onSurface
                             },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = 88.dp),
-                            placeholder = stringResource(R.string.context_note_placeholder),
-                            textStyle = MaterialTheme.typography.bodyLarge.copy(
-                                color = if (autofilled) {
-                                    MaterialTheme.colorScheme.onSurfaceVariant
-                                } else {
-                                    MaterialTheme.colorScheme.onSurface
-                                },
-                            ),
-                        )
-                        if (recentPrompts.isNotEmpty()) {
-                            TextButton(
-                                onClick = { showHistory = true },
-                                contentPadding = PaddingValues(horizontal = 4.dp),
-                            ) {
-                                Icon(
-                                    Icons.Filled.History,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.size(16.dp),
-                                )
-                                Spacer(Modifier.width(6.dp))
-                                Text(
-                                    stringResource(R.string.prompt_history_button),
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                        }
-                        if (showHistory) {
-                            PromptHistorySheet(
-                                prompts = recentPrompts,
-                                onPick = { prompt ->
-                                    note = prompt
-                                    autofilled = true
-                                    showHistory = false
-                                },
-                                onDismiss = { showHistory = false },
+                        ),
+                    )
+                    if (recentPrompts.isNotEmpty()) {
+                        TextButton(
+                            onClick = { showHistory = true },
+                            contentPadding = PaddingValues(horizontal = 4.dp),
+                        ) {
+                            Icon(
+                                Icons.Filled.History,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(16.dp),
                             )
-                        }
-                        Text(
-                            stringResource(R.string.context_note_weight_section),
-                            fontWeight = FontWeight.SemiBold,
-                        )
-                        var weightGrams by remember(weightText) { mutableStateOf(weightText.replace(',', '.').toDoubleOrNull()?.toInt() ?: 0) }
-                        NumericWheelPicker(
-                            value = weightGrams,
-                            onValueChange = { weightGrams = it; weightText = it.toString() },
-                            min = 0,
-                            max = 5000,
-                            step = 5,
-                            unit = stringResource(R.string.context_note_weight_unit),
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                        if (showDontAskAgain) {
-                            Row(
-                                Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                androidx.compose.material3.Checkbox(
-                                    checked = dontAskAgain,
-                                    onCheckedChange = { dontAskAgain = it },
-                                )
-                                Text(
-                                    stringResource(R.string.meal_photos_dont_ask_note),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    modifier = Modifier.padding(start = 4.dp),
-                                )
-                            }
-                        }
-                    } else {
-                        TextButton(onClick = { tipExpanded = true }) {
+                            Spacer(Modifier.width(6.dp))
                             Text(
-                                stringResource(R.string.entry_analysis_tip_cta),
-                                color = MaterialTheme.colorScheme.primary,
-                                fontSize = 14.sp,
+                                stringResource(R.string.prompt_history_button),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
                     }
+                    if (showHistory) {
+                        PromptHistorySheet(
+                            prompts = recentPrompts,
+                            onPick = { prompt ->
+                                note = prompt
+                                autofilled = true
+                                showHistory = false
+                            },
+                            onDismiss = { showHistory = false },
+                        )
+                    }
+                    Text(
+                        stringResource(R.string.context_note_weight_section),
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    var weightGrams by remember(weightText) { mutableStateOf(weightText.replace(',', '.').toDoubleOrNull()?.toInt() ?: 0) }
+                    NumericWheelPicker(
+                        value = weightGrams,
+                        onValueChange = { weightGrams = it; weightText = it.toString() },
+                        min = 0,
+                        max = 5000,
+                        step = 5,
+                        unit = stringResource(R.string.context_note_weight_unit),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
                 }
             }
 
             SheetStickyPrimaryBar(
                 primaryLabel = stringResource(R.string.action_analyze),
                 primaryEnabled = true,
-                onPrimary = { requestAnalyze() },
+                onPrimary = {
+                    onAnalyze(
+                        note.trim().takeIf { it.isNotEmpty() },
+                        parsePositiveGrams(weightText),
+                    )
+                },
                 textActionLabel = stringResource(R.string.meal_photos_queue_later),
                 onTextAction = {
                     val trimmed = note.trim()
@@ -640,23 +556,3 @@ internal fun MealPhotoAddTile(
 /** Parse a user-entered grams string; blank or non-positive → null. */
 internal fun parsePositiveGrams(text: String): Double? =
     text.trim().replace(',', '.').toDoubleOrNull()?.takeIf { it > 0.0 }
-
-/**
- * Analyze gate for the photo staging sheet. Turning off the “Ask for a photo
- * note” setting also disables the empty-note / single-photo confirmation, so
- * Analyze runs straight through. With the setting on, the confirmation still
- * appears for a blank note and/or a single photo — except the sparse case
- * (blank note + single photo) once the user has confirmed it: that
- * acknowledgment is persisted and later sparse analyzes run without the
- * dialog. Multi-photo and noted cases keep the confirmation every time.
- */
-internal fun needsAnalyzeConfirm(
-    requireNote: Boolean,
-    noteBlank: Boolean,
-    imageCount: Int,
-    analyzeConfirmAcknowledged: Boolean = false,
-): Boolean {
-    if (!requireNote) return false
-    if (analyzeConfirmAcknowledged && noteBlank && imageCount < 2) return false
-    return noteBlank || imageCount < 2
-}

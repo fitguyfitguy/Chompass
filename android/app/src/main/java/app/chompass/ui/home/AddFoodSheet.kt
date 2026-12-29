@@ -1,5 +1,6 @@
 package app.chompass.ui.home
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -150,12 +151,18 @@ fun AddFoodSheet(
     onOpenFoodSettings: () -> Unit = {},
     onPickSuggestion: (FoodSuggestion) -> Unit = {},
     onReviewSuggestion: (FoodSuggestion) -> Unit = {},
+    onChangeSuggestion: (FoodSuggestion) -> Unit = {},
     /** Meal planning mode: saved suggestion rows carry a Plan action. */
     planningMode: Boolean = false,
     onPlanSuggestion: (FoodSuggestion) -> Unit = {},
     /** Plan week canvas (meal planning mode only). */
     onPlanWeek: () -> Unit = {},
     onAnalyzeQuery: (String) -> Unit = {},
+    /** Select mode: several saved foods logged in one go. */
+    selection: FoodSelection = FoodSelection(),
+    onSelectionChange: ((FoodSelection) -> FoodSelection) -> Unit = {},
+    onLogSelection: () -> Unit = {},
+    onCombineSelection: () -> Unit = {},
 ) {
     // Two anchors, and a content height that never changes. The sheet animates
     // its own offset between them (expand/partialExpand), which is the only
@@ -187,7 +194,8 @@ fun AddFoodSheet(
         contentWindowInsets = { WindowInsets(0, 0, 0, 0) },
     ) {
         AddFoodSheetContent(
-            autoFocusQuery = true,
+            // Back from combining: the picks matter, not the keyboard.
+            autoFocusQuery = remember { !selection.active },
             sheetState = sheetState,
             onPhoto = { onDismiss(); onPhoto(query) },
             onNote = { onDismiss(); onNote() },
@@ -254,10 +262,17 @@ fun AddFoodSheet(
             onOpenFoodSettings = { onDismiss(); onOpenFoodSettings() },
             onPickSuggestion = { s -> onDismiss(); onPickSuggestion(s) },
             onReviewSuggestion = { s -> onDismiss(); onReviewSuggestion(s) },
+            onChangeSuggestion = { s -> onDismiss(); onChangeSuggestion(s) },
             planningMode = planningMode,
             onPlanSuggestion = { s -> onDismiss(); onPlanSuggestion(s) },
             onPlanWeek = { onDismiss(); onPlanWeek() },
             onAnalyzeQuery = { text -> onDismiss(); onAnalyzeQuery(text) },
+            selection = selection,
+            onSelectionChange = onSelectionChange,
+            // Takes the picks before dismissing drops them.
+            onLogSelection = { onLogSelection(); onDismiss() },
+            // Not a dismissal: cancelling the Change sheet returns to these picks.
+            onCombineSelection = onCombineSelection,
         )
     }
 }
@@ -334,6 +349,7 @@ internal fun AddFoodSheetContent(
     onOpenFoodSettings: () -> Unit = {},
     onPickSuggestion: (FoodSuggestion) -> Unit = {},
     onReviewSuggestion: (FoodSuggestion) -> Unit = {},
+    onChangeSuggestion: (FoodSuggestion) -> Unit = {},
     /** Meal planning mode: saved suggestion rows carry a Plan action. */
     planningMode: Boolean = false,
     onPlanSuggestion: (FoodSuggestion) -> Unit = {},
@@ -341,7 +357,14 @@ internal fun AddFoodSheetContent(
     onPlanWeek: () -> Unit = {},
     onAnalyzeQuery: (String) -> Unit = {},
     autoFocusQuery: Boolean = false,
+    selection: FoodSelection = FoodSelection(),
+    onSelectionChange: ((FoodSelection) -> FoodSelection) -> Unit = {},
+    onLogSelection: () -> Unit = {},
+    onCombineSelection: () -> Unit = {},
 ) {
+    val leaveSelection = { onSelectionChange { FoodSelection() } }
+    // Back leaves select mode first; the next back is the sheet's own.
+    BackHandler(enabled = selection.active, onBack = leaveSelection)
     val scrollState = rememberScrollState()
     val searching = query.isNotBlank()
     val scope = rememberCoroutineScope()
@@ -365,22 +388,34 @@ internal fun AddFoodSheetContent(
         delay(250)
         sheetState?.expand()
     }
+    LaunchedEffect(selection.active) {
+        if (selection.active) dismissKeyboard()
+    }
+    // The bar sits at the bottom of a full-height sheet, so the half-height
+    // anchor would leave it off screen.
+    LaunchedEffect(selection.active, sheetState?.currentValue) {
+        if (selection.active && sheetState?.currentValue == SheetValue.PartiallyExpanded) {
+            runCatching { sheetState.expand() }
+        }
+    }
     val expandLabel = stringResource(R.string.home_view_more)
+    // Holds the select bar at the full width of the sheet, below the padded
+    // body. (Body kept at the wrapper-free indent for a minimal diff.)
+    Column(if (fixedPaneHeight == null) Modifier.fillMaxHeight().imePadding() else Modifier.imePadding()) {
     Column(
         Modifier
             .fillMaxWidth()
             // Constant height, so the sheet's anchors are computed once and
             // never move. Everything inside divides this space up; nothing
             // changes the total.
-            .then(if (fixedPaneHeight == null) Modifier.fillMaxHeight() else Modifier)
+            .then(if (fixedPaneHeight == null) Modifier.weight(1f) else Modifier)
             // No bottom padding and no navigationBarsPadding: the content runs
             // to the bottom edge and draws under the system navigation bar, so
             // the pane is never shortened by a margin the user cannot see past.
             // The breathing room lives at the end of the scrolling content
             // instead (ADD_FOOD_BOTTOM_SPACE), where it is only reached by
-            // scrolling all the way down. imePadding stays, because the
-            // keyboard must not cover the field it is typing into.
-            .imePadding()
+            // scrolling all the way down. The wrapper keeps imePadding, because
+            // the keyboard must not cover the field it is typing into.
             .padding(horizontal = 20.dp)
             .padding(top = 4.dp)
     ) {
@@ -436,8 +471,9 @@ internal fun AddFoodSheetContent(
             groundedEnabled = GroundedEntryFeature.ENABLED,
             planningMode = planningMode,
             onPlanWeek = onPlanWeek,
-            aiFeaturesEnabled = aiFeaturesEnabled,
+            aiFeaturesEnabled = aiFeaturesEnabled && !selection.active,
             barcodeEnabled = barcodeEnabled,
+            toolsVisible = !selection.active,
             trackersPillVisible = hasTrackers,
             trackersExpanded = trackersExpanded,
             onTrackersToggle = { trackersExpanded = !trackersExpanded },
@@ -506,6 +542,13 @@ internal fun AddFoodSheetContent(
             },
         )
 
+        AddFoodAnalyzeRow(
+            query = query,
+            aiFeaturesEnabled = aiFeaturesEnabled && !selection.active,
+            onAnalyze = onAnalyzeQuery,
+            modifier = Modifier.padding(top = 8.dp),
+        )
+
         // The tabs' slot out of search. In search it keeps only enough height
         // to stay a tap target, because the band has nothing to say any more:
         // the "still searching" signal moved into the database section's own
@@ -566,7 +609,8 @@ internal fun AddFoodSheetContent(
             // scroll back toward the top. That clamp is not the user asking for
             // the sheet back either.
             listIdentity = if (searching) query to packagedSearchEnabled else savedTab,
-            sheetState = sheetState,
+            // Scrolling must not move the sheet while the select bar is up.
+            sheetState = sheetState.takeUnless { selection.active },
             packagedSearchEnabled = packagedSearchEnabled,
             onPackagedSearchChange = onPackagedSearchChange,
             onOpenFoodSettings = onOpenFoodSettings,
@@ -579,10 +623,22 @@ internal fun AddFoodSheetContent(
             },
             onPick = onPickSuggestion,
             onReview = onReviewSuggestion,
+            onChange = onChangeSuggestion,
             planningMode = planningMode,
             onPlanSuggestion = onPlanSuggestion,
+            selection = selection,
+            onSelectionChange = onSelectionChange,
         )
 
+    }
+    if (selection.active) {
+        FoodSelectionBar(
+            selection = selection,
+            onLog = onLogSelection,
+            onCombine = onCombineSelection,
+            onLeave = leaveSelection,
+        )
+    }
     }
 }
 
@@ -605,7 +661,7 @@ private fun AddFoodWaterQuickRow(
         WaterQuickPresets(presetsMl).validatedOrDefault().amountsMl
     }
     var selectedIndex by remember(presets) {
-        mutableIntStateOf((presets.size / 2).coerceAtMost(presets.lastIndex).coerceAtLeast(0))
+        mutableIntStateOf(WaterQuickPresets(presets).defaultIndex)
     }
     LaunchedEffect(presets) {
         selectedIndex = selectedIndex.coerceIn(0, presets.lastIndex)

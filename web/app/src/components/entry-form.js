@@ -2,9 +2,13 @@
 import { captureRerender } from "../lib/ui/rerender.js";
 import { foodEntries, prefs } from "../lib/db.js";
 import { subpageBar, bindSubpageBack } from "../lib/ui/subpage.js";
-import { openConfirm } from "../lib/ui/dialog.js";
+import { deleteEntryWithUndo } from "../lib/ui/entry-undo.js";
+import { openIngredientPicker } from "../lib/ui/ingredient-picker.js";
+import { foodAsConstituent, freeVariantName, seedBaseRow, toppingSuggestions, variantName } from "../lib/meal-variants.js";
+import { changedTotals, markOriginals } from "../lib/meal-change.js";
+import { listRecipes, recipeAsFood } from "../lib/recipes.js";
 import { guessMealTypeFromPrefs } from "../lib/meal-schedule.js";
-import { toggleFavorite, isFavorite, listFavorites, updateFavorite, upsertFavorite, favoriteNameTaken } from "../lib/saved-meals.js";
+import { duplicatedForLogging, recentTemplatesFrom, toggleFavorite, isFavorite, listFavorites, updateFavorite, upsertFavorite, favoriteNameTaken } from "../lib/saved-meals.js";
 import {
   ensureServingUnits,
   pickerOptions,
@@ -24,8 +28,10 @@ import {
 import {
   scaleAllConstituents,
   commitConstituentDisplayEdit,
+  scaleConstituent,
+  hasNutrition,
 } from "../lib/chompass-core/constituents.js";
-import { microsStaleFor } from "../lib/chompass-core/micros-composition.js";
+import { microsCompositionSignature, microsStaleFor } from "../lib/chompass-core/micros-composition.js";
 import { gapReport, fillMissingFrom } from "../lib/chompass-core/entry-gaps.js";
 import { FILL_GAPS_ENABLED } from "../lib/fill-gaps.js";
 import {
@@ -119,6 +125,28 @@ const MICRO_FIELDS = [
 
 const NUTRITION_KEYS = ["calories", "proteinG", "carbsG", "fatG", "fiberG", ...ALL_MICRO_KEYS.filter((k) => k !== "fiberG")];
 
+/** Portions offered for a photo estimate, relative to the original estimate. */
+const PORTIONS = [
+  { factor: 0.5, label: "½" },
+  { factor: 0.75, label: "¾" },
+  { factor: 1, label: "1" },
+  { factor: 1.5, label: "1½" },
+  { factor: 2, label: "2" },
+];
+
+/**
+ * Text a nutrition input shows for a stored value. Shared by rendering and
+ * edit detection, so rounding for display never counts as an edit.
+ * @param {string} key
+ * @param {number|null|undefined} value scaled model value
+ * @param {"kcal"|"kj"} energyUnit
+ */
+function nutritionText(key, value, energyUnit) {
+  if (value == null) return "";
+  if (key === "calories") return String(Math.round(energyQuantity(Math.round(Number(value)), energyUnit)));
+  return formatQuantity(Number(value));
+}
+
 /** AI mode pins handed to the NEXT mounted EntryForm (diary ⋮ Fill missing
  * opens the edit sheet with Fill preselected). The router recreates the
  * element per navigation, so the pin rides on a one-shot module handoff. */
@@ -172,7 +200,21 @@ export class EntryForm extends HTMLElement {
       ? null
       : (location.hash.match(/#\/entry\/([^/?]+)/)?.[1] ?? null);
     this.existing = null;
+    /** @type {Record<string, any>|null} */
     this.prefill = null;
+    /** Changing a saved food: the original mix and the name we last proposed.
+     * @type {{original: {name: string, constituents: import('../lib/chompass-core/models.js').FoodConstituent[]} & Record<string, any>, autoName: string}|null} */
+    this.variant = null;
+    /** Rows and totals the change started from, at the base serving.
+     * @type {import('../lib/meal-change.js').ChangeBaseline|null} */
+    this.changeBase = null;
+    /** Saved foods whose names a changed meal must not take over.
+     * @type {Record<string, any>[]|null} */
+    this.savedFoods = null;
+    /** @type {import('../lib/chompass-core/models.js').FoodEntry[]|null} */
+    this.history = null;
+    /** Chosen photo portion; null after a manual amount edit. @type {number|null} */
+    this.portion = 1;
     this.nameError = "";
     this.nutritionLocked = false;
     /** @type {Record<string, number|null>|null} */
@@ -212,7 +254,46 @@ export class EntryForm extends HTMLElement {
         this.prefill = null;
       }
     }
+    this.blankStart = !this.prefill && (!this.entryId || this.entryId === "new") && !this.favoriteMode;
+    if (this.prefill && params.get("change") === "1") this.startVariant();
     this.render();
+  }
+
+  /** Change mode: remember the saved food before the form edits the prefill. */
+  startVariant() {
+    const name = String(this.prefill?.name ?? "").trim();
+    this.variant = {
+      original: { ...this.prefill, name, constituents: cloneConstituents(this.prefill?.constituents) },
+      autoName: name,
+    };
+  }
+
+  /** Diary history and saved foods, for suggestions and free names. */
+  async loadChangeContext() {
+    if (!this.variant || (this.history && this.savedFoods)) return;
+    const [history, favorites, recipes] = await Promise.all([foodEntries.all(), listFavorites(), listRecipes()]);
+    this.history = history;
+    this.savedFoods = [
+      ...recentTemplatesFrom(history, Number.POSITIVE_INFINITY),
+      ...favorites,
+      ...recipes.map(recipeAsFood),
+    ];
+  }
+
+  disconnectedCallback() {
+    this._picker?.close();
+    this._picker = null;
+  }
+
+  /** The entry under review: a stored row, or a prefill not saved yet. */
+  get draft() {
+    return this.existing ?? this.prefill;
+  }
+
+  /** @param {Record<string, any>} next */
+  setDraft(next) {
+    if (this.existing) this.existing = /** @type {any} */ (next);
+    else this.prefill = next;
   }
 
   /**
@@ -230,11 +311,24 @@ export class EntryForm extends HTMLElement {
     this.servingUnitOptions = ensured.servingUnitOptions;
     this.selectedServingUnit = ensured.selectedServingUnit;
     this.baseGrams = ensured.quantityG > 0 ? ensured.quantityG : 100;
-    this.quantityText = formatQuantity(
-      ensured.selectedServingQuantity != null && ensured.selectedServingQuantity > 0
-        ? ensured.selectedServingQuantity
-        : this.baseGrams / (optionMatching(this.selectedServingUnit, this.servingUnitOptions).gramsPerUnit || 1)
-    );
+    // No stored weight: the amount field stays empty and the 100 g base is only
+    // internal. The blank manual form shows 100 g as its default instead.
+    this.gramsAssumed = !(Number(e.quantityG) > 0) && !this.blankStart;
+    this.storedAmount = {
+      quantityG: null,
+      servingUnitOptions: e.servingUnitOptions ?? [],
+      selectedServingUnit: e.selectedServingUnit ?? null,
+      selectedServingQuantity: e.selectedServingQuantity ?? null,
+    };
+    this.portion = 1;
+    this.quantityText = this.gramsAssumed
+      ? ""
+      : formatQuantity(
+          ensured.selectedServingQuantity != null && ensured.selectedServingQuantity > 0
+            ? ensured.selectedServingQuantity
+            : this.baseGrams / (optionMatching(this.selectedServingUnit, this.servingUnitOptions).gramsPerUnit || 1),
+        );
+    this.weightWasUnknown = this.gramsAssumed;
     // Committed resolved serving grams — the source of truth that relative
     // edits / expressions resolve against (mirrors Android servingGrams).
     this.servingGrams = this.baseGrams;
@@ -253,6 +347,10 @@ export class EntryForm extends HTMLElement {
     }
     this.baseNutrition = base;
     this.constituents = cloneConstituents(e.constituents);
+    if (this.variant) {
+      this.constituents = markOriginals(this.constituents);
+      this.changeBase = { rows: this.constituents.filter((c) => c.name?.trim()), totals: { ...base } };
+    }
     if (this.constituents.length > 0) this.constituentsExpanded = true;
     this.servingReady = true;
   }
@@ -280,7 +378,8 @@ export class EntryForm extends HTMLElement {
    */
   resolvedQuantity() {
     const option = optionMatching(this.selectedServingUnit, this.servingUnitOptions);
-    const current = option.gramsPerUnit > 0 ? this.servingGrams / option.gramsPerUnit : this.servingGrams;
+    const known = this.gramsAssumed ? 0 : this.servingGrams;
+    const current = option.gramsPerUnit > 0 ? known / option.gramsPerUnit : known;
     return applyQuantityInput(this.quantityText, current);
   }
 
@@ -295,14 +394,42 @@ export class EntryForm extends HTMLElement {
    */
   applyQuantityText(text) {
     this.quantityText = text;
+    if (this.portion != null) {
+      this.portion = null;
+      this.querySelectorAll("[data-portion]").forEach((btn) => btn.setAttribute("aria-pressed", "false"));
+    }
     const resolved = this.resolvedQuantity();
     if (resolved != null && resolved > 0) {
+      this.gramsAssumed = false;
       const option = optionMatching(this.selectedServingUnit, this.servingUnitOptions);
       this.servingGrams = resolved * option.gramsPerUnit;
+      // The first weight of a food without one describes its nutrition as it
+      // stands; there was no real amount to scale from.
+      if (this.weightWasUnknown) this.baseGrams = this.servingGrams;
     }
     this.applyScaleToNutritionFields();
     this.updateQuantityPreview();
     return resolved;
+  }
+
+  /**
+   * Portion of the original photo estimate. baseGrams is that estimate (kept
+   * current by ingredient edits), so repeated taps never add up.
+   * @param {number} factor
+   */
+  setPortion(factor) {
+    this.servingGrams = this.baseGrams * factor;
+    this.quantityText = this.amountText(this.servingGrams);
+    this.portion = factor;
+    this.captureFormIntoSource();
+    this.render();
+  }
+
+  /** Amount field text for a weight; empty while the weight is unknown. @param {number} grams */
+  amountText(grams) {
+    if (this.gramsAssumed) return "";
+    const option = optionMatching(this.selectedServingUnit, this.servingUnitOptions);
+    return formatQuantity(option.gramsPerUnit > 0 ? grams / option.gramsPerUnit : grams);
   }
 
   /** Live "= result" hint for pending deltas / expressions. */
@@ -346,6 +473,7 @@ export class EntryForm extends HTMLElement {
     if (this.favoriteId && !this.existing) {
       this.existing = (await listFavorites()).find((f) => f.id === this.favoriteId) ?? null;
     }
+    await this.loadChangeContext();
     const appPrefs = await prefs.load();
     this._appPrefs = appPrefs;
     const e = this.existing ?? this.prefill ?? {};
@@ -374,7 +502,7 @@ export class EntryForm extends HTMLElement {
     const picker = pickerOptions(this.servingUnitOptions);
     const selectedOption = optionMatching(this.selectedServingUnit, this.servingUnitOptions);
     const qtyNum = parseQuantity(this.quantityText);
-    const showTotal = !isGramUnit(selectedOption);
+    const showTotal = !this.gramsAssumed && !isGramUnit(selectedOption);
     const servingGrams = this.currentServingGrams();
     // App-generated "serving" unit (OFF barcode / AI fallback) is English in the
     // model; display the localized label(s) instead (unit.serving / _plural).
@@ -384,13 +512,9 @@ export class EntryForm extends HTMLElement {
     const packagePluralLabel = t("unit.package_plural");
     const offMeta = e.productMetadata ?? null;
     const energyUnit = energyUnitFromPrefs(appPrefs);
-    const caloriesDisplay = energyQuantity(Math.round(Number(scaled.calories ?? 0)), energyUnit);
-
-    const numVal = (v, step = false) => {
-      if (v == null || v === "") return "";
-      if (step) return formatQuantity(Number(v));
-      return String(Math.round(Number(v)));
-    };
+    /** @param {string} key */
+    const shown = (key) => nutritionText(key, scaled[key], energyUnit);
+    const constituentsHtml = this.renderConstituentsSection(appPrefs.optionalNutrientGoals);
 
     this.innerHTML = `
       ${subpageBar(title, { backHref: "#/home" })}
@@ -420,8 +544,11 @@ export class EntryForm extends HTMLElement {
           ${offMeta?.hasDisplayDetails ? offDetailsCard(offMeta) : ""}
         </section>
 
+        ${this.variant ? constituentsHtml : ""}
+
         <section class="entry-section entry-section--serving">
           <h2 class="entry-section__title">${escapeHtml(t("entry.serving"))}</h2>
+          ${e.photoEstimate && isNew ? this.renderPortions() : ""}
           <div class="serving-quantity-card" data-serving-card>
             <div class="serving-quantity-card__row">
               <span class="serving-quantity-card__label">${escapeHtml(t("entry.constituents.quantity"))}</span>
@@ -465,7 +592,7 @@ export class EntryForm extends HTMLElement {
                 : ""
             }
           </div>
-          <input type="hidden" name="quantityG" id="quantityG" value="${servingGrams}" />
+          <input type="hidden" name="quantityG" id="quantityG" value="${this.gramsAssumed ? "" : servingGrams}" />
         </section>
 
         <section class="entry-section ${lockClass}">
@@ -478,40 +605,39 @@ export class EntryForm extends HTMLElement {
           <div class="field-row">
             <div class="field">
               <label for="calories">${escapeHtml(t("diary.calories"))} (${escapeHtml(energyUnitLabel(energyUnit))})</label>
-              <input id="calories" name="calories" type="number" min="0" required value="${numVal(caloriesDisplay)}" ${lockAttr} data-nutrition />
+              <input id="calories" name="calories" type="number" min="0" required value="${shown("calories")}" ${lockAttr} data-nutrition />
             </div>
             <div class="field">
               <label for="proteinG">${escapeHtml(t("day_types.protein_g"))}</label>
-              <input id="proteinG" name="proteinG" type="number" min="0" step="any" value="${numVal(scaled.proteinG, true)}" ${lockAttr} data-nutrition />
+              <input id="proteinG" name="proteinG" type="number" min="0" step="any" value="${shown("proteinG")}" ${lockAttr} data-nutrition />
             </div>
           </div>
           <div class="field-row">
             <div class="field">
               <label for="carbsG">${escapeHtml(t("day_types.carbs_g"))}</label>
-              <input id="carbsG" name="carbsG" type="number" min="0" step="any" value="${numVal(scaled.carbsG, true)}" ${lockAttr} data-nutrition />
+              <input id="carbsG" name="carbsG" type="number" min="0" step="any" value="${shown("carbsG")}" ${lockAttr} data-nutrition />
             </div>
             <div class="field">
               <label for="fatG">${escapeHtml(t("day_types.fat_g"))}</label>
-              <input id="fatG" name="fatG" type="number" min="0" step="any" value="${numVal(scaled.fatG, true)}" ${lockAttr} data-nutrition />
+              <input id="fatG" name="fatG" type="number" min="0" step="any" value="${shown("fatG")}" ${lockAttr} data-nutrition />
             </div>
             <div class="field">
               <label for="fiberG">${escapeHtml(t("entry.fiber_g"))}</label>
-              <input id="fiberG" name="fiberG" type="number" min="0" step="any" value="${scaled.fiberG == null ? "" : numVal(scaled.fiberG, true)}" ${lockAttr} data-nutrition />
+              <input id="fiberG" name="fiberG" type="number" min="0" step="any" value="${shown("fiberG")}" ${lockAttr} data-nutrition />
             </div>
           </div>
         </section>
 
-        ${this.renderConstituentsSection(appPrefs.optionalNutrientGoals)}
+        ${this.variant ? "" : constituentsHtml}
 
         <details class="micros-details">
           <summary>${escapeHtml(t("entry.more_nutrition"))}</summary>
           <div class="field-row field-row--micros">
             ${MICRO_FIELDS.map(([key, label]) => {
-              const v = scaled[key];
               return `
               <div class="field">
                 <label for="${key}">${t(label)}</label>
-                <input id="${key}" name="${key}" type="number" min="0" step="any" value="${v == null ? "" : numVal(v, true)}" ${lockAttr} data-nutrition />
+                <input id="${key}" name="${key}" type="number" min="0" step="any" value="${shown(key)}" ${lockAttr} data-nutrition />
               </div>`;
             }).join("")}
           </div>
@@ -543,7 +669,7 @@ export class EntryForm extends HTMLElement {
           </div>
         </section>
 
-        ${this.existing && !this.favoriteMode ? this.renderCorrectSection() : ""}
+        ${!this.favoriteMode && !this.blankStart ? this.renderCorrectSection() : ""}
 
         ${
           this.existing && !this.favoriteMode
@@ -617,9 +743,52 @@ export class EntryForm extends HTMLElement {
     rr.restore();
   }
 
+  renderPortions() {
+    return `
+      <p class="entry-photo-estimate">${escapeHtml(t("entry.photo_estimate"))}</p>
+      <div class="entry-portions" role="group" aria-label="${escapeAttr(t("entry.portion_aria"))}">
+        ${PORTIONS.map(
+          ({ factor, label }) =>
+            `<button type="button" class="chip" data-portion="${factor}" aria-pressed="${this.portion === factor}">${label}</button>`,
+        ).join("")}
+      </div>`;
+  }
+
+  /** Topping chips from earlier meals of the same family (change mode only). */
+  renderSuggestions() {
+    if (!this.variant || !this.history) return "";
+    this.suggestions = toppingSuggestions(this.history, {
+      name: this.variant.original.name,
+      constituents: this.constituents,
+    });
+    if (!this.suggestions.length) return "";
+    return `
+      <div class="entry-suggestions" role="group" aria-label="${escapeAttr(t("entry.variant.suggestions"))}">
+        <p class="field-hint">${escapeHtml(t("entry.variant.suggestions"))}</p>
+        <div class="chip-row">
+          ${this.suggestions
+            .map((row, i) => {
+              const grams = row.servingSizeGrams > 0 ? ` · ${formatGramsDisplay(row.servingSizeGrams)} g` : "";
+              return `<button type="button" class="chip" data-suggestion="${i}">+ ${escapeHtml(row.name)}${grams}</button>`;
+            })
+            .join("")}
+        </div>
+      </div>`;
+  }
+
   renderConstituentsSection(optionalGoals) {
     const rows = this.displayConstituents();
-    if (!rows.length) return "";
+    const addButton = `
+      <button type="button" class="btn btn--ghost btn--sm" data-constituent-add>
+        ${escapeHtml(t("entry.constituents.add"))}
+      </button>`;
+    if (!rows.length) {
+      return `
+        <section class="entry-section entry-section--constituents">
+          ${this.renderSuggestions()}
+          ${addButton}
+        </section>`;
+    }
     const expanded = this.constituentsExpanded;
     const storedSignature =
       this.existing?.microsCompositionSignature ?? this.prefill?.microsCompositionSignature ?? null;
@@ -633,11 +802,10 @@ export class EntryForm extends HTMLElement {
         ${
           expanded
             ? `<div class="entry-constituents__list">
+                 ${this.renderSuggestions()}
                  ${stale ? `<p class="entry-constituents__stale" role="note">${escapeHtml(t("entry.constituents.stale_note"))}</p>` : ""}
                  ${rows.map((row, index) => this.renderConstituentRow(row, index, optionalGoals)).join("")}
-                 <button type="button" class="btn btn--ghost btn--sm" data-constituent-add>
-                   ${escapeHtml(t("entry.constituents.add"))}
-                 </button>
+                 ${addButton}
                </div>`
             : ""
         }
@@ -668,8 +836,10 @@ export class EntryForm extends HTMLElement {
         : option.gramsPerUnit > 0
           ? row.servingSizeGrams / option.gramsPerUnit
           : row.servingSizeGrams;
-    const qtyText = formatQuantity(qty);
-    const showTotal = !isGramUnit(option);
+    // Unknown weight: leave the amount empty instead of inventing one.
+    const weightKnown = row.servingSizeGrams > 0;
+    const qtyText = weightKnown ? formatQuantity(qty) : "";
+    const showTotal = weightKnown && !isGramUnit(option);
     // App-generated "serving" unit (OFF barcode / AI fallback) is English in the
     // model; display the localized label(s) instead (unit.serving / _plural).
     const servingLabel = t("unit.serving");
@@ -779,20 +949,13 @@ export class EntryForm extends HTMLElement {
       this.render();
     });
     this.querySelector("[data-constituent-add]")?.addEventListener("click", () => {
-      const display = this.displayConstituents();
-      display.push({
-        name: "",
-        calories: 0,
-        proteinG: 0,
-        carbsG: 0,
-        fatG: 0,
-        servingSizeGrams: 50,
-        emoji: null,
-        servingUnitOptions: [],
-        selectedServingUnit: "g",
-        selectedServingQuantity: 50,
+      void this.openAddIngredient();
+    });
+    this.querySelectorAll("[data-suggestion]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const row = this.suggestions?.[Number(btn.getAttribute("data-suggestion"))];
+        if (row) this.addConstituent(row);
       });
-      this.applyConstituentRows(display);
     });
     this.querySelectorAll("[data-constituent-index]").forEach((card) => {
       const index = Number(card.getAttribute("data-constituent-index"));
@@ -821,6 +984,67 @@ export class EntryForm extends HTMLElement {
     });
   }
 
+  async openAddIngredient() {
+    const picker = await openIngredientPicker({
+      unit: energyUnitFromPrefs(this._appPrefs),
+      onPick: (row) => this.addConstituent(row),
+      onManual: () =>
+        this.addConstituent({
+          name: "",
+          calories: 0,
+          proteinG: 0,
+          carbsG: 0,
+          fatG: 0,
+          servingSizeGrams: 50,
+          emoji: null,
+          servingUnitOptions: [],
+          selectedServingUnit: "g",
+          selectedServingQuantity: 50,
+        }),
+    });
+    // Left the form while the food list was loading.
+    if (this.isConnected) this._picker = picker;
+    else picker.close();
+  }
+
+  /**
+   * Add one ingredient. A food without a breakdown first becomes row 1 itself,
+   * so the new ingredient adds to the meal instead of replacing it.
+   * @param {import('../lib/chompass-core/models.js').FoodConstituent} row
+   */
+  addConstituent(row) {
+    this.captureFormIntoSource();
+    let rows = this.displayConstituents();
+    const base = rows.some(hasNutrition) ? null : this.foodAsFirstRow();
+    if (base) {
+      rows = seedBaseRow(rows, base);
+      if (this.variant) {
+        // The meal as it stands is the new starting point of the change.
+        rows = markOriginals(rows);
+        this.changeBase = {
+          rows: scaleAllConstituents(rows.filter((c) => c.name?.trim()), 1 / this.currentScale()),
+          totals: { ...this.baseNutrition },
+        };
+      }
+    }
+    this.applyConstituentRows([...rows, row]);
+  }
+
+  /** Current totals and weight as an ingredient; null for a still empty form. */
+  foodAsFirstRow() {
+    const draft = this.draft;
+    if (!draft) return null;
+    const row = foodAsConstituent({ ...draft, quantityG: this.gramsAssumed ? null : this.currentServingGrams() });
+    if (!row.name && !this.blankStart) row.name = t("entry.fallback_name");
+    const empty = !row.calories && !row.proteinG && !row.carbsG && !row.fatG;
+    if (!row.name || (this.blankStart && empty)) return null;
+    // The stored vitamins and minerals describe the food before this change.
+    if (ALL_MICRO_KEYS.some((key) => row[key] != null)) {
+      draft.microsCompositionSignature = microsCompositionSignature([row]);
+    }
+    return row;
+  }
+
   /**
    * @param {number} index
    * @param {string} text
@@ -842,12 +1066,9 @@ export class EntryForm extends HTMLElement {
     const grams = qty * option.gramsPerUnit;
     const factor = row.servingSizeGrams > 0 ? grams / row.servingSizeGrams : 1;
     display[index] = {
-      ...row,
+      // Vitamins and minerals follow the amount like the macros.
+      ...scaleConstituent(row, factor),
       servingSizeGrams: grams,
-      calories: Math.max(0, Math.round(row.calories * factor)),
-      proteinG: row.proteinG * factor,
-      carbsG: row.carbsG * factor,
-      fatG: row.fatG * factor,
       selectedServingUnit: option.unit,
       selectedServingQuantity: qty,
       servingUnitOptions: ensured.servingUnitOptions,
@@ -875,7 +1096,7 @@ export class EntryForm extends HTMLElement {
     display[index] = {
       ...row,
       selectedServingUnit: option.unit,
-      selectedServingQuantity: qty,
+      selectedServingQuantity: qty > 0 ? qty : null,
       servingUnitOptions: ensured.servingUnitOptions,
     };
     this.applyConstituentRows(display);
@@ -886,8 +1107,9 @@ export class EntryForm extends HTMLElement {
    * @param {import('../lib/chompass-core/models.js').FoodConstituent[]} displayRows
    */
   applyConstituentRows(displayRows) {
+    this.captureFormIntoSource();
     const scale = this.currentScale();
-    const { bases, baseAggregate, displaySum, baseSum } =
+    const { bases, baseAggregate, displaySum, baseSum, gramsKnown } =
       commitConstituentDisplayEdit(displayRows, scale);
     this.constituents = bases;
     if (baseAggregate) {
@@ -898,17 +1120,36 @@ export class EntryForm extends HTMLElement {
         carbsG: baseAggregate.carbsG,
         fatG: baseAggregate.fatG,
       };
-      this.baseGrams = baseSum > 0 ? baseSum : this.baseGrams;
-      this.servingGrams = displaySum;
-      const option = optionMatching(this.selectedServingUnit, this.servingUnitOptions);
-      const qty = option.gramsPerUnit > 0 ? displaySum / option.gramsPerUnit : displaySum;
-      this.quantityText = formatQuantity(qty);
+      if (gramsKnown) {
+        this.baseGrams = baseSum > 0 ? baseSum : this.baseGrams;
+        this.servingGrams = displaySum;
+        this.gramsAssumed = false;
+        this.weightWasUnknown = false;
+        this.quantityText = this.amountText(displaySum);
+      }
     } else if (bases.length === 0) {
       this.constituentsExpanded = false;
     }
+    const named = bases.filter((c) => c.name?.trim());
+    if (this.variant && this.changeBase && named.length) {
+      this.baseNutrition = { ...this.baseNutrition, ...changedTotals(this.changeBase, named) };
+      // The vitamins and minerals were just recomputed for this mix.
+      if (this.prefill) this.prefill.microsCompositionSignature = microsCompositionSignature(bases);
+    }
     if (bases.length > 0) this.constituentsExpanded = true;
+    this.proposeVariantName();
     this.servingReady = true;
     this.render();
+  }
+
+  /** Keep the changed meal's name in step with its toppings until the user edits it. */
+  proposeVariantName() {
+    if (!this.variant || !this.prefill || this.prefill.name !== this.variant.autoName) return;
+    const wished = variantName(this.variant.original, this.constituents, (base, toppings) =>
+      t("entry.variant.name", { base, toppings }),
+    );
+    this.variant.autoName = freeVariantName(wished, this.variant.original, this.constituents, this.savedFoods ?? []);
+    this.prefill.name = this.variant.autoName;
   }
 
   renderCorrectSection() {
@@ -929,6 +1170,8 @@ export class EntryForm extends HTMLElement {
         ${pill("reanalyze", "entry.ai.mode_reanalyze")}
         ${pill("recalculate", "entry.ai.mode_recalculate")}
       </div>`;
+    // Before the first save only the note-driven correction applies.
+    if (!this.existing) mode = "reanalyze";
 
     const scanLineHtml =
       gaps?.hasGaps && fillAvailable
@@ -942,7 +1185,7 @@ export class EntryForm extends HTMLElement {
              <ul>${this.correctDiff
                .map((row) => `<li><span>${escapeHtml(row.label)}</span>: ${escapeHtml(row.before)} → ${escapeHtml(row.after)}</li>`)
                .join("")}</ul>
-             <p class="entry-correct-diff__hint">${escapeHtml(t("entry.correct_diff_hint"))}</p>
+             ${this.existing ? `<p class="entry-correct-diff__hint">${escapeHtml(t("entry.correct_diff_hint"))}</p>` : ""}
            </div>`
         : "";
     const progressHtml = this.correcting
@@ -959,7 +1202,7 @@ export class EntryForm extends HTMLElement {
     const noteDriven = mode === "reanalyze";
     const modeBodyHtml = noteDriven
       ? `
-        <p class="field-hint">${escapeHtml(t("entry.correct_hint"))}</p>
+        <p class="field-hint">${escapeHtml(t("entry.correct_hint_ingredients"))}</p>
         <label class="field-label" for="correct-note">${escapeHtml(t("entry.correct_prompt"))}</label>
         <textarea id="correct-note" rows="3" ${this.correcting ? "disabled" : ""} placeholder="${escapeAttr(t("entry.correct_note_placeholder"))}">${escapeHtml(this.correctNote)}</textarea>
         <button type="button" class="btn btn--primary" data-action="correct" ${this.correcting || !this.correctNote.trim() ? "disabled" : ""}>
@@ -982,7 +1225,7 @@ export class EntryForm extends HTMLElement {
     return `
       <details class="entry-section entry-correct"${open}>
         <summary class="entry-section__title">${escapeHtml(t("entry.correct_title"))}</summary>
-        ${pillsHtml}
+        ${this.existing ? pillsHtml : ""}
         ${scanLineHtml}
         ${modeBodyHtml}
         ${progressHtml}
@@ -1023,6 +1266,12 @@ export class EntryForm extends HTMLElement {
       "../lib/ai/key-storage.js"
     );
     const providers = await listConfiguredProviders();
+    if (!providers.length && !this.existing) {
+      // Going to Settings would throw the unsaved review away.
+      this.correctError = t("entry.error_key_missing");
+      this.render();
+      return null;
+    }
     if (!providers.length) {
       location.hash = "#/settings?section=ai";
       return null;
@@ -1046,11 +1295,13 @@ export class EntryForm extends HTMLElement {
   }
 
   async onCorrectWithAi() {
-    if (!this.existing || this.correcting) return;
+    if (this.favoriteMode || this.correcting) return;
     const note = this.correctNote.trim();
     if (!note) return;
     this.captureFormIntoSource();
-    const before = { ...this.existing };
+    const draft = this.buildEntryFromForm();
+    if (!draft || !this.draft) return;
+    const before = { ...this.draft };
 
     const resolved = await this.resolveAiProvider();
     if (!resolved) return;
@@ -1065,22 +1316,13 @@ export class EntryForm extends HTMLElement {
     this.correctPhase = ANALYSIS_PHASE.PREPARING;
     this.render();
 
-    const parts = [];
-    if (before.name) parts.push(String(before.name));
-    if (before.selectedServingQuantity && before.selectedServingUnit) {
-      parts.push(`${before.selectedServingQuantity} ${before.selectedServingUnit}`);
-    } else if (before.quantityG) {
-      parts.push(`${before.quantityG} g`);
-    }
-    const description = parts.length ? `${parts.join(", ")}. ${note}` : note;
-
     try {
-      const { analyzeFoodEntry } = await import("../lib/ai/food-analyze.js");
+      const { analyzeFoodEntry, correctionUserText } = await import("../lib/ai/food-analyze.js");
       const { buildCorrectDiff } = await import("../lib/ai/correct-diff.js");
       const estimate = await analyzeFoodEntry({
         providerId: /** @type {any} */ (resolved.providerId),
         config: resolved.config,
-        text: description,
+        text: correctionUserText(draft, note),
         signal: ac.signal,
         onPhase: (phase) => {
           this.correctPhase = phase;
@@ -1094,19 +1336,19 @@ export class EntryForm extends HTMLElement {
       });
       if (ac.signal.aborted) return;
 
-      this.existing = {
-        ...this.existing,
+      this.setDraft({
+        ...this.draft,
         ...estimate,
-        id: this.existing.id,
-        date: this.existing.date,
-        time: this.existing.time,
-        note,
-        source: this.existing.source || "ai_estimated",
-      };
+        id: before.id,
+        date: before.date,
+        time: before.time,
+        source: before.source || "ai_estimated",
+        ...(this.existing ? { note } : { note: estimate.note ?? before.note, mealType: before.mealType }),
+      });
       this.servingReady = false;
-      this.initServingState(this.existing);
+      this.initServingState(this.draft);
       this.nutritionLocked = true;
-      this.correctDiff = buildCorrectDiff(before, this.existing);
+      this.correctDiff = buildCorrectDiff(before, this.draft);
       this.correcting = false;
       this.correctPhase = null;
       this.correctPartial = null;
@@ -1306,9 +1548,7 @@ export class EntryForm extends HTMLElement {
     unitSelect?.addEventListener("change", () => {
       const grams = this.currentServingGrams();
       this.selectedServingUnit = unitSelect.value;
-      const option = optionMatching(this.selectedServingUnit, this.servingUnitOptions);
-      const qty = option.gramsPerUnit > 0 ? grams / option.gramsPerUnit : grams;
-      this.quantityText = formatQuantity(qty);
+      this.quantityText = this.amountText(grams);
       if (qtyInput) qtyInput.value = this.quantityText;
       // Re-render so unit labels / total row update
       this.captureFormIntoSource();
@@ -1331,21 +1571,46 @@ export class EntryForm extends HTMLElement {
     });
 
     for (const input of this.querySelectorAll("[data-nutrition]")) {
-      input.addEventListener("change", () => this.onNutritionEdit(/** @type {HTMLInputElement} */ (input)));
+      input.addEventListener("change", () => {
+        const hadRows = this.constituents.length > 0;
+        this.onNutritionEdit(/** @type {HTMLInputElement} */ (input));
+        if (hadRows && !this.constituents.length) this.replaceConstituentsSection();
+      });
     }
+    this.querySelectorAll("[data-portion]").forEach((btn) => {
+      btn.addEventListener("click", () => this.setPortion(Number(btn.getAttribute("data-portion"))));
+    });
   }
 
-  /** When unlocked, user edits display values → write back into base / scale. */
+  /** Redraw only the ingredient list, so focus stays in the edited field. */
+  replaceConstituentsSection() {
+    const section = this.querySelector(".entry-section--constituents");
+    if (!section) return;
+    section.outerHTML = this.renderConstituentsSection(this._appPrefs?.optionalNutrientGoals);
+    this.bindConstituentHandlers();
+  }
+
+  /**
+   * When unlocked, user edits display values → write back into base / scale.
+   * Saving runs this for every field, so a value that still reads as the form
+   * wrote it is left alone: its rounding must not count as an edit.
+   */
   onNutritionEdit(input) {
     if (this.nutritionLocked || !this.baseNutrition) return;
     const key = input.name;
     if (!NUTRITION_KEYS.includes(key) && key !== "fiberG") return;
+    const raw = input.value.trim();
+    const current = nutritionText(
+      key,
+      scaleNutrition(this.baseNutrition, this.currentScale())[key],
+      energyUnitFromPrefs(this._appPrefs),
+    );
+    if (raw === current || (raw !== "" && current !== "" && Number(raw) === Number(current))) return;
     if (this.constituents.length) {
       // Manual top-level edits invalidate the constituent breakdown.
       this.constituents = [];
     }
     const scale = Math.max(this.currentScale(), 0.0001);
-    const raw = input.value.trim();
     if (raw === "") {
       this.baseNutrition[key] = null;
       return;
@@ -1366,30 +1631,13 @@ export class EntryForm extends HTMLElement {
     const scaled = scaleNutrition(this.baseNutrition, scale);
     const grams = this.currentServingGrams();
     const hidden = /** @type {HTMLInputElement|null} */ (this.querySelector("#quantityG"));
-    if (hidden) hidden.value = String(grams);
+    if (hidden) hidden.value = this.gramsAssumed ? "" : String(grams);
     const totalEl = this.querySelector("[data-serving-total]");
     if (totalEl) totalEl.textContent = `~${formatGramsDisplay(grams)} g`;
 
-    const setVal = (name, value, asInt = false) => {
-      const el = /** @type {HTMLInputElement|null} */ (this.querySelector(`[name="${name}"]`));
-      if (!el) return;
-      if (value == null) {
-        el.value = "";
-        return;
-      }
-      el.value = asInt ? String(Math.round(Number(value))) : formatQuantity(Number(value));
-    };
-    setVal(
-      "calories",
-      scaled.calories == null ? null : energyQuantity(Math.round(Number(scaled.calories)), unit),
-      true,
-    );
-    setVal("proteinG", scaled.proteinG);
-    setVal("carbsG", scaled.carbsG);
-    setVal("fatG", scaled.fatG);
-    setVal("fiberG", scaled.fiberG);
-    for (const [key] of MICRO_FIELDS) {
-      setVal(key, scaled[key]);
+    for (const key of ["calories", "proteinG", "carbsG", "fatG", "fiberG", ...MICRO_FIELDS.map(([k]) => k)]) {
+      const el = /** @type {HTMLInputElement|null} */ (this.querySelector(`[name="${key}"]`));
+      if (el) el.value = nutritionText(key, scaled[key], unit);
     }
 
     const scaledRows = scaleAllConstituents(this.constituents, scale);
@@ -1426,6 +1674,7 @@ export class EntryForm extends HTMLElement {
     target.selectedServingUnit = this.selectedServingUnit;
     const resolvedQty = this.resolvedQuantity();
     target.selectedServingQuantity = resolvedQty != null && resolvedQty > 0 ? resolvedQty : null;
+    if (this.gramsAssumed) Object.assign(target, this.storedAmount);
     target.constituents = scaleAllConstituents(this.constituents, this.currentScale());
     if (this.baseNutrition) {
       const scaled = scaleNutrition(this.baseNutrition, this.currentScale());
@@ -1450,11 +1699,13 @@ export class EntryForm extends HTMLElement {
     const servingGrams = this.currentServingGrams();
     const qty = this.resolvedQuantity();
     const constituents = scaleAllConstituents(this.constituents, scale).filter(
-      (c) => c.name.trim() && c.servingSizeGrams > 0,
+      (c) => c.name.trim(),
     );
 
     /** @type {import('../lib/chompass-core/models.js').FoodEntry} */
     const entry = {
+      // Keep fields this form does not know (synced or added later).
+      ...(this.existing ?? {}),
       id: this.existing?.id ?? crypto.randomUUID(),
       name: String(fd.get("name") || "").trim() || "Food",
       mealType: /** @type {any} */ (fd.get("mealType")),
@@ -1474,6 +1725,7 @@ export class EntryForm extends HTMLElement {
       fiberG: scaled.fiberG,
       source: this.existing?.source ?? this.prefill?.source ?? "manual",
       note: fd.get("note") ? String(fd.get("note")) : this.prefill?.note ?? null,
+      emoji: this.draft?.emoji ?? null,
       grounding: this.existing?.grounding ?? null,
       productMetadata: this.existing?.productMetadata ?? this.prefill?.productMetadata ?? null,
       microsCompositionSignature:
@@ -1483,7 +1735,27 @@ export class EntryForm extends HTMLElement {
       if (key === "fiberG") continue;
       entry[key] = scaled[key] ?? null;
     }
+    // Weight still unknown: write back what was stored, not the form's 100 g.
+    if (this.gramsAssumed) Object.assign(entry, this.storedAmount);
+    // A saved or recent food under review (it carries its source id) is a copy.
+    if (!this.existing && (this.fromSaved || this.prefill?.id)) {
+      return duplicatedForLogging(entry, entry.date, entry.time, entry.mealType);
+    }
     return entry;
+  }
+
+  /**
+   * The entry to log. A changed meal gets a name of its own here, whether the
+   * name was proposed or typed, so it cannot replace another saved food.
+   */
+  async entryToLog() {
+    const entry = this.buildEntryFromForm();
+    if (!entry || !this.variant) return entry;
+    await this.loadChangeContext();
+    return {
+      ...entry,
+      name: freeVariantName(entry.name, this.variant.original, this.constituents, this.savedFoods ?? []),
+    };
   }
 
   /**
@@ -1491,7 +1763,7 @@ export class EntryForm extends HTMLElement {
    */
   async commitToProgressiveMeal(opts) {
     if (this.existing || this.correcting) return;
-    const entry = this.buildEntryFromForm();
+    const entry = await this.entryToLog();
     if (!entry) return;
     addToProgressiveMeal({
       analysis: entry,
@@ -1536,7 +1808,7 @@ export class EntryForm extends HTMLElement {
       await this.commitToProgressiveMeal({ resumeCapture: false });
       return;
     }
-    const entry = this.buildEntryFromForm();
+    const entry = await this.entryToLog();
     if (!entry) return;
     if (this.favoriteMode) {
       // Codeberg #66: the name is the identity key shared with diary rows and
@@ -1558,14 +1830,9 @@ export class EntryForm extends HTMLElement {
 
   async onDelete() {
     if (!this.existing) return;
-    const ok = await openConfirm({
-      title: t("entry.delete_title"),
-      message: t("entry.delete_confirm", { name: this.existing.name }),
-      confirmLabel: t("action.delete"),
-      danger: true,
-    });
-    if (!ok) return;
-    await foodEntries.delete(this.existing.id);
+    // this.existing holds unsaved form edits; Undo must bring back the stored row.
+    const stored = (await foodEntries.byDate(this.date)).find((e) => e.id === this.existing?.id);
+    if (stored) await deleteEntryWithUndo(stored);
     location.hash = "#/home";
   }
 }

@@ -29,13 +29,11 @@ class HomeUiStateEqualsTest {
         val a = HomeUiState(
             pendingImageBytes = pixels,
             pendingAnalysisImages = listOf(pixels),
-            pendingInputImageBytes = pixels,
             waterTodayMl = 250,
         )
         val b = a.copy(
             pendingImageBytes = byteArrayOf(1, 2, 3, 4),
             pendingAnalysisImages = listOf(byteArrayOf(1, 2, 3, 4)),
-            pendingInputImageBytes = byteArrayOf(1, 2, 3, 4),
         )
         assertEquals(a, b)
         assertEquals(a.hashCode(), b.hashCode())
@@ -56,10 +54,14 @@ class HomeUiStateEqualsTest {
     }
 
     @Test
-    fun differingPendingInputImageBytesAreUnequal() {
-        val a = HomeUiState(pendingInputImageBytes = byteArrayOf(1))
-        val b = a.copy(pendingInputImageBytes = null)
-        assertNotEquals(a, b)
+    fun differingBackgroundAnalysisIsUnequal() {
+        val run = AnalysisRun(java.util.UUID.randomUUID(), 1)
+        val a = HomeUiState(activeRun = ActiveAnalysis(run, foreground = true))
+        assertNotEquals(a, a.copy(activeRun = ActiveAnalysis(run, foreground = false)))
+        assertNotEquals(a, a.copy(analysisNotice = AnalysisNotice.Cancelled(run.id)))
+        val target = AnalysisTarget(java.time.LocalDate.of(2026, 5, 4), "dinner", java.time.LocalTime.NOON)
+        assertNotEquals(a, a.copy(pendingTarget = target))
+        assertNotEquals(a, a.copy(unsavedAnalysis = run.id))
     }
 
     @Test

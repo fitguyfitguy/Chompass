@@ -467,8 +467,19 @@
     <string name="home_menu_grounded">Grounded</string>
     <string name="food_search_sheet_title">Search food databases</string>
     <string name="food_search_placeholder">e.g. Greek yogurt, milk, quark</string>
+    <string name="add_food_analyze_query">Analyze \"%1$s\" with AI</string>
+    <string name="cd_analyze_with_ai">Analyze with AI</string>
     <string name="food_search_source_off">Open Food Facts</string>
     <string name="add_food_off_unreachable">Open Food Facts is unreachable right now. Saved and offline results still show.</string>
+    <string name="add_food_select">Select</string>
+    <string name="add_food_select_hint">Tap foods to select them.</string>
+    <string name="add_food_select_no_database">Database foods need a portion check, so you can\'t select them here.</string>
+    <string name="add_food_select_combine">Combine into one meal</string>
+    <string name="add_food_select_failed">Couldn\'t log the selected foods</string>
+    <plurals name="foods_logged">
+        <item quantity="one">%1$d food logged</item>
+        <item quantity="other">%1$d foods logged</item>
+    </plurals>
     <string name="add_food_off_no_match">Open Food Facts returned no matches for this search.</string>
     <string name="food_search_source_usda">USDA</string>
     <string name="food_search_source_swiss">Swiss</string>
@@ -502,6 +513,8 @@
     <string name="unit_fl_oz">fl oz</string>
     <string name="water_custom_short">Custom</string>
     <string name="cd_log_water">Log water</string>
+    <string name="cd_log_water_amount">Log %1$s of water</string>
+    <string name="water_logged">%1$s of water logged</string>
     <string name="water">Water</string>
     <string name="water_log_title">Log water</string>
     <string name="water_how_much">How much water?</string>
@@ -691,6 +704,9 @@
     <string name="shortcut_fasting_short">Fast</string>
     <string name="shortcut_fasting_long">Start or stop fasting</string>
     <string name="home_food_removed">Food removed</string>
+    <string name="entry_duplicated">Copy logged today</string>
+    <string name="recipe_deleted">Recipe deleted</string>
+    <string name="history_entry_deleted">Entry deleted</string>
     <string name="home_day_type_switched">Day type switched</string>
     <string name="action_undo">Undo</string>
     <string name="action_save_to_favorites">Save to favorites</string>
@@ -822,6 +838,8 @@
 
     <!-- Food sheets shared primitives -->
     <string name="sheet_food_details">Food Details</string>
+    <string name="photo_portion_label">Photo estimate</string>
+    <string name="photo_portion_cd">%1$s of the estimated portion</string>
     <string name="sheet_serving">Serving</string>
     <string name="sheet_constituents">Ingredients</string>
     <string name="sheet_constituents_count">Ingredients (%1$d)</string>
@@ -881,23 +899,14 @@
 
     <!-- Multi-photo capture sheet -->
     <string name="meal_photos_title">Before analyzing</string>
-    <string name="meal_photos_subtitle">Add a short note and optionally a second photo (e.g. nutrition label), then tap Analyze. AI starts only after you confirm.</string>
-    <string name="meal_photos_subtitle_note_optional">Add another photo or a tip if you want, then Analyze. AI starts only after you confirm.</string>
     <string name="meal_photos_count">%1$d of 10 photos</string>
     <string name="meal_photos_add_photo">Add photo</string>
     <string name="meal_photos_add_label">Add label</string>
     <string name="meal_photos_add_from_library">Add photos</string>
     <string name="meal_photos_note_section">What is this?</string>
-    <string name="meal_photos_skip_note">Skip note &amp; analyze</string>
-    <string name="meal_photos_dont_ask_note">Don\'t ask for a note again</string>
-    <string name="meal_photos_confirm_title">Analyze now?</string>
-    <string name="meal_photos_confirm_no_note">No note yet. AI estimates are less accurate without quantities or a description. Continue anyway?</string>
-    <string name="meal_photos_confirm_one_photo">Only one photo. A second shot (another angle or the nutrition label) often helps. Continue with one photo?</string>
-    <string name="meal_photos_confirm_sparse">No note and only one photo. Add a tip or a label photo for a better estimate, or continue anyway?</string>
-    <string name="meal_photos_confirm_continue">Analyze anyway</string>
-    <string name="meal_photos_confirm_back">Keep editing</string>
-    <string name="settings_photo_note_prompt">Ask for a photo note</string>
-    <string name="settings_photo_note_prompt_footer">When on, photo entry highlights the note field before Analyze. You can still confirm and continue without a note.</string>
+    <string name="meal_photos_note_hint">Rough amounts help most, e.g. 2 eggs, 1 tbsp oil.</string>
+    <string name="settings_photo_express">Analyze right after taking a photo</string>
+    <string name="settings_photo_express_footer">Skips the note screen for camera photos from Add Food and the Camera shortcut. Text in the Add Food field is sent as the note. Gallery and shared photos still open the note screen.</string>
     <string name="meal_photo_cd">Photo %1$d</string>
     <string name="action_remove">Remove</string>
     <string name="meal_photos_queue_later">Queue for later</string>
@@ -931,6 +940,22 @@
     <string name="analysis_queue_hours_ago">%1$d h ago</string>
     <string name="analysis_queue_days_ago">%1$d d ago</string>
     <string name="analysis_queue_on_day">for</string>
+    <string name="analysis_row_running">Analyzing</string>
+    <string name="analysis_row_running_more">Analyzing · %1$d waiting</string>
+    <string name="analysis_row_waiting">Starts after the current analysis</string>
+    <!-- %1$s is "Ready to review" or an error message. -->
+    <string name="analysis_row_more">%1$s · %2$d more</string>
+    <string name="analysis_continue_in_background">Continue in background</string>
+    <string name="analysis_keep_for_later">Keep for later</string>
+    <string name="analysis_ready_snackbar">Ready to review: %1$s</string>
+    <string name="analysis_review_action">Review</string>
+    <string name="analysis_cancelled_snackbar">Analysis canceled. Kept in the queue.</string>
+    <string name="analysis_rerun_failed_snackbar">New analysis failed. The earlier result is still there.</string>
+    <string name="analysis_not_saved">The analysis could not be saved. Check your free storage, then try again.</string>
+    <string name="analysis_not_saved_input_kept">Photo and note stay here until you retry or discard them.</string>
+    <string name="analysis_interrupted">The app closed before the analysis finished.</string>
+    <string name="cd_cancel_analysis">Cancel analysis</string>
+    <string name="cd_discard_analysis_result">Discard result</string>
 
     <!-- Voice input sheet -->
     <string name="voice_listening">Listening...</string>
@@ -953,6 +978,26 @@
     <string name="saved_meals_no_logs">No foods logged yet</string>
     <string name="saved_meals_no_favorites">No favorites yet\nSwipe right on any food to add it</string>
     <string name="saved_meals_count_format">%1$d× logged</string>
+    <string name="change_meal_title">Change meal</string>
+    <string name="change_meal_used_before">Used before</string>
+    <string name="change_meal_empty">Add an ingredient to log this meal.</string>
+    <string name="change_meal_name_with">%1$s with %2$s</string>
+    <string name="change_meal_name_without">%1$s without %2$s</string>
+    <string name="change_meal_ai_hint">Banana instead of berries</string>
+    <string name="change_meal_ai_apply">Change</string>
+    <string name="change_meal_ai_review">Check the ingredients, then tap Log.</string>
+    <string name="cd_change_meal">Change before logging</string>
+    <string name="cd_add_named_ingredient">Add %1$s</string>
+    <string name="cd_remove_named_ingredient">Remove %1$s</string>
+    <string name="cd_amount_of_ingredient">Amount of %1$s</string>
+    <string name="ingredient_picker_manual">Enter manually</string>
+    <string name="saved_row_usual_now">Usual at this time</string>
+    <string name="cd_show_variants">Show variants</string>
+    <string name="cd_hide_variants">Hide variants</string>
+    <plurals name="saved_row_more_variants">
+        <item quantity="one">%1$d more variant</item>
+        <item quantity="other">%1$d more variants</item>
+    </plurals>
     <string name="saved_meals_log_action">Log</string>
     <string name="saved_meals_remove_favorite">Remove favorite</string>
     <string name="saved_meals_move_up">Move up</string>
@@ -962,7 +1007,6 @@
     <string name="saved_meal_review_hint">Log adds this meal. The pencil edits the saved food.</string>
     <string name="recipe_builder_title_new">New Recipe</string>
     <string name="recipe_builder_title_edit">Edit Recipe</string>
-    <string name="recipe_builder_title_variant">Log a Variant</string>
     <string name="recipe_builder_name_placeholder">Recipe name</string>
     <string name="recipe_builder_notes_placeholder">Cooking notes</string>
     <string name="recipe_builder_add_ingredient">Add ingredient</string>
@@ -999,7 +1043,6 @@
     <string name="recipe_ingredient_count_format">%1$d ingredients</string>
     <string name="cd_new_recipe">New recipe</string>
     <string name="cd_edit_recipe">Edit recipe</string>
-    <string name="cd_log_recipe_variant">Log a variant</string>
     <string name="cd_import_mealie">Import from Mealie</string>
     <string name="mealie_import_title">Import from Mealie</string>
     <string name="mealie_host_label">Mealie URL</string>
@@ -1416,11 +1459,13 @@
         <item>dinner</item>
         <item>schedule</item>
     </string-array>
-    <string-array name="settings_search_kw_photo_note_prompt">
+    <string-array name="settings_search_kw_photo_express">
         <item>photo</item>
-        <item>ask</item>
+        <item>camera</item>
+        <item>express</item>
+        <item>fast</item>
         <item>note</item>
-        <item>describe</item>
+        <item>analyze</item>
     </string-array>
     <string-array name="settings_search_kw_meal_constituents">
         <item>ingredients</item>
@@ -2136,7 +2181,6 @@
     <string name="queue_run_with">Run with…</string>
     <string name="queue_last_attempt">Last tried: %1$s · %2$s</string>
     <string name="queue_run_with_direct_note">%1$s was used directly — the fallback profile was skipped.</string>
-    <string name="queue_run_refused_busy">Another analysis is already running. Wait for it to finish, then run the entry again.</string>
 
     <string name="settings_health_connect">Health Connect</string>
     <string name="settings_manage_health_access">Manage Health Connect access</string>
@@ -2769,7 +2813,10 @@
     <string name="edit_icon_photo_failed">Couldn\'t read that photo</string>
     <string name="edit_reprocess_hint">Describe the correction, e.g. large bowl, cooked in butter, oat milk instead of dairy</string>
     <string name="edit_reprocess_explain">AI will recalculate name, serving, calories, and macros from your note. Review the changes, then tap Save.</string>
+    <string name="edit_reprocess_photo_outdated">You changed the ingredients, so the photo is not used.</string>
     <string name="edit_reprocess">Correct with AI</string>
+    <string name="action_duplicate">Duplicate</string>
+    <string name="edit_copy_to_day">Copy to day</string>
     <string name="edit_reprocessing">Correcting…</string>
     <string name="edit_reprocessing_failed">Correction failed</string>
     <string name="edit_reprocess_diff_title">What changed</string>
@@ -2785,6 +2832,9 @@
     <string name="home_calories_over">%1$s over</string>
     <string name="home_macro_status_legend">− under · + over · ✓ met</string>
     <string name="saved_meal_logged">Meal logged</string>
+    <string name="camera_permission_denied_title">Camera access is off</string>
+    <string name="camera_permission_denied_photo">Allow camera access in the app settings, or choose a photo from your gallery.</string>
+    <string name="camera_permission_denied_barcode">Allow camera access in the app settings to scan barcodes.</string>
     <string name="photo_discard_title">Discard photos?</string>
     <string name="photo_discard_keep">Keep</string>
     <string name="cd_clear_search">Clear search</string>
@@ -2817,6 +2867,11 @@
     <string name="error_failed_input_missing">Saved input could not be restored. Please take a new photo.</string>
     <string name="error_barcode_lookup_failed">Barcode lookup failed</string>
     <string name="barcode_add_to_off">Add to Open Food Facts</string>
+    <string name="barcode_not_found_title">Product not found</string>
+    <string name="barcode_not_found_body">Open Food Facts does not have this barcode yet. You can still log the food:</string>
+    <string name="barcode_scan_again">Scan again</string>
+    <string name="barcode_photograph_label">Photograph the label</string>
+    <string name="barcode_enter_manually">Enter manually</string>
     <string name="error_search_food_failed">Could not load this food. Please try again.</string>
     <string name="error_ai_suggestion">Could not load AI suggestion.</string>
     <string name="finish_onboarding_hint">Finish onboarding first to compare this meal against your daily goals.</string>
@@ -3200,6 +3255,4 @@
     <string name="notif_scale_sync_awaiting_user">Pick the profile slot on your phone</string>
     <string name="notif_scale_sync_awaiting_consent">Enter the scale\'s 4-digit code on your phone</string>
         <string name="cd_more_actions">More actions</string>
-    <string name="progress_delete_entry_title">Delete entry?</string>
-    <string name="progress_delete_entry_message">This cannot be undone.</string>
 </resources>

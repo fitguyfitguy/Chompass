@@ -452,3 +452,20 @@ test("commit_scaleTwo_decrease_doesNotLockDisplayIntoBase", () => {
   );
 });
 
+
+test("commit_unknownGramsRowCountsButLeavesServingUnknown", () => {
+  const honey = { ...gramsRow("Honey", 0), calories: 60, selectedServingQuantity: null };
+  const commit = commitConstituentDisplayEdit([gramsRow("A", 100), honey], 2);
+  assert.equal(commit.gramsKnown, false);
+  assert.equal(commit.bases.length, 2);
+  assert.equal(commit.bases[1].calories, 30);
+  assert.equal(commit.baseAggregate?.calories, 80);
+  assert.equal(commitConstituentDisplayEdit([gramsRow("A", 100)], 1).gramsKnown, true);
+});
+
+test("commit_nameOnlyRowsKeepTheMealTotals", () => {
+  const bare = (name) => ({ ...gramsRow(name, 0), calories: 0, proteinG: 0, carbsG: 0, fatG: 0 });
+  assert.equal(commitConstituentDisplayEdit([bare("Oats"), bare("Milk")], 1).baseAggregate, null);
+  const mixed = commitConstituentDisplayEdit([bare("Oats"), { ...bare("Banana"), calories: 90 }], 1);
+  assert.equal(mixed.baseAggregate?.calories, 90);
+});

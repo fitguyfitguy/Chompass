@@ -673,7 +673,6 @@
     <string name="queue_run_with">다음으로 실행…</string>
     <string name="queue_last_attempt">마지막 시도: %1$s · %2$s</string>
     <string name="queue_run_with_direct_note">“%1$s”이(가) 직접 사용되었어요. 폴백 프로필은 건너뛰었어요.</string>
-    <string name="queue_run_refused_busy">다른 분석이 이미 실행 중입니다. 끝날 때까지 기다린 후 항목을 다시 실행하세요.</string>
     <string name="widget_all_metrics_label">Chompass 오늘</string>
     <string name="widget_all_metrics_description">오늘의 칼로리, 단백질, 탄수화물, 지방을 위젯 하나로 확인하세요.</string>
     <string name="settings_needs_health_connect">Health Connect 필요</string>
@@ -755,17 +754,7 @@
     <string name="manual_active_subtitle">걷기, 자전거, 운동 등에서 소모한 칼로리를 추가해요. \"활동 소모를 예산에 추가\"가 켜져 있으면 오늘 예산이 늘어나요.</string>
     <string name="manual_active_title">활동 소모 기록</string>
     <string name="meal_photos_add_label">라벨 추가</string>
-    <string name="meal_photos_confirm_back">편집 계속</string>
-    <string name="meal_photos_confirm_continue">그래도 분석</string>
-    <string name="meal_photos_confirm_no_note">메모가 없어요. 양이나 설명이 없으면 AI 추정 정확도가 떨어져요. 그래도 계속할까요?</string>
-    <string name="meal_photos_confirm_one_photo">사진이 한 장뿐이에요. 다른 각도나 영양 성분표 사진이 있으면 도움이 되는 경우가 많아요. 한 장으로 계속할까요?</string>
-    <string name="meal_photos_confirm_sparse">메모도 없고 사진도 한 장뿐이에요. 더 나은 추정을 위해 팁이나 라벨 사진을 추가하거나 그래도 계속하세요.</string>
-    <string name="meal_photos_confirm_title">지금 분석할까요?</string>
-    <string name="meal_photos_dont_ask_note">메모 확인을 다시 묻지 않음</string>
     <string name="meal_photos_note_section">이것은 무엇인가요?</string>
-    <string name="meal_photos_skip_note">메모 건너뛰고 분석</string>
-    <string name="meal_photos_subtitle">짧은 메모와 필요하면 두 번째 사진(예: 영양 성분표)을 추가한 뒤 분석을 탭하세요. 확인 후에 AI가 시작돼요.</string>
-    <string name="meal_photos_subtitle_note_optional">원하면 다른 사진이나 팁을 추가한 뒤 분석을 탭하세요. 확인 후에 AI가 시작돼요.</string>
     <string name="meal_photos_title">분석 전</string>
     <string name="on_device_model_accuracy_notice">이 모델은 클라우드 AI만큼 정확하지 않아요. 칼로리 오류, 누락, 사진 인식 부족이 있을 수 있으며, 특히 작은 E2B 모델에서 두드러져요. 안정적인 기록에는 클라우드 제공업체가 권장돼요.</string>
     <string name="on_device_model_device_notice">Pixel 9a(GrapheneOS)에서 테스트했어요. 다른 기기, 특히 저사양이나 비 Tensor 하드웨어는 아직 검증되지 않았으며 더 느리거나 지원되지 않을 수 있어요. 클라우드 제공업체가 더 안전해요.</string>
@@ -802,8 +791,6 @@
     <string name="settings_offline_index_wifi_only">Wi-Fi에서만 다운로드</string>
     <string name="settings_offline_index_wifi_only_desc">끄지 않는 한 팩 다운로드는 제한 없는 연결을 기다립니다.</string>
     <string name="settings_offline_index_license_footer">팩 데이터: Open Food Facts(오픈 데이터베이스 라이선스) 및 USDA FoodData Central(퍼블릭 도메인). 팩은 이 프로젝트의 릴리스 페이지에서 한 번만 다운로드하며, 스캔 자체는 다른 곳에 아무 것도 묻지 않습니다. 제거하려면 다운로드한 팩을 탭하세요.</string>
-    <string name="settings_photo_note_prompt">사진 메모 요청</string>
-    <string name="settings_photo_note_prompt_footer">켜면 분석 전에 사진 입력에서 메모 필드가 강조돼요. 메모 없이도 확인하고 계속할 수 있어요.</string>
     <string name="settings_progress_default_range">진행 기본 기간</string>
     <string name="about_app_version">앱 버전</string>
     <string name="about_asset_credits">오픈소스 및 에셋</string>
@@ -2582,12 +2569,6 @@
         <item>점심 식사</item>
         <item>저녁 식사</item>
         <item>일정</item>
-    </string-array>
-    <string-array name="settings_search_kw_photo_note_prompt">
-        <item>사진</item>
-        <item>요청</item>
-        <item>메모</item>
-        <item>설명</item>
     </string-array>
     <string-array name="settings_search_kw_meal_constituents">
         <item>재료</item>

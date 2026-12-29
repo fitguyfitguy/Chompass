@@ -25,18 +25,14 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Restaurant
-import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -56,22 +52,17 @@ import app.chompass.AppContainer
 import app.chompass.R
 import app.chompass.models.FoodEntry
 import app.chompass.models.FoodSource
-import app.chompass.models.MealType
 import app.chompass.models.Recipe
 import app.chompass.models.RecipeIngredient
 import app.chompass.models.fillMissingFrom
 import app.chompass.models.gapReport
 import app.chompass.services.FillGapsFeature
 import app.chompass.services.ai.AiError
-import app.chompass.services.ai.toFoodEntry
 import app.chompass.services.ai.userMessage
-import app.chompass.services.grounding.DatabaseSearchResult
 import app.chompass.ui.components.MacroChip
 import app.chompass.ui.components.isDarkTheme
 import app.chompass.ui.components.energyText
 import app.chompass.ui.theme.MacroKind
-import kotlin.math.roundToInt
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
@@ -88,7 +79,6 @@ fun RecipeBuilderSheet(
     container: AppContainer,
     recipe: Recipe,
     aiFeaturesEnabled: Boolean = true,
-    logOnly: Boolean = false,
     onDismiss: () -> Unit,
     onSave: (Recipe) -> Unit,
     onLogNow: (Recipe) -> Unit
@@ -164,17 +154,16 @@ fun RecipeBuilderSheet(
         SheetReviewToolbar(
             title = stringResource(
                 when {
-                    logOnly -> R.string.recipe_builder_title_variant
                     isNew -> R.string.recipe_builder_title_new
                     else -> R.string.recipe_builder_title_edit
                 }
             ),
             primaryLabel = stringResource(R.string.recipe_builder_log_now),
-            secondaryLabel = if (logOnly) null else stringResource(R.string.recipe_builder_save),
+            secondaryLabel = stringResource(R.string.recipe_builder_save),
             primaryEnabled = canLog,
             onCancel = onDismiss,
             onPrimary = { if (canLog) onLogNow(current()) },
-            onSecondary = if (logOnly) null else ({ if (canSave) onSave(current()) })
+            onSecondary = { if (canSave) onSave(current()) }
         )
 
         // #84-class hardening: nothing follows this list today; the weight
@@ -203,7 +192,6 @@ fun RecipeBuilderSheet(
                     }
                     OutlinedTextField(
                         value = notes,
-                        enabled = !logOnly,
                         onValueChange = { notes = it },
                         placeholder = { Text(stringResource(R.string.recipe_builder_notes_placeholder)) },
                         modifier = Modifier.fillMaxWidth(),
@@ -383,7 +371,7 @@ fun RecipeBuilderSheet(
             onDismiss = { showManualEntry = false },
             useSystemDateTimePickers = useSystemDateTimePickers,
             // Recipe ingredients ignore meal/time — the log stamps its own.
-            onSave = { ingredientName, kcal, p, c, f, micros, _, _, _, _, _, _, _ ->
+            onSave = { ingredientName, kcal, p, c, f, micros, _, grams, _, _, _, _, _ ->
                 ingredients = ingredients + RecipeIngredient.fromFoodEntry(
                     micros.applyTo(
                         FoodEntry(
@@ -393,6 +381,7 @@ fun RecipeBuilderSheet(
                             carbs = c,
                             fat = f,
                             source = FoodSource.MANUAL,
+                            servingSizeGrams = grams,
                         )
                     )
                 )
@@ -402,10 +391,10 @@ fun RecipeBuilderSheet(
     }
 
     if (showDatabasePicker) {
-        DatabaseIngredientPickerSheet(
+        IngredientPickerSheet(
             container = container,
-            onPick = { ingredient ->
-                ingredients = ingredients + ingredient
+            onPick = { entry ->
+                ingredients = ingredients + RecipeIngredient.fromFoodEntry(entry)
                 showDatabasePicker = false
             },
             onDismiss = { showDatabasePicker = false },
@@ -535,181 +524,6 @@ private fun FavoritesIngredientPickerSheet(
                     ) {
                         Text(entry.name, fontSize = 14.sp, modifier = Modifier.weight(1f))
                         Text(energyText(entry.calories), fontSize = 14.sp, color = MaterialTheme.colorScheme.primary)
-                    }
-                }
-            }
-        }
-        Spacer(Modifier.height(16.dp))
-    }
-}
-
-/**
- * Database-backed alternative to the Favorites picker: type a name and pick a
- * bundled USDA/Swiss row or an Open Food Facts product, mirroring the Add Food
- * search list without its analysis/queue machinery. The picked hit is resolved
- * to the same [FoodAnalysis] Add Food reviews and stored as a 1x ingredient, so
- * a recipe can be built without any favorites or AI features.
- *
- * Search is two-legged, same shape as the Add Food suggestion list: the
- * offline bundle paints first, Open Food Facts merges in after its own debounce.
- * The Settings database toggles are the only gate — `searchOffline` /
- * `searchOnline` re-check them, so a source switched off never runs.
- */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun DatabaseIngredientPickerSheet(
-    container: AppContainer,
-    onPick: (RecipeIngredient) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    val sheetState = rememberChompassSheetState()
-    var query by remember { mutableStateOf("") }
-    var results by remember { mutableStateOf<List<DatabaseSearchResult>>(emptyList()) }
-    var searching by remember { mutableStateOf(false) }
-    var searched by remember { mutableStateOf(false) }
-    var offUnreachable by remember { mutableStateOf(false) }
-    var resolvingKey by remember { mutableStateOf<String?>(null) }
-    var pickFailed by remember { mutableStateOf(false) }
-    val scope = rememberCoroutineScope()
-
-    LaunchedEffect(query) {
-        val q = query.trim()
-        pickFailed = false
-        offUnreachable = false
-        if (q.length < 2) {
-            results = emptyList()
-            searching = false
-            searched = false
-            return@LaunchedEffect
-        }
-        // Indicator starts after the offline debounce so fast typing does not
-        // flicker it; the old rows stay visible meanwhile (typeahead).
-        delay(HomeViewModel.OFFLINE_SEARCH_DEBOUNCE_MS)
-        searching = true
-        val offline = runCatching { container.foodDatabaseSearch.searchOffline(q) }
-            .getOrDefault(emptyList())
-        results = offline
-        delay(HomeViewModel.ONLINE_SEARCH_DEBOUNCE_MS - HomeViewModel.OFFLINE_SEARCH_DEBOUNCE_MS)
-        val online = container.foodDatabaseSearch.searchOnline(q)
-        results = (offline + online.results)
-            .sortedByDescending { it.matchScore }
-            .take(12)
-        offUnreachable = online.unreachable && offline.isEmpty()
-        searching = false
-        searched = true
-    }
-
-    fun resolve(result: DatabaseSearchResult) {
-        if (resolvingKey != null) return
-        val key = "${result.sourceKind}:${result.sourceId}"
-        resolvingKey = key
-        pickFailed = false
-        scope.launch {
-            runCatching { container.foodDatabaseSearch.toAnalysis(result) }
-                .onSuccess { analysis ->
-                    onPick(
-                        RecipeIngredient.fromFoodEntry(
-                            analysis.toFoodEntry(FoodSource.SEARCH, MealType.currentMealId)
-                        )
-                    )
-                }
-                .onFailure { pickFailed = true }
-            resolvingKey = null
-        }
-    }
-
-    ChompassBottomSheet(
-        onDismiss = onDismiss,
-        sheetState = sheetState,
-    ) {
-        Text(
-            stringResource(R.string.food_search_sheet_title),
-            fontSize = 16.sp,
-            fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 12.dp, start = 20.dp, end = 20.dp)
-        )
-        OutlinedTextField(
-            value = query,
-            onValueChange = { query = it },
-            placeholder = { Text(stringResource(R.string.food_search_placeholder)) },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
-            leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
-            shape = MaterialTheme.shapes.medium,
-        )
-        if (searching) {
-            LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp))
-        } else {
-            Spacer(Modifier.height(6.dp))
-        }
-        if (pickFailed) {
-            Text(
-                stringResource(R.string.error_search_food_failed),
-                color = MaterialTheme.colorScheme.error,
-                fontSize = 13.sp,
-                modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)
-            )
-        }
-        if (!searching && offUnreachable) {
-            Text(
-                stringResource(R.string.add_food_off_unreachable),
-                fontSize = 12.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)
-            )
-        }
-        if (!searching && searched && results.isEmpty()) {
-            Text(
-                stringResource(R.string.saved_meals_no_match),
-                fontSize = 14.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 20.dp, vertical = 24.dp)
-            )
-        } else {
-            LazyColumn(
-                modifier = Modifier.fillMaxWidth().height(360.dp).padding(horizontal = 20.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                items(results, key = { "${it.sourceKind}:${it.sourceId}" }) { result ->
-                    val key = "${result.sourceKind}:${result.sourceId}"
-                    val rowInteraction = remember { MutableInteractionSource() }
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .clip(MaterialTheme.shapes.medium)
-                            .pressScale(rowInteraction)
-                            .clickable(interactionSource = rowInteraction, indication = LocalIndication.current) { resolve(result) }
-                            .padding(horizontal = 12.dp, vertical = 10.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Column(Modifier.weight(1f)) {
-                            Text(
-                                result.name,
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.Medium,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Text(
-                                resultSourceSubtitle(result),
-                                fontSize = 12.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Text(
-                                resultMacroLine(result),
-                                fontSize = 12.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        if (resolvingKey == key) {
-                            CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
-                        } else {
-                            Text(
-                                result.caloriesPerServing?.let { energyText(it.roundToInt()) } ?: "—",
-                                fontSize = 13.sp,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                        }
                     }
                 }
             }

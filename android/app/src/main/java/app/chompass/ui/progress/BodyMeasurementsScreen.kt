@@ -28,6 +28,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -54,6 +55,10 @@ import app.chompass.models.Gender
 import app.chompass.ui.components.ChompassDialog
 import app.chompass.ui.components.ChompassDialogActions
 import app.chompass.ui.components.ChompassSurface
+import app.chompass.ui.components.SheetSnackbarBox
+import app.chompass.ui.components.ChompassSnackbarHost
+import app.chompass.ui.components.showUndoSnackbar
+import app.chompass.ui.navigation.BottomOverlayPadding
 import app.chompass.ui.components.contentMaxWidth
 import app.chompass.ui.navigation.BottomNavScrollPadding
 import app.chompass.ui.util.displayLocale
@@ -118,17 +123,19 @@ private fun BodyMeasurementsHistorySheet(
     gender: Gender,
     heightCm: Double,
     useMetric: Boolean,
-    onDelete: (java.util.UUID) -> Unit,
-    onDismiss: () -> Unit
+    onDelete: (BodyMeasurement) -> Unit,
+    onDismiss: () -> Unit,
+    /** Undo for a delete shows here, above the sheet. */
+    snackbarHostState: SnackbarHostState,
 ) {
     val state = rememberChompassSheetState()
     val sheetSurface = MaterialTheme.colorScheme.surfaceContainerLow
-    var pendingDeleteId by remember { mutableStateOf<java.util.UUID?>(null) }
     ChompassBottomSheet(
         onDismiss = onDismiss,
         sheetState = state,
         containerColor = sheetSurface,
     ) {
+        SheetSnackbarBox(snackbarHostState) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.measurement_history), fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
@@ -151,7 +158,7 @@ private fun BodyMeasurementsHistorySheet(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
-                            IconButton(onClick = { pendingDeleteId = entry.id }) {
+                            IconButton(onClick = { onDelete(entry) }) {
                                 Icon(
                                     Icons.Filled.Delete,
                                     contentDescription = stringResource(R.string.action_delete),
@@ -166,17 +173,7 @@ private fun BodyMeasurementsHistorySheet(
             }
             Spacer(Modifier.height(16.dp))
         }
-    }
-    pendingDeleteId?.let { id ->
-        ConfirmDeleteDialog(
-            title = stringResource(R.string.progress_delete_entry_title),
-            message = stringResource(R.string.progress_delete_entry_message),
-            onConfirm = {
-                onDelete(id)
-                pendingDeleteId = null
-            },
-            onDismiss = { pendingDeleteId = null },
-        )
+        }
     }
 }
 
@@ -207,6 +204,9 @@ fun BodyMeasurementsScreen(container: AppContainer, onBack: () -> Unit) {
 
     var editing by remember { mutableStateOf<BodyMeasurement.Site?>(null) }
     var showHistory by remember { mutableStateOf(false) }
+    val snackbarHostState = remember { SnackbarHostState() }
+    val entryDeletedMessage = stringResource(R.string.history_entry_deleted)
+    val undoLabel = stringResource(R.string.action_undo)
     var showUseAsBodyFat by remember { mutableStateOf(false) }
     var useNavyEstimate by remember { mutableStateOf(true) }
     val navyPercent = latest?.usNavyBodyFatPercent(gender, heightCm)
@@ -222,6 +222,10 @@ fun BodyMeasurementsScreen(container: AppContainer, onBack: () -> Unit) {
 
     Scaffold(
         containerColor = Color.Transparent,
+        snackbarHost = {
+            // The open history sheet draws the same snackbar over itself.
+            if (!showHistory) ChompassSnackbarHost(snackbarHostState, Modifier.padding(bottom = BottomOverlayPadding))
+        },
         topBar = {
             app.chompass.ui.settings.SettingsTopBar(
                 title = stringResource(R.string.body_measurements_title),
@@ -402,8 +406,18 @@ fun BodyMeasurementsScreen(container: AppContainer, onBack: () -> Unit) {
             gender = gender,
             heightCm = heightCm,
             useMetric = heightMetric,
-            onDelete = { id -> scope.launch { container.bodyMeasurementRepository.deleteEntry(id) } },
-            onDismiss = { showHistory = false }
+            onDelete = { entry ->
+                val delete = scope.launch { container.bodyMeasurementRepository.deleteEntry(entry.id) }
+                scope.launch {
+                    if (snackbarHostState.showUndoSnackbar(entryDeletedMessage, undoLabel)) {
+                        // The delete ends with its sync tombstone; restore after it.
+                        delete.join()
+                        container.bodyMeasurementRepository.addEntry(entry)
+                    }
+                }
+            },
+            onDismiss = { showHistory = false },
+            snackbarHostState = snackbarHostState,
         )
     }
 }

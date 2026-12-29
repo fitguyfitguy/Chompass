@@ -3,6 +3,8 @@ package app.chompass.services.ai
 import android.content.Context
 import androidx.annotation.StringRes
 import app.chompass.R
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.TimeoutCancellationException
 
 /**
  * User-facing AI errors. Subclasses carry a [messageRes] so the UI layer can
@@ -87,6 +89,9 @@ internal fun isFallbackEligible(error: Throwable): Boolean = when (error) {
     is AiError.InvalidUrl,
     is AiError.InsecureHttpBlocked,
     -> false
+
+    // The user cancelled: no second request. A read timeout stays eligible.
+    is CancellationException -> error is TimeoutCancellationException
 
     is AiError.Api -> error.httpStatus != 401 && error.httpStatus != 403
 

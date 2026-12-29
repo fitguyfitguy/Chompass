@@ -427,8 +427,19 @@
     <string name="home_menu_grounded">Doğrulanmış</string>
     <string name="food_search_sheet_title">Yemek veritabanlarında ara</string>
     <string name="food_search_placeholder">ör. Yunan yoğurdu, süt, lor</string>
+    <string name="add_food_analyze_query">\"%1$s\" ifadesini AI ile analiz et</string>
+    <string name="cd_analyze_with_ai">AI ile analiz et</string>
     <string name="food_search_source_off">Open Food Facts</string>
     <string name="add_food_off_unreachable">Open Food Facts şu anda erişilemiyor. Kayıtlı ve çevrimdışı sonuçlar yine de görünüyor.</string>
+    <string name="add_food_select">Seç</string>
+    <string name="add_food_select_hint">Seçmek için yiyeceklere dokun.</string>
+    <string name="add_food_select_no_database">Veritabanı yiyeceklerinde porsiyonu kontrol etmek gerekir, bu yüzden onları burada seçemezsin.</string>
+    <string name="add_food_select_combine">Tek öğünde birleştir</string>
+    <string name="add_food_select_failed">Seçilen yiyecekler kaydedilemedi</string>
+    <plurals name="foods_logged">
+        <item quantity="one">%1$d yiyecek kaydedildi</item>
+        <item quantity="other">%1$d yiyecek kaydedildi</item>
+    </plurals>
     <string name="add_food_off_no_match">Open Food Facts bu arama için eşleşme döndürmedi.</string>
     <string name="food_search_source_usda">USDA</string>
     <string name="food_search_source_swiss">İsviçre</string>
@@ -458,6 +469,8 @@
     <string name="unit_fl_oz">fl oz</string>
     <string name="water_custom_short">Özel</string>
     <string name="cd_log_water">Su ekle</string>
+    <string name="cd_log_water_amount">%1$s su ekle</string>
+    <string name="water_logged">%1$s su kaydedildi</string>
     <string name="water">Su</string>
     <string name="water_log_title">Su ekle</string>
     <string name="water_how_much">Ne kadar su?</string>
@@ -482,6 +495,9 @@
     <string name="note_char_count">%1$d / %2$d</string>
 
     <string name="home_food_removed">Yiyecek silindi</string>
+    <string name="entry_duplicated">Kopya bugüne kaydedildi</string>
+    <string name="recipe_deleted">Tarif silindi</string>
+    <string name="history_entry_deleted">Kayıt silindi</string>
     <string name="home_day_type_switched">Gün türü değiştirildi</string>
     <string name="action_undo">Geri al</string>
     <string name="action_save_to_favorites">Favorilere kaydet</string>
@@ -607,6 +623,8 @@
 
     <!-- Food sheets shared primitives -->
     <string name="sheet_food_details">Yiyecek Detayları</string>
+    <string name="photo_portion_label">Fotoğraf tahmini</string>
+    <string name="photo_portion_cd">Tahmini porsiyonun %1$s kadarı</string>
     <string name="sheet_serving">Porsiyon</string>
     <string name="sheet_constituents">Malzemeler</string>
     <string name="sheet_constituents_count">Malzemeler (%1$d)</string>
@@ -665,23 +683,14 @@
 
     <!-- Multi-photo capture sheet -->
     <string name="meal_photos_title">Analizden önce</string>
-    <string name="meal_photos_subtitle">Kısa bir not ve isteğe bağlı ikinci bir fotoğraf (ör. besin etiketi) ekle, ardından Analiz Et\'e dokun. AI yalnızca sen onayladıktan sonra başlar.</string>
-    <string name="meal_photos_subtitle_note_optional">İstersen başka bir fotoğraf veya ipucu ekle, ardından Analiz Et. AI yalnızca sen onayladıktan sonra başlar.</string>
     <string name="meal_photos_count">10 fotoğraftan %1$d</string>
     <string name="meal_photos_add_photo">Fotoğraf ekle</string>
     <string name="meal_photos_add_label">Etiket ekle</string>
     <string name="meal_photos_add_from_library">Fotoğraf ekle</string>
     <string name="meal_photos_note_section">Bu nedir?</string>
-    <string name="meal_photos_skip_note">Notu atla ve analiz et</string>
-    <string name="meal_photos_dont_ask_note">Bir daha not sorma</string>
-    <string name="meal_photos_confirm_title">Şimdi analiz edilsin mi?</string>
-    <string name="meal_photos_confirm_no_note">Henüz not yok. Miktar veya açıklama olmadan AI tahminleri daha az doğrudur. Yine de devam edilsin mi?</string>
-    <string name="meal_photos_confirm_one_photo">Yalnızca bir fotoğraf. İkinci bir çekim (farklı açı veya besin etiketi) genellikle yardımcı olur. Tek fotoğrafla devam edilsin mi?</string>
-    <string name="meal_photos_confirm_sparse">Not yok ve yalnızca bir fotoğraf. Daha iyi tahmin için bir ipucu veya etiket fotoğrafı ekle ya da yine de devam et.</string>
-    <string name="meal_photos_confirm_continue">Yine de analiz et</string>
-    <string name="meal_photos_confirm_back">Düzenlemeye devam et</string>
-    <string name="settings_photo_note_prompt">Fotoğraf notu iste</string>
-    <string name="settings_photo_note_prompt_footer">Açıkken fotoğraf kaydı, Analiz Et\'ten önce not alanını vurgular. Yine de not olmadan onaylayıp devam edebilirsin.</string>
+    <string name="meal_photos_note_hint">En çok yaklaşık miktarlar işe yarar, örn. 2 yumurta, 1 yemek kaşığı yağ.</string>
+    <string name="settings_photo_express">Fotoğraf çekildikten hemen sonra analiz et</string>
+    <string name="settings_photo_express_footer">Yemek ekle sayfasından ve Kamera kısayolundan çekilen fotoğraflarda not ekranını atlar. Yemek ekle alanındaki metin not olarak gönderilir. Galeriden seçilen ve paylaşılan fotoğraflar yine not ekranını açar.</string>
     <string name="meal_photo_cd">Fotoğraf %1$d</string>
     <string name="action_remove">Kaldır</string>
 
@@ -714,6 +723,18 @@
     <string name="analysis_queue_hours_ago">%1$d sa önce</string>
     <string name="analysis_queue_days_ago">%1$d gün önce</string>
     <string name="analysis_queue_on_day">için</string>
+    <string name="analysis_row_running">Analiz ediliyor</string>
+    <string name="analysis_row_running_more">Analiz ediliyor · %1$d bekliyor</string>
+    <string name="analysis_row_waiting">Geçerli analizden sonra başlar</string>
+    <string name="analysis_row_more">%1$s · %2$d tane daha</string>
+    <string name="analysis_continue_in_background">Arka planda devam et</string>
+    <string name="analysis_keep_for_later">Sonrası için sakla</string>
+    <string name="analysis_ready_snackbar">İncelemeye hazır: %1$s</string>
+    <string name="analysis_review_action">İncele</string>
+    <string name="analysis_cancelled_snackbar">Analiz iptal edildi. Kuyrukta kalıyor.</string>
+    <string name="analysis_interrupted">Uygulama, analiz bitmeden kapandı.</string>
+    <string name="cd_cancel_analysis">Analizi iptal et</string>
+    <string name="cd_discard_analysis_result">Sonucu at</string>
     <!-- Voice input sheet -->
     <string name="voice_listening">Dinleniyor...</string>
     <string name="voice_tap_to_start">Başlamak için mikrofon simgesine dokun</string>
@@ -733,6 +754,26 @@
     <string name="saved_meals_no_logs">Henüz yiyecek kaydedilmedi</string>
     <string name="saved_meals_no_favorites">Henüz favori yok\nBir yiyeceği eklemek için sağa kaydır</string>
     <string name="saved_meals_count_format">%1$d× kaydedildi</string>
+    <string name="change_meal_title">Öğünü değiştir</string>
+    <string name="change_meal_used_before">Daha önce kullanılanlar</string>
+    <string name="change_meal_empty">Bu öğünü kaydetmek için bir malzeme ekle.</string>
+    <string name="change_meal_name_with">%1$s + %2$s</string>
+    <string name="change_meal_name_without">%1$s (%2$s hariç)</string>
+    <string name="change_meal_ai_hint">Orman meyveleri yerine muz</string>
+    <string name="change_meal_ai_apply">Değiştir</string>
+    <string name="change_meal_ai_review">Malzemeleri kontrol et, ardından Ekle düğmesine dokun.</string>
+    <string name="cd_change_meal">Kaydetmeden önce değiştir</string>
+    <string name="cd_add_named_ingredient">Ekle: %1$s</string>
+    <string name="cd_remove_named_ingredient">Kaldır: %1$s</string>
+    <string name="cd_amount_of_ingredient">Miktar: %1$s</string>
+    <string name="ingredient_picker_manual">Manuel gir</string>
+    <string name="saved_row_usual_now">Genelde bu saatte</string>
+    <string name="cd_show_variants">Çeşitleri göster</string>
+    <string name="cd_hide_variants">Çeşitleri gizle</string>
+    <plurals name="saved_row_more_variants">
+        <item quantity="one">%1$d çeşit daha</item>
+        <item quantity="other">%1$d çeşit daha</item>
+    </plurals>
     <string name="saved_meals_log_action">Ekle</string>
     <string name="saved_meals_remove_favorite">Favoriden çıkar</string>
     <string name="saved_meals_move_up">Yukarı taşı</string>
@@ -1215,7 +1256,6 @@
     <string name="queue_run_with">Şununla çalıştır…</string>
     <string name="queue_last_attempt">Son deneme: %1$s · %2$s</string>
     <string name="queue_run_with_direct_note">%1$s doğrudan kullanıldı — yedek profil atlandı.</string>
-    <string name="queue_run_refused_busy">Başka bir analiz şu anda çalışıyor. Bitmesini bekleyin, sonra kaydı yeniden çalıştırın.</string>
 
     <string name="settings_health_connect">Health Connect</string>
     <string name="settings_manage_health_access">Health Connect erişimini yönet</string>
@@ -1684,7 +1724,10 @@
     <string name="edit_icon_photo_failed">Bu fotoğraf okunamadı</string>
     <string name="edit_reprocess_hint">Düzeltmeyi açıkla, ör. büyük kase, tereyağında pişirilmiş, süt yerine yulaf sütü</string>
     <string name="edit_reprocess_explain">AI, notundan adı, porsiyonu, kaloriyi ve makroları yeniden hesaplayacak. Değişiklikleri incele, ardından Kaydet\'e dokun.</string>
+    <string name="edit_reprocess_photo_outdated">Malzemeleri değiştirdiğin için fotoğraf kullanılmıyor.</string>
     <string name="edit_reprocess">AI ile düzelt</string>
+    <string name="action_duplicate">Çoğalt</string>
+    <string name="edit_copy_to_day">Başka güne kopyala</string>
     <string name="edit_reprocessing">Düzeltiliyor…</string>
     <string name="edit_reprocessing_failed">Düzeltme başarısız</string>
     <string name="edit_reprocess_diff_title">Ne değişti</string>
@@ -1696,6 +1739,9 @@
     <string name="edit_ai_mode_reanalyze">Yeniden analiz et</string>
     <string name="edit_ai_mode_recalculate">Yeniden hesapla</string>
     <string name="edit_ai_missing_line">Eksik: %1$s</string>
+    <string name="camera_permission_denied_title">Kamera erişimi kapalı</string>
+    <string name="camera_permission_denied_photo">Uygulama ayarlarından kamera erişimine izin ver veya galerinden bir fotoğraf seç.</string>
+    <string name="camera_permission_denied_barcode">Barkod taramak için uygulama ayarlarından kamera erişimine izin ver.</string>
     <plurals name="edit_ai_missing_values">
         <item quantity="one">%1$d değer eksik</item>
         <item quantity="other">%1$d değer eksik</item>
@@ -1725,6 +1771,11 @@
     <string name="error_failed_input_missing">Kaydedilen giriş geri yüklenemedi. Lütfen yeni bir fotoğraf çek.</string>
     <string name="error_barcode_lookup_failed">Barkod araması başarısız</string>
     <string name="barcode_add_to_off">Open Food Facts\'e ekle</string>
+    <string name="barcode_not_found_title">Ürün bulunamadı</string>
+    <string name="barcode_not_found_body">Open Food Facts\'te bu barkod henüz yok. Yiyeceği yine de kaydedebilirsin:</string>
+    <string name="barcode_scan_again">Yeniden tara</string>
+    <string name="barcode_photograph_label">Etiketi fotoğrafla</string>
+    <string name="barcode_enter_manually">Manuel gir</string>
     <string name="error_search_food_failed">Bu yiyecek yüklenemedi. Lütfen tekrar dene.</string>
     <string name="error_ai_suggestion">AI önerisi yüklenemedi.</string>
     <string name="finish_onboarding_hint">Bu öğünü günlük hedeflerinle karşılaştırmak için önce kayıt akışını tamamla.</string>
@@ -2603,12 +2654,6 @@ makrolar yeni kalori toplamına göre yeniden dengelenir</string>
         <item>öğle</item>
         <item>akşam</item>
         <item>program</item>
-    </string-array>
-    <string-array name="settings_search_kw_photo_note_prompt">
-        <item>fotoğraf</item>
-        <item>sor</item>
-        <item>not</item>
-        <item>anlat</item>
     </string-array>
     <string-array name="settings_search_kw_meal_constituents">
         <item>malzemeler</item>

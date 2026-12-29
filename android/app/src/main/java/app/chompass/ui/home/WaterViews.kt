@@ -11,8 +11,10 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import app.chompass.ui.components.pressScale
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -22,14 +24,19 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.AddCircle
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.WaterDrop
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -40,6 +47,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -49,6 +58,7 @@ import app.chompass.models.WaterAmountFormat
 import app.chompass.models.WaterEntry
 import app.chompass.ui.theme.water
 import app.chompass.ui.components.NumericWheelPicker
+import app.chompass.ui.components.SheetSnackbarBox
 import app.chompass.ui.util.clockTimePattern
 import java.time.LocalDate
 import java.time.ZoneId
@@ -76,10 +86,39 @@ fun WaterProgressRow(
     onAutoClick: (() -> Unit)? = null,
     /** Preformatted "Next 300 ml · 15:24" hint under the bar; null hides it. */
     nextDrinkLabel: String? = null,
-    /** When set, the whole row becomes tappable (opens the day's water history). */
+    /** When set, the row becomes tappable (opens the day's water history). */
     onClick: (() -> Unit)? = null,
+    /** With [onQuickLog]: a + at the end of the row that logs this amount. */
+    quickAmountMl: Int? = null,
+    onQuickLog: ((Int) -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
+    if (quickAmountMl != null && onQuickLog != null) {
+        Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            WaterProgressRow(
+                current = current,
+                goal = goal,
+                useMetric = useMetric,
+                auto = auto,
+                onAutoClick = onAutoClick,
+                nextDrinkLabel = nextDrinkLabel,
+                onClick = onClick,
+                modifier = Modifier.weight(1f),
+            )
+            IconButton(onClick = { onQuickLog(quickAmountMl) }) {
+                Icon(
+                    Icons.Filled.AddCircle,
+                    contentDescription = stringResource(
+                        R.string.cd_log_water_amount,
+                        waterHistoryAmountLabel(quickAmountMl, useMetric),
+                    ),
+                    tint = MaterialTheme.colorScheme.water,
+                    modifier = Modifier.size(28.dp),
+                )
+            }
+        }
+        return
+    }
     val progress = if (goal > 0) (current.toFloat() / goal).coerceIn(0f, 1f) else 0f
     val headerInteraction = remember { MutableInteractionSource() }
     val rowModifier = if (onClick != null) {
@@ -235,7 +274,8 @@ fun WaterCustomAmountSheet(
  * Day-scoped water history (Codeberg #58b): the selected day's sips with their
  * time of day, newest first. Tap a row to edit its amount, use the trailing
  * delete button to remove it. Works for today and any past day the user has
- * switched to — that is the "edit history" gap the issue describes.
+ * switched to — that is the "edit history" gap the issue describes. The two
+ * log actions sit above the list so the Undo snackbar never covers them.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -246,6 +286,10 @@ fun WaterHistorySheet(
     onDismiss: () -> Unit,
     onEdit: (WaterEntry) -> Unit,
     onDelete: (WaterEntry) -> Unit,
+    quickAmountMl: Int,
+    onLog: (Int) -> Unit,
+    onCustom: () -> Unit,
+    snackbarHostState: SnackbarHostState,
 ) {
     val sheetState = rememberChompassSheetState()
     val ctx = LocalContext.current
@@ -260,6 +304,7 @@ fun WaterHistorySheet(
         onDismiss = onDismiss,
         sheetState = sheetState,
     ) {
+        SheetSnackbarBox(snackbarHostState) {
         Column(
             Modifier
                 .fillMaxWidth()
@@ -288,6 +333,27 @@ fun WaterHistorySheet(
                 )
             }
 
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                val quickLabel = waterHistoryAmountLabel(quickAmountMl, useMetric)
+                val quickDescription = stringResource(R.string.cd_log_water_amount, quickLabel)
+                TextButton(
+                    onClick = { onLog(quickAmountMl) },
+                    modifier = Modifier
+                        .defaultMinSize(minHeight = 48.dp)
+                        .semantics { contentDescription = quickDescription },
+                ) {
+                    Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Text(quickLabel, modifier = Modifier.padding(start = 8.dp))
+                }
+                TextButton(
+                    onClick = onCustom,
+                    modifier = Modifier.defaultMinSize(minHeight = 48.dp),
+                ) {
+                    Icon(Icons.Filled.Edit, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Text(stringResource(R.string.water_custom_amount), modifier = Modifier.padding(start = 8.dp))
+                }
+            }
+
             if (sorted.isEmpty()) {
                 Text(
                     stringResource(R.string.water_no_entries),
@@ -297,7 +363,7 @@ fun WaterHistorySheet(
                 )
             } else {
                 Column(
-                    Modifier.verticalScroll(rememberScrollState()),
+                    Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     sorted.forEach { entry ->
@@ -312,6 +378,7 @@ fun WaterHistorySheet(
                 }
             }
             Spacer(Modifier.height(16.dp))
+        }
         }
     }
 }

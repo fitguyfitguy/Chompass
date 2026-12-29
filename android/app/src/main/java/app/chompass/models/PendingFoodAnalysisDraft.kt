@@ -27,4 +27,6 @@ data class PendingFoodAnalysisDraft(
      * on the next launch. Legacy drafts default to false (auto-restore).
      */
     val awaitingReview: Boolean = false,
+    /** The user gave the exact weight up front, so the portion is not a photo estimate. */
+    val portionPreConfirmed: Boolean = false,
 )

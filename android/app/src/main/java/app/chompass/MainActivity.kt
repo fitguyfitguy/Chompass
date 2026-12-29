@@ -109,10 +109,12 @@ open class MainActivity : ComponentActivity() {
         registerForActivityResult(
             ActivityResultContracts.PickMultipleVisualMedia(maxItems = FoodPhotoSession.MAX_IMAGES)
         ) { uris ->
-            if (uris.isEmpty()) return@registerForActivityResult
             val session = (application as ChompassApp).container.foodPhotoSession
             val remaining = session.remainingSlots()
-            if (remaining == 0) return@registerForActivityResult
+            if (uris.isEmpty() || remaining == 0) {
+                session.signalPickCancelled()
+                return@registerForActivityResult
+            }
             lifecycleScope.launch(Dispatchers.IO) {
                 val imported = mutableListOf<ByteArray>()
                 var batchBytes = 0L

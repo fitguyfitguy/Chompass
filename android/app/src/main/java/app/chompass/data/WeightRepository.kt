@@ -70,8 +70,10 @@ class WeightRepository(
         return null
     }
 
-    suspend fun deleteEntry(id: UUID) {
-        val existing = prefs.weightEntries.first().firstOrNull { it.id == id } ?: return
+    /** Deletes one reading. The result restores it exactly through [restoreEntry]. */
+    suspend fun deleteEntry(id: UUID): DeletedWeight? {
+        val existing = prefs.weightEntries.first().firstOrNull { it.id == id } ?: return null
+        val profileBefore = profileRepository.current()
         // Tombstone BEFORE the bucket removal (upstream d03be0ea): the id lands in
         // healthDeletedWeightIds so a later Health Connect import mapping onto the
         // same deterministic id is filtered out instead of resurrecting the record.
@@ -79,10 +81,51 @@ class WeightRepository(
         prefs.applyWeightBucketChanges(removalIdsByMonth = mapOf(existing.month() to setOf(id)))
         sync?.tombstone(id, "weight")
         syncProfileWeightToLatest()
+        val profileAfter = profileRepository.current()
+        val healthRecord = health != null && hadHealthRecord(
+            foundOwnRecord = health.hasOwnWeight(existing),
+            syncEnabled = shouldSyncHealth(),
+            id = id,
+        )
         // Delete the HC record even when sync is off (iOS parity, best-effort) —
         // a surviving fudai-tagged record would resurrect through the own-record
         // restore path on the next full backfill.
         health?.deleteWeight(id)
+        return DeletedWeight(
+            entry = existing,
+            profile = if (profileBefore != null && profileAfter != null) {
+                ProfileChange(profileBefore, profileAfter)
+            } else {
+                null
+            },
+            hadHealthRecord = healthRecord,
+        )
+    }
+
+    /**
+     * Undo of [deleteEntry]: same id, date and value, no new-reading side
+     * effects (goal celebration, spike guard). Lifts both tombstones, puts the
+     * profile back and rewrites the Health Connect record if there was one.
+     */
+    suspend fun restoreEntry(deleted: DeletedWeight) {
+        val entry = deleted.entry
+        prefs.applyWeightBucketChanges(upsertsByMonth = mapOf(entry.month() to listOf(entry)))
+        prefs.setHealthDeletedWeightIds(prefs.healthDeletedWeightIds.first().filterNot { it == entry.id })
+        // A live revision newer than the tombstone, so a peer that already
+        // pulled the delete gets the reading back.
+        sync?.touch(entry.id, "weight")
+        val undone = deleted.profile?.undoneFrom(profileRepository.current())
+        if (undone != null) {
+            profileRepository.save(undone)
+        } else {
+            // The profile moved on since the delete: derive it from the readings.
+            syncProfileWeightToLatest()
+        }
+        if (deleted.hadHealthRecord) {
+            // Delete first: insertRecords does not dedupe, and the delete may have failed.
+            health?.deleteWeight(entry.id)
+            health?.writeWeight(entry)
+        }
     }
 
     suspend fun replaceAll(entries: List<WeightEntry>) {

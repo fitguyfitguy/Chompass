@@ -183,6 +183,32 @@ data class MicronutrientValues(
         caffeine = caffeine,
     )
 
+    fun applyTo(row: FoodConstituent): FoodConstituent = row.copy(
+        sugar = sugar,
+        addedSugar = addedSugar,
+        fiber = fiber,
+        saturatedFat = saturatedFat,
+        monounsaturatedFat = monounsaturatedFat,
+        polyunsaturatedFat = polyunsaturatedFat,
+        cholesterol = cholesterol,
+        sodium = sodium,
+        potassium = potassium,
+        transFat = transFat,
+        calcium = calcium,
+        iron = iron,
+        magnesium = magnesium,
+        zinc = zinc,
+        vitaminA = vitaminA,
+        vitaminC = vitaminC,
+        vitaminD = vitaminD,
+        vitaminB12 = vitaminB12,
+        vitaminE = vitaminE,
+        vitaminK = vitaminK,
+        folate = folate,
+        omega3 = omega3,
+        caffeine = caffeine,
+    )
+
     companion object {
         fun from(entry: FoodEntry) = MicronutrientValues(
             sugar = entry.sugar,

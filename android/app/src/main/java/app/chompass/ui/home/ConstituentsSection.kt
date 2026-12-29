@@ -32,6 +32,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.contentDescription
@@ -44,15 +45,20 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.chompass.ChompassApp
 import app.chompass.R
 import app.chompass.models.EnergyFormat
 import app.chompass.models.FoodConstituent
+import app.chompass.models.FoodEntry
 import app.chompass.models.MacroValueFormatter
 import app.chompass.models.MicronutrientField
 import app.chompass.models.MicronutrientValues
 import app.chompass.models.OptionalNutrient
 import app.chompass.models.ServingUnitOption
 import app.chompass.models.OptionalNutrientGoals
+import app.chompass.models.hasNutrition
+import app.chompass.models.seedBaseRow
+import app.chompass.models.toConstituent
 import app.chompass.services.ai.ConstituentReconcile
 import app.chompass.ui.components.ChompassDialog
 import app.chompass.ui.components.ChompassDialogActions
@@ -77,7 +83,39 @@ internal fun ConstituentsSection(
     /** User's optional daily goals for the "(N%)" suffixes; null hides percents. */
     optionalGoals: OptionalNutrientGoals? = null,
     modifier: Modifier = Modifier,
+    /**
+     * The meal as shown now. A food without a breakdown turns into the first
+     * row when an ingredient is added, so the ingredient adds to the totals
+     * instead of replacing them.
+     */
+    mealForBaseRow: (() -> FoodEntry)? = null,
 ) {
+    val container = (LocalContext.current.applicationContext as? ChompassApp)?.container
+    var pickerOpen by remember { mutableStateOf(false) }
+
+    fun add(row: FoodConstituent) {
+        onRowsChange((mealForBaseRow?.let { seedBaseRow(rows, it()) } ?: rows) + row)
+    }
+
+    fun addManually() = add(
+        FoodConstituent(name = "", calories = 0, protein = 0.0, carbs = 0.0, fat = 0.0, servingSizeGrams = 50.0),
+    )
+
+    if (pickerOpen && container != null) {
+        IngredientPickerSheet(
+            container = container,
+            onPick = { food ->
+                pickerOpen = false
+                add(food.toConstituent())
+            },
+            onDismiss = { pickerOpen = false },
+            onManual = {
+                pickerOpen = false
+                addManually()
+            },
+        )
+    }
+
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         TextButton(onClick = { onExpandedChange(!expanded) }) {
             Icon(
@@ -103,18 +141,7 @@ internal fun ConstituentsSection(
             )
         }
         TextButton(
-            onClick = {
-                onRowsChange(
-                    rows + FoodConstituent(
-                        name = "",
-                        calories = 0,
-                        protein = 0.0,
-                        carbs = 0.0,
-                        fat = 0.0,
-                        servingSizeGrams = 50.0,
-                    ),
-                )
-            },
+            onClick = { if (container != null) pickerOpen = true else addManually() },
         ) {
             Icon(Icons.Filled.Add, contentDescription = null)
             Text(stringResource(R.string.sheet_constituents_add))
@@ -145,11 +172,17 @@ private fun ConstituentRowCard(
     var unitMenuExpanded by remember { mutableStateOf(false) }
     var macroEditorOpen by rememberSaveable { mutableStateOf(false) }
     val selected = ServingUnitOption.optionMatching(unitId, row.servingUnitOptions)
+    // Name of the row whose unknown weight is being entered. The wheel passes
+    // through 1 and 12 on its way to 120; none of those may scale the nutrition
+    // of the row. Once the weight is in (typed, or the card closed), it counts.
+    var weighing by remember { mutableStateOf<String?>(null) }
 
     fun applyQuantity(text: String) {
         quantityText = text
         val qty = ServingUnitOption.parseQuantity(text)?.takeIf { it > 0 } ?: return
-        onChange(applyConstituentQuantity(row, qty, selected))
+        if (row.servingSizeGrams <= 0) weighing = row.name
+        val known = if (weighing == row.name) row.copy(servingSizeGrams = 0.0) else row
+        onChange(applyConstituentQuantity(known, qty, selected))
     }
 
     Surface(
@@ -205,6 +238,8 @@ private fun ConstituentRowCard(
             ServingQuantityCard(
                 quantityText = quantityText,
                 onQuantityChange = { applyQuantity(it) },
+                onQuantityEditingDone = { weighing = null },
+                onQuantityTyped = { weighing = null },
                 showQuantityCalc = false,
                 summaryPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
                 selectedUnitId = unitId,
@@ -550,21 +585,36 @@ internal fun applyConstituentQuantity(
     ).microsScaled(factor)
 }
 
-/** Apply display-space constituent edits: rebase bases and recompute meal totals. */
+/**
+ * Apply display-space constituent edits: recompute meal totals and weight.
+ *
+ * A named row with 0 g has an unknown weight, not no weight (recipe
+ * ingredients, older entries): it counts in the totals. The weight is then
+ * unknown for the meal too, reported as 0 so the caller keeps the serving it
+ * has. The totals are null, meaning "keep them", when no row carries any
+ * nutrition while weights are missing: imported recipes know their nutrition
+ * only for the whole meal, and renaming a row must not erase it.
+ */
 internal fun applyConstituentDisplayEdit(
     displayRows: List<FoodConstituent>,
 ): Triple<List<FoodConstituent>, ConstituentReconcile.Aggregate?, Double> {
-    val cleaned = displayRows.filter { it.name.isNotBlank() || it.servingSizeGrams > 0 }
-    val agg = ConstituentReconcile.aggregatesFrom(
-        cleaned.filter { it.name.isNotBlank() && it.servingSizeGrams > 0 },
-    )
-    val serving = agg?.servingSizeGrams ?: cleaned.sumOf { it.servingSizeGrams }
+    val cleaned = displayRows.filter { it.name.isNotBlank() || it.servingSizeGrams > 0 || it.hasNutrition() }
+    val named = cleaned.filter { it.name.isNotBlank() }
+    val weightUnknown = named.any { it.servingSizeGrams <= 0 }
+    val agg = ConstituentReconcile.aggregatesFrom(named)
+        ?.takeUnless { weightUnknown && named.none { row -> row.hasNutrition() } }
+    val serving = when {
+        weightUnknown -> 0.0
+        agg != null -> agg.servingSizeGrams
+        else -> cleaned.sumOf { it.servingSizeGrams }
+    }
     return Triple(cleaned, agg, serving)
 }
 
 internal data class ConstituentEditCommit(
     val bases: List<FoodConstituent>,
     val baseAggregate: ConstituentReconcile.Aggregate?,
+    /** Meal weight as shown / unscaled; 0 when unknown, so the serving stays as it is. */
     val displaySum: Double,
     val baseSum: Double,
 )
@@ -574,13 +624,11 @@ internal fun commitConstituentDisplayEdit(
     scale: Double,
 ): ConstituentEditCommit {
     val (cleaned, _, displaySum) = applyConstituentDisplayEdit(displayRows)
-    val bases = if (scale == 0.0 || kotlin.math.abs(scale - 1.0) < 1e-9) {
+    val scaled = if (scale == 0.0 || kotlin.math.abs(scale - 1.0) < 1e-9) {
         cleaned
     } else {
         ConstituentReconcile.scaleAll(cleaned, 1.0 / scale)
     }
-    val named = bases.filter { it.name.isNotBlank() && it.servingSizeGrams > 0 }
-    val baseAgg = ConstituentReconcile.aggregatesFrom(named)
-    val baseSum = baseAgg?.servingSizeGrams ?: bases.sumOf { it.servingSizeGrams }
+    val (bases, baseAgg, baseSum) = applyConstituentDisplayEdit(scaled)
     return ConstituentEditCommit(bases, baseAgg, displaySum, baseSum)
 }

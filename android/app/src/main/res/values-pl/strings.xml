@@ -427,8 +427,21 @@
     <string name="home_menu_grounded">Potwierdzone</string>
     <string name="food_search_sheet_title">Przeszukaj bazy żywności</string>
     <string name="food_search_placeholder">np. jogurt grecki, mleko, twaróg</string>
+    <string name="add_food_analyze_query">Analizuj „%1$s” z AI</string>
+    <string name="cd_analyze_with_ai">Analizuj z AI</string>
     <string name="food_search_source_off">Open Food Facts</string>
     <string name="add_food_off_unreachable">Open Food Facts jest teraz niedostępny. Zapisane i offline wyniki nadal się wyświetlają.</string>
+    <string name="add_food_select">Zaznacz</string>
+    <string name="add_food_select_hint">Stuknij produkty, aby je zaznaczyć.</string>
+    <string name="add_food_select_no_database">Produkty z baz danych wymagają sprawdzenia porcji, więc nie można ich tutaj zaznaczyć.</string>
+    <string name="add_food_select_combine">Połącz w posiłek</string>
+    <string name="add_food_select_failed">Nie udało się zapisać zaznaczonych produktów</string>
+    <plurals name="foods_logged">
+        <item quantity="one">Zapisano %1$d produkt</item>
+        <item quantity="few">Zapisano %1$d produkty</item>
+        <item quantity="many">Zapisano %1$d produktów</item>
+        <item quantity="other">Zapisano %1$d produktu</item>
+    </plurals>
     <string name="add_food_off_no_match">Open Food Facts nie zwróciło wyników dla tego wyszukiwania.</string>
     <string name="food_search_source_usda">USDA</string>
     <string name="food_search_source_swiss">Szwajcarska</string>
@@ -458,6 +471,8 @@
     <string name="unit_fl_oz">fl oz</string>
     <string name="water_custom_short">Własne</string>
     <string name="cd_log_water">Dodaj wodę</string>
+    <string name="cd_log_water_amount">Dodaj %1$s wody</string>
+    <string name="water_logged">Zapisano wodę: %1$s</string>
     <string name="water">Woda</string>
     <string name="water_log_title">Dodaj wodę</string>
     <string name="water_how_much">Ile wody?</string>
@@ -482,6 +497,9 @@
     <string name="note_char_count">%1$d / %2$d</string>
 
     <string name="home_food_removed">Usunięto jedzenie</string>
+    <string name="entry_duplicated">Kopię zapisano na dziś</string>
+    <string name="recipe_deleted">Usunięto przepis</string>
+    <string name="history_entry_deleted">Usunięto wpis</string>
     <string name="home_day_type_switched">Zmieniono typ dnia</string>
     <string name="action_undo">Cofnij</string>
     <string name="action_save_to_favorites">Zapisz do ulubionych</string>
@@ -607,6 +625,8 @@
 
     <!-- Food sheets shared primitives -->
     <string name="sheet_food_details">Szczegóły produktu</string>
+    <string name="photo_portion_label">Szacunek ze zdjęcia</string>
+    <string name="photo_portion_cd">%1$s szacowanej porcji</string>
     <string name="sheet_serving">Porcja</string>
     <string name="sheet_constituents">Składniki</string>
     <string name="sheet_constituents_count">Składniki (%1$d)</string>
@@ -665,23 +685,14 @@
 
     <!-- Multi-photo capture sheet -->
     <string name="meal_photos_title">Przed analizą</string>
-    <string name="meal_photos_subtitle">Dodaj krótką notatkę i opcjonalnie drugie zdjęcie (np. etykietę), a następnie stuknij Analizuj. AI startuje dopiero po Twoim potwierdzeniu.</string>
-    <string name="meal_photos_subtitle_note_optional">Dodaj kolejne zdjęcie lub wskazówkę, jeśli chcesz, a następnie Analizuj. AI startuje dopiero po Twoim potwierdzeniu.</string>
     <string name="meal_photos_count">%1$d z 10 zdjęć</string>
     <string name="meal_photos_add_photo">Dodaj zdjęcie</string>
     <string name="meal_photos_add_label">Dodaj etykietę</string>
     <string name="meal_photos_add_from_library">Dodaj zdjęcia</string>
     <string name="meal_photos_note_section">Co to jest?</string>
-    <string name="meal_photos_skip_note">Pomiń notatkę i analizuj</string>
-    <string name="meal_photos_dont_ask_note">Nie pytaj więcej o notatkę</string>
-    <string name="meal_photos_confirm_title">Analizować teraz?</string>
-    <string name="meal_photos_confirm_no_note">Brak notatki. Szacunki AI są mniej dokładne bez ilości lub opisu. Kontynuować mimo to?</string>
-    <string name="meal_photos_confirm_one_photo">Tylko jedno zdjęcie. Drugie ujęcie (inny kąt lub etykieta) często pomaga. Kontynuować z jednym zdjęciem?</string>
-    <string name="meal_photos_confirm_sparse">Brak notatki i tylko jedno zdjęcie. Dodaj wskazówkę lub zdjęcie etykiety dla lepszego szacunku albo kontynuuj mimo to?</string>
-    <string name="meal_photos_confirm_continue">Analizuj mimo to</string>
-    <string name="meal_photos_confirm_back">Kontynuuj edycję</string>
-    <string name="settings_photo_note_prompt">Pytaj o notatkę do zdjęcia</string>
-    <string name="settings_photo_note_prompt_footer">Gdy włączone, dodawanie ze zdjęcia podświetla pole notatki przed Analizuj. Nadal możesz potwierdzić i kontynuować bez notatki.</string>
+    <string name="meal_photos_note_hint">Najbardziej pomagają przybliżone ilości, np. 2 jajka, 1 łyżka oleju.</string>
+    <string name="settings_photo_express">Analizuj zaraz po zrobieniu zdjęcia</string>
+    <string name="settings_photo_express_footer">Pomija ekran notatki dla zdjęć z aparatu zrobionych z ekranu Dodaj jedzenie i przez skrót Aparat. Tekst z pola na ekranie Dodaj jedzenie jest wysyłany jako notatka. Zdjęcia z galerii i udostępnione nadal otwierają ekran notatki.</string>
     <string name="meal_photo_cd">Zdjęcie %1$d</string>
     <string name="action_remove">Usuń</string>
 
@@ -714,6 +725,18 @@
     <string name="analysis_queue_hours_ago">%1$d godz. temu</string>
     <string name="analysis_queue_days_ago">%1$d dni temu</string>
     <string name="analysis_queue_on_day">na dzień</string>
+    <string name="analysis_row_running">Analizowanie</string>
+    <string name="analysis_row_running_more">Analizowanie · oczekujące: %1$d</string>
+    <string name="analysis_row_waiting">Rozpocznie się po bieżącej analizie</string>
+    <string name="analysis_row_more">%1$s · jeszcze %2$d</string>
+    <string name="analysis_continue_in_background">Kontynuuj w tle</string>
+    <string name="analysis_keep_for_later">Zachowaj na później</string>
+    <string name="analysis_ready_snackbar">Gotowe do sprawdzenia: %1$s</string>
+    <string name="analysis_review_action">Sprawdź</string>
+    <string name="analysis_cancelled_snackbar">Analiza anulowana. Pozostaje w kolejce.</string>
+    <string name="analysis_interrupted">Aplikacja została zamknięta przed końcem analizy.</string>
+    <string name="cd_cancel_analysis">Anuluj analizę</string>
+    <string name="cd_discard_analysis_result">Odrzuć wynik</string>
     <!-- Voice input sheet -->
     <string name="voice_listening">Słucham...</string>
     <string name="voice_tap_to_start">Stuknij mikrofon, aby rozpocząć</string>
@@ -733,6 +756,28 @@
     <string name="saved_meals_no_logs">Brak zalogowanych produktów</string>
     <string name="saved_meals_no_favorites">Brak ulubionych\nPrzesuń w prawo dowolny produkt, aby go dodać</string>
     <string name="saved_meals_count_format">Zalogowano %1$d×</string>
+    <string name="change_meal_title">Zmień posiłek</string>
+    <string name="change_meal_used_before">Używane wcześniej</string>
+    <string name="change_meal_empty">Dodaj składnik, aby zapisać ten posiłek.</string>
+    <string name="change_meal_name_with">%1$s + %2$s</string>
+    <string name="change_meal_name_without">%1$s (bez: %2$s)</string>
+    <string name="change_meal_ai_hint">Banan zamiast jagód</string>
+    <string name="change_meal_ai_apply">Zmień</string>
+    <string name="change_meal_ai_review">Sprawdź składniki, a następnie stuknij Dodaj.</string>
+    <string name="cd_change_meal">Zmień przed zapisaniem</string>
+    <string name="cd_add_named_ingredient">Dodaj: %1$s</string>
+    <string name="cd_remove_named_ingredient">Usuń: %1$s</string>
+    <string name="cd_amount_of_ingredient">Ilość: %1$s</string>
+    <string name="ingredient_picker_manual">Wprowadź ręcznie</string>
+    <string name="saved_row_usual_now">Zwykle o tej porze</string>
+    <string name="cd_show_variants">Pokaż warianty</string>
+    <string name="cd_hide_variants">Ukryj warianty</string>
+    <plurals name="saved_row_more_variants">
+        <item quantity="one">Jeszcze %1$d wariant</item>
+        <item quantity="few">Jeszcze %1$d warianty</item>
+        <item quantity="many">Jeszcze %1$d wariantów</item>
+        <item quantity="other">Jeszcze %1$d wariantu</item>
+    </plurals>
     <string name="saved_meals_log_action">Dodaj</string>
     <string name="saved_meals_remove_favorite">Usuń z ulubionych</string>
     <string name="saved_meals_move_up">Przesuń w górę</string>
@@ -1219,7 +1264,6 @@
     <string name="queue_run_with">Uruchom z…</string>
     <string name="queue_last_attempt">Ostatnia próba: %1$s · %2$s</string>
     <string name="queue_run_with_direct_note">„%1$s” użyto bezpośrednio — profil zapasowy został pominięty.</string>
-    <string name="queue_run_refused_busy">Inna analiza jest już uruchomiona. Poczekaj na jej zakończenie, a następnie uruchom wpis ponownie.</string>
 
     <string name="settings_health_connect">Health Connect</string>
     <string name="settings_manage_health_access">Zarządzaj dostępem Health Connect</string>
@@ -1694,7 +1738,10 @@
     <string name="edit_icon_photo_failed">Nie udało się odczytać tego zdjęcia</string>
     <string name="edit_reprocess_hint">Opisz korektę, np. duża miska, smażone na maśle, mleko owsiane zamiast krowiego</string>
     <string name="edit_reprocess_explain">AI przeliczy nazwę, porcję, kalorie i makroskładniki z Twojej notatki. Przejrzyj zmiany, a następnie stuknij Zapisz.</string>
+    <string name="edit_reprocess_photo_outdated">Składniki zostały zmienione, więc zdjęcie nie jest używane.</string>
     <string name="edit_reprocess">Popraw z AI</string>
+    <string name="action_duplicate">Duplikuj</string>
+    <string name="edit_copy_to_day">Kopiuj na inny dzień</string>
     <string name="edit_reprocessing">Poprawianie…</string>
     <string name="edit_reprocessing_failed">Korekta nie powiodła się</string>
     <string name="edit_reprocess_diff_title">Co się zmieniło</string>
@@ -1706,6 +1753,9 @@
     <string name="edit_ai_mode_reanalyze">Analizuj ponownie</string>
     <string name="edit_ai_mode_recalculate">Przelicz ponownie</string>
     <string name="edit_ai_missing_line">Brakuje: %1$s</string>
+    <string name="camera_permission_denied_title">Brak dostępu do aparatu</string>
+    <string name="camera_permission_denied_photo">Zezwól na dostęp do aparatu w ustawieniach aplikacji lub wybierz zdjęcie z galerii.</string>
+    <string name="camera_permission_denied_barcode">Zezwól na dostęp do aparatu w ustawieniach aplikacji, aby skanować kody kreskowe.</string>
     <plurals name="edit_ai_missing_values">
         <item quantity="one">Brakuje %1$d wartości</item>
         <item quantity="few">Brakuje %1$d wartości</item>
@@ -1737,6 +1787,11 @@
     <string name="error_failed_input_missing">Nie udało się przywrócić zapisanego wejścia. Zrób nowe zdjęcie.</string>
     <string name="error_barcode_lookup_failed">Wyszukiwanie kodu kreskowego nie powiodło się</string>
     <string name="barcode_add_to_off">Dodaj do Open Food Facts</string>
+    <string name="barcode_not_found_title">Nie znaleziono produktu</string>
+    <string name="barcode_not_found_body">Open Food Facts nie ma jeszcze tego kodu kreskowego. Mimo to możesz zapisać produkt:</string>
+    <string name="barcode_scan_again">Zeskanuj ponownie</string>
+    <string name="barcode_photograph_label">Zrób zdjęcie etykiety</string>
+    <string name="barcode_enter_manually">Wprowadź ręcznie</string>
     <string name="error_search_food_failed">Nie udało się wczytać tego produktu. Spróbuj ponownie.</string>
     <string name="error_ai_suggestion">Nie udało się wczytać sugestii AI.</string>
     <string name="finish_onboarding_hint">Najpierw ukończ onboarding, aby porównać ten posiłek z dziennymi celami.</string>
@@ -2629,12 +2684,6 @@ makro rebalansowane do nowej sumy kalorii</string>
         <item>obiad</item>
         <item>kolacja</item>
         <item>harmonogram</item>
-    </string-array>
-    <string-array name="settings_search_kw_photo_note_prompt">
-        <item>zdjęcie</item>
-        <item>pytaj</item>
-        <item>notatka</item>
-        <item>opisz</item>
     </string-array>
     <string-array name="settings_search_kw_meal_constituents">
         <item>składniki</item>

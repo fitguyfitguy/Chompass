@@ -777,7 +777,6 @@
     <string name="queue_run_with">Запустить через…</string>
     <string name="queue_last_attempt">Последняя попытка: %1$s · %2$s</string>
     <string name="queue_run_with_direct_note">«%1$s» использован напрямую — резервный профиль пропущен.</string>
-    <string name="queue_run_refused_busy">Другой анализ уже выполняется. Дождитесь его завершения, а затем снова запустите запись.</string>
     <string name="widget_all_metrics_label">Chompass Сегодня</string>
     <string name="widget_all_metrics_description">Смотри калории, белки, углеводы и жиры за сегодня в одном виджете.</string>
     <string name="settings_needs_health_connect">Требуется Health Connect</string>
@@ -1439,17 +1438,7 @@
     <string name="manual_active_subtitle">Добавь сожжённые калории с прогулки, поездки или тренировки. Они расширяют сегодняшний бюджет, когда включено «Добавлять активный расход».</string>
     <string name="manual_active_title">Записать активный расход</string>
     <string name="meal_photos_add_label">Добавить этикетку</string>
-    <string name="meal_photos_confirm_back">Продолжить редактирование</string>
-    <string name="meal_photos_confirm_continue">Всё равно анализировать</string>
-    <string name="meal_photos_confirm_no_note">Заметки пока нет. Оценки ИИ менее точны без количества или описания. Всё равно продолжить?</string>
-    <string name="meal_photos_confirm_one_photo">Только одно фото. Второй снимок (другой ракурс или этикетка) часто помогает. Продолжить с одним фото?</string>
-    <string name="meal_photos_confirm_sparse">Нет заметки и только одно фото. Добавь подсказку или фото этикетки для лучшей оценки или продолжи.</string>
-    <string name="meal_photos_confirm_title">Анализировать сейчас?</string>
-    <string name="meal_photos_dont_ask_note">Больше не спрашивать про заметку</string>
     <string name="meal_photos_note_section">Что это?</string>
-    <string name="meal_photos_skip_note">Пропустить заметку и анализировать</string>
-    <string name="meal_photos_subtitle">Добавь короткую заметку и при желании второе фото (напр. этикетку), затем нажми «Анализ». ИИ запускается только после подтверждения.</string>
-    <string name="meal_photos_subtitle_note_optional">При желании добавь ещё фото или подсказку, затем «Анализ». ИИ запускается только после подтверждения.</string>
     <string name="on_device_model_accuracy_notice">Эти модели менее точны, чем облачный ИИ. Возможны неверные калории, пропущенные позиции или слабое распознавание фото, особенно с меньшей моделью E2B. Облачные провайдеры остаются рекомендуемым вариантом для надёжной записи.</string>
     <string name="on_device_model_device_notice">Проверено на Pixel 9a (GrapheneOS). Другие устройства, особенно с более слабым или не-Tensor железом, ещё не проверены и могут работать медленнее или не поддерживаться; облачный провайдер там надёжнее.</string>
     <string name="on_device_model_loaded">Модель загружена. Готова к использованию.</string>
@@ -1485,8 +1474,6 @@
     <string name="settings_offline_index_wifi_only">Загружать только по Wi-Fi</string>
     <string name="settings_offline_index_wifi_only_desc">Загрузки пакетов ждут соединения без тарификации, если вы не отключите это.</string>
     <string name="settings_offline_index_license_footer">Данные пакетов: Open Food Facts (Open Database Licence) и USDA FoodData Central (общественное достояние). Пакеты загружаются один раз со страницы релизов проекта; сканирование больше никуда не обращается. Нажмите на загруженный пакет, чтобы удалить его.</string>
-    <string name="settings_photo_note_prompt">Спрашивать заметку к фото</string>
-    <string name="settings_photo_note_prompt_footer">Если включено, при записи по фото поле заметки выделяется перед «Анализ». Можно подтвердить и продолжить без заметки.</string>
     <string name="settings_progress_default_range">Диапазон по умолчанию в «Прогресс»</string>
     <string name="food_search_sheet_title">Поиск в базах продуктов</string>
     <string name="food_search_placeholder">напр. греческий йогурт, Milch, quark</string>
@@ -2683,12 +2670,6 @@
         <item>обед</item>
         <item>ужин</item>
         <item>расписание</item>
-    </string-array>
-    <string-array name="settings_search_kw_photo_note_prompt">
-        <item>фото</item>
-        <item>спрашивать</item>
-        <item>заметка</item>
-        <item>описание</item>
     </string-array>
     <string-array name="settings_search_kw_meal_constituents">
         <item>ингредиенты</item>

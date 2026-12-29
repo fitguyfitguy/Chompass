@@ -48,7 +48,11 @@ data class RecipeIngredient(
     val baseFolate: Double? = null,
     val baseOmega3: Double? = null,
     val baseCaffeine: Double? = null,
+    /** Weight at 1x when known. Local only: the recipe wire does not carry it. */
+    val baseGrams: Double? = null,
 ) {
+    /** Weight at the current [quantityScale]; null when it was never recorded. */
+    val grams: Double? get() = baseGrams?.takeIf { it > 0 }?.times(quantityScale)
     val calories: Int get() = (baseCalories * quantityScale).roundToInt()
     val protein: Double get() = baseProtein * quantityScale
     val carbs: Double get() = baseCarbs * quantityScale
@@ -113,6 +117,7 @@ data class RecipeIngredient(
             baseFolate = entry.folate,
             baseOmega3 = entry.omega3,
             baseCaffeine = entry.caffeine,
+            baseGrams = entry.portionGrams(),
         )
     }
 
@@ -291,6 +296,22 @@ data class Recipe(
      */
     val logsAsNamedMeal: Boolean get() = true
 
+    /**
+     * Weight of one ingredient, or null. An imported "50 g" counts only when the
+     * recipe is one serving: otherwise the amount belongs to the whole pot.
+     */
+    private fun knownGrams(ingredient: RecipeIngredient): Double? {
+        ingredient.grams?.let { return it }
+        if (servingsPerRecipe != null && servingsPerRecipe != 1.0) return null
+        val perUnit = when (ingredient.unitText?.trim()?.lowercase()) {
+            "g", "gram", "grams", "gramm" -> 1.0
+            "kg", "kilogram", "kilograms", "kilogramm" -> 1000.0
+            else -> return null
+        }
+        val amount = ingredient.amountText?.trim()?.replace(',', '.')?.toDoubleOrNull() ?: return null
+        return (amount * perUnit * ingredient.quantityScale).takeIf { it > 0 }
+    }
+
     fun toNamedMealEntry(logDate: Instant, mealType: String = this.mealType): FoodEntry {
         val constituents = ingredients.map { ing ->
             FoodConstituent(
@@ -299,7 +320,8 @@ data class Recipe(
                 protein = ing.protein,
                 carbs = ing.carbs,
                 fat = ing.fat,
-                servingSizeGrams = 0.0,
+                // 0 g means "weight unknown" (see commitConstituentDisplayEdit).
+                servingSizeGrams = knownGrams(ing) ?: 0.0,
                 emoji = ing.emoji,
                 sugar = ing.sugar,
                 addedSugar = ing.addedSugar,
@@ -337,6 +359,8 @@ data class Recipe(
             source = FoodSource.MANUAL,
             mealType = mealType,
             recipeLogId = null,
+            servingSizeGrams = constituents.takeIf { rows -> rows.isNotEmpty() && rows.all { it.servingSizeGrams > 0 } }
+                ?.sumOf { it.servingSizeGrams },
             constituents = constituents,
         )
         return totalMicros.applyTo(entry)

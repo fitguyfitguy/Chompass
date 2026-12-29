@@ -169,6 +169,10 @@ fun FoodResultSheet(
     partial: PartialFoodAnalysis? = null,
     /** False while AI (or unit inference) is in flight — fields and Log stay locked. */
     analysisReady: Boolean = analysis != null,
+    /** Hides the sheet while the analysis goes on; null when it cannot leave the foreground. */
+    onBackground: (() -> Unit)? = null,
+    /** Stops the running analysis. Only used together with [onBackground]. */
+    onCancelAnalysis: () -> Unit = {},
     imageCount: Int = if (imageBytes != null) 1 else 0,
     onWhatIfSuggestion: (suspend (FoodEntry) -> String)? = null,
     onReanalyzeWithTip: ((note: String?, confirmedPortionGrams: Double?) -> Unit)? = null,
@@ -278,6 +282,8 @@ fun FoodResultSheet(
     }
     var servingGrams by remember(effectiveAnalysis) { mutableStateOf(entryBaseServing) }
     var baseServingGrams by remember(effectiveAnalysis) { mutableStateOf(entryBaseServing) }
+    // The full AI portion; unlike the base it survives baking on nutrition unlock.
+    var portionReferenceGrams by remember(effectiveAnalysis) { mutableStateOf(entryBaseServing) }
     // True once the user changed the serving (weight/quantity): on an entry
     // without a recorded serving the corrected weight then records as the new
     // serving without scaling macros (Codeberg #10 follow-up).
@@ -508,6 +514,7 @@ fun FoodResultSheet(
         )
     )
     var whatIfEntry by remember { mutableStateOf<FoodEntry?>(null) }
+    val toBackground = onBackground?.takeIf { !analysisReady }
 
     val busyPrimaryLabel = when {
         inferringUnits -> stringResource(R.string.entry_analysis_busy_units)
@@ -529,9 +536,9 @@ fun FoodResultSheet(
         tipNote.isNotBlank()
 
     ChompassBottomSheet(
-        onDismiss = { if (!isSaving) onDismiss() },
+        onDismiss = { if (!isSaving) (toBackground ?: onDismiss)() },
         sheetState = rememberChompassSheetState(
-            busy = isSaving || !analysisReady,
+            busy = isSaving || (!analysisReady && toBackground == null),
             // Maintainer decision 2026-08-18: stock m3 1.4 thresholds dismiss
             // on a gentle swipe (velocity 125 dp/s). Raised twice on device:
             // a read-only scroll gesture must spring back; dismissal needs a
@@ -630,7 +637,8 @@ fun FoodResultSheet(
         ) {
             SheetReviewToolbar(
                 title = stringResource(R.string.sheet_review_food),
-                onCancel = { if (!isSaving) onDismiss() },
+                // Cancel stops a running analysis; swiping down only hides it.
+                onCancel = { if (!isSaving) (if (toBackground != null) onCancelAnalysis else onDismiss)() },
             )
 
             WithoutOverscroll {
@@ -989,6 +997,20 @@ fun FoodResultSheet(
                     onQuantityEditingDone = resolveServingDraft,
                 )
             }
+            if (analysisReady && PhotoPortion.appliesTo(source, mealTypeFromSavedMeal, portionPreConfirmed)) {
+                item {
+                    PhotoPortionRow(
+                        selected = PhotoPortion.selected(portionReferenceGrams, servingGrams, selectedServingOption),
+                        // Unlocked nutrition values do not scale with the amount.
+                        enabled = !nutritionUnlocked,
+                        onSelect = { portion ->
+                            servingQuantityText =
+                                PhotoPortion.quantityText(portionReferenceGrams, portion, selectedServingOption)
+                            resolveServingDraft()
+                        },
+                    )
+                }
+            }
             if (nutritionUnlocked) {
                 item {
                     Text(
@@ -1150,6 +1172,7 @@ fun FoodResultSheet(
                         scale,
                     ),
                     optionalGoals = optionalGoals,
+                    mealForBaseRow = { previewEntry() },
                     expanded = constituentsExpanded,
                     onExpandedChange = { if (analysisReady) constituentsExpanded = it },
                     onRowsChange = { displayRows ->
@@ -1167,6 +1190,9 @@ fun FoodResultSheet(
                             fatTouched = true
                         }
                         if (commit.baseSum > 0) {
+                            portionReferenceGrams = PhotoPortion.referenceAfterIngredientEdit(
+                                portionReferenceGrams, servingGrams, commit.displaySum,
+                            )
                             baseServingGrams = commit.baseSum
                             servingGrams = commit.displaySum
                             servingTouched = true
@@ -1273,6 +1299,7 @@ fun FoodResultSheet(
                 // in the text slot; with a progressive meal in progress that
                 // slot is "add next" and favorites save is not offered.
                 textActionLabel = when {
+                    toBackground != null -> stringResource(R.string.analysis_continue_in_background)
                     onAddToProgressiveMeal != null && analysisReady && !isSaving ->
                         stringResource(R.string.progressive_meal_add_next)
                     // Reviewed saved template → fix it in the library (Codeberg #142).
@@ -1283,6 +1310,7 @@ fun FoodResultSheet(
                     else -> null
                 },
                 onTextAction = when {
+                    toBackground != null -> toBackground
                     onAddToProgressiveMeal != null && analysisReady -> {
                         { commitAddNext() }
                     }

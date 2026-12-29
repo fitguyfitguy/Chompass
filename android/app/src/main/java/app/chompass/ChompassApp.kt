@@ -266,6 +266,9 @@ class AppContainer(app: ChompassApp) {
     val imageStore = FoodImageStore(app)
     /** Analysis queue + prompt history (Codeberg #53): run failed/staged prompts later. */
     val analysisQueue = AnalysisQueueStore(app)
+
+    /** Queue entries an open Home is running or holds in line; other waiting ones were interrupted. */
+    val liveAnalyses: MutableSet<java.util.UUID> = java.util.concurrent.ConcurrentHashMap.newKeySet()
     val notifications = NotificationService(app)
     val health = HealthConnectManager(app)
     val homeActivityReader = HomeActivityReader(health, prefs)
@@ -413,8 +416,8 @@ class AppContainer(app: ChompassApp) {
     )
 
     /**
-     * App-scoped flag set by [HomeViewModel] while a food analysis request is
-     * in flight. The bottom nav reads this so the bar can hide during the
+     * App-scoped flag set by [HomeViewModel] while the Log sheet shows a food
+     * analysis request in flight. The bottom nav reads this so the bar can hide during the
      * AnalyzingOverlay (matches iOS, where the analyzing sheet covers the
      * tab bar).
      */

@@ -260,7 +260,8 @@ function toCompositeEntry(d, opts, mealType, mealName) {
     mealType,
     date: opts.date,
     time: opts.time,
-    quantityG: agg.servingSizeGrams,
+    // One unknown weight makes the sum meaningless.
+    quantityG: constituents.every((c) => c.servingSizeGrams > 0) ? agg.servingSizeGrams : null,
     servingUnitOptions: [],
     selectedServingUnit: null,
     selectedServingQuantity: null,

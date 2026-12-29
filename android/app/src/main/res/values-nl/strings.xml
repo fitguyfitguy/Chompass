@@ -311,6 +311,8 @@
 
     <!-- Food sheets shared primitives -->
     <string name="sheet_food_details">Voedingsdetails</string>
+    <string name="photo_portion_label">Fotoschatting</string>
+    <string name="photo_portion_cd">%1$s van de geschatte portie</string>
     <string name="sheet_serving">Portie</string>
     <string name="sheet_nutrition">Voeding</string>
     <string name="sheet_meal">Maaltijd</string>
@@ -355,6 +357,26 @@
     <string name="saved_meals_no_logs">Nog geen voedsel geregistreerd</string>
     <string name="saved_meals_no_favorites">Nog geen favorieten\nVeeg naar rechts op een gerecht om het toe te voegen</string>
     <string name="saved_meals_count_format">%1$d× geregistreerd</string>
+    <string name="change_meal_title">Maaltijd wijzigen</string>
+    <string name="change_meal_used_before">Eerder gebruikt</string>
+    <string name="change_meal_empty">Voeg een ingrediënt toe om deze maaltijd te loggen.</string>
+    <string name="change_meal_name_with">%1$s met %2$s</string>
+    <string name="change_meal_name_without">%1$s zonder %2$s</string>
+    <string name="change_meal_ai_hint">Banaan in plaats van bessen</string>
+    <string name="change_meal_ai_apply">Wijzigen</string>
+    <string name="change_meal_ai_review">Controleer de ingrediënten en tik op Loggen.</string>
+    <string name="cd_change_meal">Wijzigen vóór het loggen</string>
+    <string name="cd_add_named_ingredient">%1$s toevoegen</string>
+    <string name="cd_remove_named_ingredient">%1$s verwijderen</string>
+    <string name="cd_amount_of_ingredient">Hoeveelheid %1$s</string>
+    <string name="ingredient_picker_manual">Handmatig invoeren</string>
+    <string name="saved_row_usual_now">Gebruikelijk rond deze tijd</string>
+    <string name="cd_show_variants">Varianten tonen</string>
+    <string name="cd_hide_variants">Varianten verbergen</string>
+    <plurals name="saved_row_more_variants">
+        <item quantity="one">Nog %1$d variant</item>
+        <item quantity="other">Nog %1$d varianten</item>
+    </plurals>
     <string name="saved_meals_remove_favorite">Favoriet verwijderen</string>
     <string name="saved_meals_move_up">Omhoog</string>
     <string name="saved_meals_move_down">Omlaag</string>
@@ -642,7 +664,6 @@
     <string name="queue_run_with">Uitvoeren met…</string>
     <string name="queue_last_attempt">Laatst geprobeerd: %1$s · %2$s</string>
     <string name="queue_run_with_direct_note">„%1$s“ werd rechtstreeks gebruikt — het reserveprofiel werd overgeslagen.</string>
-    <string name="queue_run_refused_busy">Er wordt al een andere analyse uitgevoerd. Wacht tot die klaar is en voer de invoer opnieuw uit.</string>
     <string name="widget_all_metrics_label">Chompass Vandaag</string>
     <string name="widget_all_metrics_description">Bekijk de calorieën, eiwitten, koolhydraten en vetten van vandaag in één widget.</string>
     <string name="settings_needs_health_connect">Vereist Health Connect</string>
@@ -724,17 +745,10 @@
     <string name="manual_active_subtitle">Voeg verbrande calorieën van een wandeling, rit of workout toe. Ze vergroten het budget van vandaag wanneer „Actieve verbranding toevoegen“ aan staat.</string>
     <string name="manual_active_title">Actieve verbranding loggen</string>
     <string name="meal_photos_add_label">Etiket toevoegen</string>
-    <string name="meal_photos_confirm_back">Verder bewerken</string>
-    <string name="meal_photos_confirm_continue">Toch analyseren</string>
-    <string name="meal_photos_confirm_no_note">Nog geen notitie. AI-schattingen zijn minder nauwkeurig zonder hoeveelheden of beschrijving. Toch doorgaan?</string>
-    <string name="meal_photos_confirm_one_photo">Slechts één foto. Een tweede (andere hoek of voedingswaardenetiket) helpt vaak. Doorgaan met één foto?</string>
-    <string name="meal_photos_confirm_sparse">Geen notitie en slechts één foto. Voeg een tip of etiketfoto toe voor een betere schatting, of ga toch door?</string>
-    <string name="meal_photos_confirm_title">Nu analyseren?</string>
-    <string name="meal_photos_dont_ask_note">Niet meer om een notitie vragen</string>
     <string name="meal_photos_note_section">Wat is dit?</string>
-    <string name="meal_photos_skip_note">Notitie overslaan &amp; analyseren</string>
-    <string name="meal_photos_subtitle">Voeg een korte notitie en optioneel een tweede foto toe (bijv. voedingswaardenetiket), tik dan op Analyseren. AI start pas na je bevestiging.</string>
-    <string name="meal_photos_subtitle_note_optional">Voeg desgewenst een extra foto of tip toe, daarna Analyseren. AI start pas na je bevestiging.</string>
+    <string name="meal_photos_note_hint">Globale hoeveelheden helpen het meest, bijv. 2 eieren, 1 el olie.</string>
+    <string name="settings_photo_express">Direct na het maken van een foto analyseren</string>
+    <string name="settings_photo_express_footer">Slaat het notitiescherm over bij camerafoto\'s via Voeding toevoegen en de snelkoppeling Camera. Tekst in het veld van Voeding toevoegen wordt als notitie verzonden. Foto\'s uit de galerij en gedeelde foto\'s openen nog steeds het notitiescherm.</string>
     <string name="meal_photos_title">Voor analyseren</string>
     <string name="on_device_model_accuracy_notice">Deze modellen zijn niet zo nauwkeurig als cloud-AI. Verwacht verkeerde calorieën, gemiste items of zwakke fotolezingen, vooral met het kleinere E2B-model. Cloudproviders blijven de aanbevolen standaard voor betrouwbaar loggen.</string>
     <string name="on_device_model_device_notice">Getest op Pixel 9a (GrapheneOS). Andere apparaten, vooral goedkopere of zonder Tensor-hardware, zijn nog niet gevalideerd en kunnen trager zijn of niet ondersteund worden; een cloudprovider is daar een veiliger standaard.</string>
@@ -771,8 +785,6 @@
     <string name="settings_offline_index_wifi_only">Alleen via wifi downloaden</string>
     <string name="settings_offline_index_wifi_only_desc">Downloads wachten op een verbinding zonder datalimiet, tenzij je dit uitschakelt.</string>
     <string name="settings_offline_index_license_footer">Pakketgegevens: Open Food Facts (Open Database Licentie) en USDA FoodData Central (publiek domein). Pakketten worden één keer gedownload van de releasepagina van dit project; scans vragen nergens anders. Tik op een gedownload pakket om het te verwijderen.</string>
-    <string name="settings_photo_note_prompt">Om fotonotitie vragen</string>
-    <string name="settings_photo_note_prompt_footer">Indien aan, markeert foto-invoer het notitieveld vóór Analyseren. Je kunt nog steeds bevestigen en doorgaan zonder notitie.</string>
     <string name="settings_progress_default_range">Standaardperiode voortgang</string>
     <string name="about_app_version">Appversie</string>
     <string name="about_asset_credits">Open source en assets</string>
@@ -823,6 +835,18 @@
     <string name="analysis_queue_hours_ago">%1$d u geleden</string>
     <string name="analysis_queue_days_ago">%1$d d geleden</string>
     <string name="analysis_queue_on_day">voor</string>
+    <string name="analysis_row_running">Wordt geanalyseerd</string>
+    <string name="analysis_row_running_more">Wordt geanalyseerd · %1$d in de wachtrij</string>
+    <string name="analysis_row_waiting">Start na de huidige analyse</string>
+    <string name="analysis_row_more">%1$s · nog %2$d</string>
+    <string name="analysis_continue_in_background">Doorgaan op de achtergrond</string>
+    <string name="analysis_keep_for_later">Bewaren voor later</string>
+    <string name="analysis_ready_snackbar">Klaar om te bekijken: %1$s</string>
+    <string name="analysis_review_action">Bekijken</string>
+    <string name="analysis_cancelled_snackbar">Analyse geannuleerd. Blijft in de wachtrij.</string>
+    <string name="analysis_interrupted">De app werd gesloten voordat de analyse klaar was.</string>
+    <string name="cd_cancel_analysis">Analyse annuleren</string>
+    <string name="cd_discard_analysis_result">Resultaat verwerpen</string>
     <string name="action_retry">Opnieuw</string>
     <string name="action_show">Toon</string>
     <string name="action_undo">Herstel</string>
@@ -911,6 +935,8 @@
     <string name="cd_hold_to_record">Ingedrukt houden om op te nemen, tikken om te vergrendelen</string>
     <string name="cd_log">Loggen</string>
     <string name="cd_log_water">Water loggen</string>
+    <string name="cd_log_water_amount">%1$s water loggen</string>
+    <string name="water_logged">%1$s water gelogd</string>
     <string name="cd_move_down">Naar beneden</string>
     <string name="cd_move_up">Naar boven</string>
     <string name="cd_new_recipe">Nieuw recept</string>
@@ -965,15 +991,21 @@
     <string name="edit_note_placeholder">Notitie (optioneel)</string>
     <string name="edit_note_section">Notitie</string>
     <string name="edit_reprocess">Corrigeren met AI</string>
+    <string name="action_duplicate">Dupliceren</string>
+    <string name="edit_copy_to_day">Naar andere dag kopiëren</string>
     <string name="edit_reprocess_diff_row">%1$s: %2$s → %3$s</string>
     <string name="edit_reprocess_diff_title">Wat is er veranderd</string>
     <string name="edit_reprocess_explain">AI herberekent naam, portie, calorieën en macro\'s op basis van je notitie. Bekijk de wijzigingen en tik op Opslaan.</string>
+    <string name="edit_reprocess_photo_outdated">Je hebt de ingrediënten gewijzigd, dus de foto wordt niet gebruikt.</string>
     <string name="edit_reprocess_review_hint">Bekijk de bijgewerkte waarden hierboven en tik op Opslaan om ze te behouden.</string>
     <!-- Edit sheet: AI fill-missing modes -->
     <string name="edit_ai_mode_fill">Ontbrekende aanvullen</string>
     <string name="edit_ai_mode_reanalyze">Opnieuw analyseren</string>
     <string name="edit_ai_mode_recalculate">Opnieuw berekenen</string>
     <string name="edit_ai_missing_line">Ontbreekt: %1$s</string>
+    <string name="camera_permission_denied_title">Geen toegang tot de camera</string>
+    <string name="camera_permission_denied_photo">Sta cameratoegang toe in de app-instellingen of kies een foto uit je galerij.</string>
+    <string name="camera_permission_denied_barcode">Sta cameratoegang toe in de app-instellingen om barcodes te scannen.</string>
     <plurals name="edit_ai_missing_values">
         <item quantity="one">%1$d waarde ontbreekt</item>
         <item quantity="other">%1$d waarden ontbreken</item>
@@ -1000,6 +1032,11 @@
     <string name="error_analysis_failed">Analyse mislukt</string>
     <string name="error_barcode_lookup_failed">Barcode-opzoeking mislukt</string>
     <string name="barcode_add_to_off">Toevoegen aan Open Food Facts</string>
+    <string name="barcode_not_found_title">Product niet gevonden</string>
+    <string name="barcode_not_found_body">Open Food Facts kent deze barcode nog niet. Je kunt het product toch loggen:</string>
+    <string name="barcode_scan_again">Opnieuw scannen</string>
+    <string name="barcode_photograph_label">Etiket fotograferen</string>
+    <string name="barcode_enter_manually">Handmatig invoeren</string>
     <string name="error_failed_input_missing">Opgeslagen invoer kon niet worden hersteld. Maak een nieuwe foto.</string>
     <string name="error_invalid_json">Ongeldige JSON</string>
     <string name="error_search_food_failed">Dit voedsel kon niet worden geladen. Probeer het opnieuw.</string>
@@ -1032,6 +1069,8 @@
     <string name="export_to">Naar</string>
     <string name="finish_onboarding_hint">Voltooi eerst de onboarding om deze maaltijd met je dagelijkse doelen te vergelijken.</string>
     <string name="food_search_placeholder">bijv. Griekse yoghurt, melk, kwark</string>
+    <string name="add_food_analyze_query">\"%1$s\" analyseren met AI</string>
+    <string name="cd_analyze_with_ai">Analyseren met AI</string>
     <string name="food_search_sheet_title">Voedingsdatabases doorzoeken</string>
     <string name="food_search_source_swiss">Zwitsers</string>
     <string name="frame_large">Groot</string>
@@ -1139,6 +1178,9 @@
     <string name="home_first_photo_saved">Eerste foto opgeslagen</string>
     <string name="home_food_log">Voedingslogboek</string>
     <string name="home_food_removed">Voedsel verwijderd</string>
+    <string name="entry_duplicated">Kopie vandaag gelogd</string>
+    <string name="recipe_deleted">Recept verwijderd</string>
+    <string name="history_entry_deleted">Item verwijderd</string>
     <string name="home_day_type_switched">Dagtype gewijzigd</string>
     <string name="home_menu_barcode">Barcode</string>
     <string name="home_menu_copy_from_day">Kopiëren van dag</string>
@@ -1902,6 +1944,15 @@
     <string name="feet_inches_format">%1$d\' %2$d\"</string>
     <string name="food_search_source_off">Open Food Facts</string>
     <string name="add_food_off_unreachable">Open Food Facts is nu niet bereikbaar. Opgeslagen en offline resultaten worden nog steeds getoond.</string>
+    <string name="add_food_select">Selecteren</string>
+    <string name="add_food_select_hint">Tik op voedingsmiddelen om ze te selecteren.</string>
+    <string name="add_food_select_no_database">Bij voedingsmiddelen uit databases moet je de portie controleren, dus je kunt ze hier niet selecteren.</string>
+    <string name="add_food_select_combine">Combineren tot maaltijd</string>
+    <string name="add_food_select_failed">De geselecteerde voedingsmiddelen konden niet worden gelogd</string>
+    <plurals name="foods_logged">
+        <item quantity="one">%1$d voedingsmiddel gelogd</item>
+        <item quantity="other">%1$d voedingsmiddelen gelogd</item>
+    </plurals>
     <string name="add_food_off_no_match">Open Food Facts leverde geen treffers op voor deze zoekopdracht.</string>
     <string name="food_search_source_usda">USDA</string>
     <string name="ft_label_format">%1$d ft</string>
@@ -2584,12 +2635,6 @@ macro\'s opnieuw verdeeld over het nieuwe calorieëntotaal</string>
         <item>lunch</item>
         <item>diner</item>
         <item>schema</item>
-    </string-array>
-    <string-array name="settings_search_kw_photo_note_prompt">
-        <item>foto</item>
-        <item>vragen</item>
-        <item>notitie</item>
-        <item>beschrijven</item>
     </string-array>
     <string-array name="settings_search_kw_meal_constituents">
         <item>ingrediënten</item>

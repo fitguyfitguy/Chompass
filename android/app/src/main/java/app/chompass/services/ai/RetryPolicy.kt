@@ -7,6 +7,7 @@ import kotlinx.coroutines.withContext
 import okhttp3.Call
 import okhttp3.Headers
 import okhttp3.Response
+import okhttp3.ResponseBody
 import org.json.JSONObject
 import java.io.IOException
 import java.net.UnknownHostException
@@ -107,8 +108,9 @@ object RetryPolicy {
     internal suspend fun open(callFactory: () -> Call, retryDelaysMs: LongArray): Response {
         var lastMessage = "Request failed"
         for (attempt in 0..retryDelaysMs.size) {
+            val call = callFactory()
             val response = try {
-                callFactory().await()
+                call.await()
             } catch (io: IOException) {
                 if (isDnsMiss(io) && attempt < retryDelaysMs.size) {
                     delay(retryDelaysMs[attempt])
@@ -117,7 +119,9 @@ object RetryPolicy {
                 throw AiError.Network(io)
             }
 
-            if (response.isSuccessful) return response
+            if (response.isSuccessful) {
+                return response.newBuilder().body(OpenBody(call, response.body)).build()
+            }
 
             // Cap the buffered error body: an oversized (or hostile) body must
             // not be read in full just to parse one message string out of it.
@@ -164,6 +168,18 @@ object RetryPolicy {
             }
         }.getOrNull()
     }
+}
+
+/**
+ * An unread body that still knows its call. [await] stops watching for
+ * cancellation once the headers are in, so whoever reads the body has to abort
+ * the call itself.
+ */
+internal class OpenBody(val call: Call, private val body: ResponseBody) : ResponseBody() {
+    override fun contentType() = body.contentType()
+    override fun contentLength() = body.contentLength()
+    override fun source() = body.source()
+    override fun close() = body.close()
 }
 
 internal suspend fun Call.await(): Response = suspendCancellableCoroutine { cont ->

@@ -358,41 +358,58 @@ export function reconcileConstituents(meal, maxRelError = MAX_REL_ERROR) {
   return { ...meal, constituents: scaled };
 }
 
+/** @param {FoodConstituent} r */
+export const hasNutrition = (r) => r.calories > 0 || r.proteinG > 0 || r.carbsG > 0 || r.fatG > 0;
+
+/**
+ * Totals of edited rows, or null for "keep the meal's totals": imported recipes
+ * can list ingredients without weight or nutrition, and renaming one of those
+ * must not turn the meal into 0 kcal.
+ * @param {FoodConstituent[]} named
+ */
+function totalsFromEditedRows(named) {
+  if (named.some((r) => !(r.servingSizeGrams > 0)) && !named.some(hasNutrition)) return null;
+  return aggregatesFromConstituents(named);
+}
+
 /**
  * Apply display-space constituent edits (Android applyConstituentDisplayEdit).
- * Returns cleaned rows, optional aggregate, and total grams.
+ * Returns cleaned rows, optional aggregate, and total grams. A named row with
+ * 0 g has an unknown weight: it counts in calories and macros, and gramsKnown
+ * turns false so callers leave the meal's serving grams alone.
  * @param {FoodConstituent[]} displayRows
- * @returns {{rows: FoodConstituent[], aggregate: ReturnType<typeof aggregatesFromConstituents>, servingGrams: number}}
+ * @returns {{rows: FoodConstituent[], aggregate: ReturnType<typeof aggregatesFromConstituents>, servingGrams: number, gramsKnown: boolean}}
  */
 export function applyConstituentDisplayEdit(displayRows) {
   const cleaned = (displayRows || []).filter(
     (r) => (typeof r.name === "string" && r.name.trim()) || r.servingSizeGrams > 0,
   );
-  const named = cleaned.filter((r) => r.name?.trim() && r.servingSizeGrams > 0);
-  const aggregate = aggregatesFromConstituents(named);
+  const named = cleaned.filter((r) => r.name?.trim());
+  const gramsKnown = named.every((r) => r.servingSizeGrams > 0);
+  const aggregate = totalsFromEditedRows(named);
   const servingGrams =
     aggregate?.servingSizeGrams ?? cleaned.reduce((a, r) => a + (Number(r.servingSizeGrams) || 0), 0);
-  return { rows: cleaned, aggregate, servingGrams };
+  return { rows: cleaned, aggregate, servingGrams, gramsKnown };
 }
 
 /**
  * Unscale display-space constituent edits back to base rows.
  * @param {FoodConstituent[]} displayRows
  * @param {number} scale
- * @returns {{bases: FoodConstituent[], baseAggregate: ReturnType<typeof aggregatesFromConstituents>, displaySum: number, baseSum: number}}
+ * @returns {{bases: FoodConstituent[], baseAggregate: ReturnType<typeof aggregatesFromConstituents>, displaySum: number, baseSum: number, gramsKnown: boolean}}
  */
 export function commitConstituentDisplayEdit(displayRows, scale) {
-  const { rows: cleaned, servingGrams: displaySum } = applyConstituentDisplayEdit(displayRows);
+  const { rows: cleaned, servingGrams: displaySum, gramsKnown } = applyConstituentDisplayEdit(displayRows);
   const bases =
     scale === 0 || Math.abs(scale - 1) < 1e-9
       ? cleaned
       : scaleAllConstituents(cleaned, 1 / scale);
-  const named = bases.filter((r) => r.name?.trim() && r.servingSizeGrams > 0);
-  const baseAggregate = aggregatesFromConstituents(named);
+  const named = bases.filter((r) => r.name?.trim());
+  const baseAggregate = totalsFromEditedRows(named);
   const baseSum =
     baseAggregate?.servingSizeGrams ??
     bases.reduce((a, r) => a + (Number(r.servingSizeGrams) || 0), 0);
-  return { bases, baseAggregate, displaySum, baseSum };
+  return { bases, baseAggregate, displaySum, baseSum, gramsKnown };
 }
 
 

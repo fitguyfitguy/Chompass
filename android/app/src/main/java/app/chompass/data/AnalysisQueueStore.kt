@@ -5,7 +5,6 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import app.chompass.models.QueuedAnalysis
 import app.chompass.models.QueueStatus
-import app.chompass.services.ai.FoodAnalysis
 import app.chompass.services.decodeSampledBitmap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -36,8 +35,8 @@ import kotlin.math.max
  * are copied aside before the next write replaces them (PersistedJsonGuard).
  *
  * Retention: DONE/FAILED history entries are pruned after
- * [HISTORY_RETENTION_DAYS]; PENDING entries (the user's intended work) are
- * never auto-pruned. Orphaned image files are deleted in the same sweep.
+ * [HISTORY_RETENTION_DAYS]; PENDING entries and results the user has not
+ * reviewed yet are never auto-pruned. Orphaned image files are deleted in the same sweep.
  */
 class AnalysisQueueStore internal constructor(private val filesDir: File) {
     constructor(context: Context) : this(context.applicationContext.filesDir)
@@ -101,22 +100,10 @@ class AnalysisQueueStore internal constructor(private val filesDir: File) {
         writeLocked(next)
     }
 
-    suspend fun markDone(id: UUID, result: FoodAnalysis) = mutex.withLock {
+    /** Changes one entry in place; a no-op when it is gone. */
+    suspend fun update(id: UUID, transform: (QueuedAnalysis) -> QueuedAnalysis) = mutex.withLock {
         ensureLoadedLocked()
-        val next = _entries.value.map { entry ->
-            if (entry.id == id) entry.copy(status = QueueStatus.DONE, result = result, error = null)
-            else entry
-        }
-        if (next != _entries.value) writeLocked(next)
-    }
-
-    /** Keeps the entry runnable (PENDING) with the last failure message. */
-    suspend fun markFailed(id: UUID, error: String?) = mutex.withLock {
-        ensureLoadedLocked()
-        val next = _entries.value.map { entry ->
-            if (entry.id == id) entry.copy(status = QueueStatus.PENDING, error = error)
-            else entry
-        }
+        val next = _entries.value.map { if (it.id == id) transform(it) else it }
         if (next != _entries.value) writeLocked(next)
     }
 
@@ -128,10 +115,10 @@ class AnalysisQueueStore internal constructor(private val filesDir: File) {
         writeLocked(_entries.value - removed.toSet())
     }
 
-    /** Deletes every finished (DONE/FAILED) entry and its photos. PENDING stays. */
+    /** Deletes every finished (DONE/FAILED) entry and its photos. PENDING and unreviewed results stay. */
     suspend fun clearHistory() = mutex.withLock {
         ensureLoadedLocked()
-        val (pending, finished) = _entries.value.partition { it.status == QueueStatus.PENDING }
+        val (pending, finished) = _entries.value.partition { it.isOpen }
         if (finished.isEmpty()) return
         deleteImageFilesLocked(finished.flatMap { it.imageFilenames })
         writeLocked(pending)
@@ -142,21 +129,39 @@ class AnalysisQueueStore internal constructor(private val filesDir: File) {
     /**
      * Persists [bytes] as capped JPEGs (1600px/80q — same encode as
      * [app.chompass.services.FoodImageStore]) named `<entryId>_<n>.jpg`.
-     * Undecodable bytes are skipped (never stored raw). Returns the stored
-     * filenames in input order.
+     * Undecodable bytes are skipped (never stored raw). Photos the entry
+     * already has keep their files. Returns the stored filenames in input order.
+     * With [strict], a photo that cannot be written (storage full) throws, and
+     * none of [bytes] stays behind.
      */
-    suspend fun storeImages(entryId: UUID, bytes: List<ByteArray>): List<String> = withContext(io) {
+    suspend fun storeImages(
+        entryId: UUID,
+        bytes: List<ByteArray>,
+        strict: Boolean = false,
+    ): List<String> = withContext(io) {
         val dir = imageDir()
-        bytes.mapIndexedNotNull { index, byteArray ->
-            if (byteArray.isEmpty()) return@mapIndexedNotNull null
-            val filename = "${entryId}_$index.jpg"
-            val bitmap = decodeSampledBitmap(byteArray, FULL_IMAGE_MAX_DIMENSION) ?: return@mapIndexedNotNull null
+        val stored = mutableListOf<String>()
+        bytes.mapNotNull { byteArray ->
+            if (byteArray.isEmpty()) return@mapNotNull null
+            val filename = generateSequence(0) { it + 1 }
+                .map { "${entryId}_$it.jpg" }
+                .first { !File(dir, it).exists() }
+            val bitmap = decodeSampledBitmap(byteArray, FULL_IMAGE_MAX_DIMENSION) ?: return@mapNotNull null
             runCatching {
-                FileOutputStream(File(dir, filename)).use { out ->
+                // compress reports a failed write by its result, not by throwing.
+                val written = FileOutputStream(File(dir, filename)).use { out ->
                     bitmap.compress(Bitmap.CompressFormat.JPEG, FULL_IMAGE_JPEG_QUALITY, out)
                 }
-                filename
-            }.getOrNull()
+                if (!written) throw IOException("photo write failed")
+                filename.also { stored += it }
+            }.getOrElse { error ->
+                runCatching { File(dir, filename).delete() }
+                if (strict) {
+                    stored.forEach { File(dir, it).delete() }
+                    throw error
+                }
+                null
+            }
         }
     }
 
@@ -210,12 +215,15 @@ class AnalysisQueueStore internal constructor(private val filesDir: File) {
     private suspend fun pruneLocked(retentionDays: Int = HISTORY_RETENTION_DAYS) {
         val cutoff = Instant.now().minus(retentionDays.toLong(), ChronoUnit.DAYS)
         val (kept, removed) = _entries.value.partition {
-            it.status == QueueStatus.PENDING || it.createdAt >= cutoff
+            it.isOpen || it.createdAt >= cutoff
         }
         if (removed.isEmpty()) return
         deleteImageFilesLocked(removed.flatMap { it.imageFilenames })
         writeLocked(kept)
     }
+
+    private val QueuedAnalysis.isOpen: Boolean
+        get() = status == QueueStatus.PENDING || ticket != null
 
     // -- Internals (callers hold the mutex) -------------------------------
 

@@ -36,6 +36,10 @@ sealed interface FoodSuggestion {
         val logCount: Int,
         val daysSince: Long,
         override val score: Double,
+        /** Other variants of the same meal, collapsed into this row. Empty in search results. */
+        val variants: List<SavedFood> = emptyList(),
+        /** Usually logged around this time of day; explains why the row is on top. */
+        val usualNow: Boolean = false,
     ) : FoodSuggestion {
         override val key: String get() = "saved:${template.favoriteKey}"
         override val name: String get() = template.name

@@ -305,6 +305,8 @@
 
     <!-- Food sheets shared primitives -->
     <string name="sheet_food_details">Detalii aliment</string>
+    <string name="photo_portion_label">Estimare din poză</string>
+    <string name="photo_portion_cd">%1$s din porția estimată</string>
     <string name="sheet_serving">Porție</string>
     <string name="sheet_nutrition">Nutriție</string>
     <string name="sheet_meal">Masă</string>
@@ -351,6 +353,27 @@
     <string name="saved_meals_no_logs">Niciun aliment înregistrat încă</string>
     <string name="saved_meals_no_favorites">Niciun favorit încă\nGlisează dreapta pe orice aliment pentru a-l adăuga</string>
     <string name="saved_meals_count_format">%1$d× înregistrat</string>
+    <string name="change_meal_title">Modifică masa</string>
+    <string name="change_meal_used_before">Folosite anterior</string>
+    <string name="change_meal_empty">Adaugă un ingredient pentru a înregistra această masă.</string>
+    <string name="change_meal_name_with">%1$s cu %2$s</string>
+    <string name="change_meal_name_without">%1$s fără %2$s</string>
+    <string name="change_meal_ai_hint">Banană în loc de fructe de pădure</string>
+    <string name="change_meal_ai_apply">Modifică</string>
+    <string name="change_meal_ai_review">Verifică ingredientele, apoi atinge Înregistrează.</string>
+    <string name="cd_change_meal">Modifică înainte de înregistrare</string>
+    <string name="cd_add_named_ingredient">Adaugă %1$s</string>
+    <string name="cd_remove_named_ingredient">Elimină %1$s</string>
+    <string name="cd_amount_of_ingredient">Cantitate de %1$s</string>
+    <string name="ingredient_picker_manual">Introdu manual</string>
+    <string name="saved_row_usual_now">Obișnuit la ora asta</string>
+    <string name="cd_show_variants">Afișează variantele</string>
+    <string name="cd_hide_variants">Ascunde variantele</string>
+    <plurals name="saved_row_more_variants">
+        <item quantity="one">Încă %1$d variantă</item>
+        <item quantity="few">Încă %1$d variante</item>
+        <item quantity="other">Încă %1$d de variante</item>
+    </plurals>
     <string name="saved_meals_log_action">Înregistrează</string>
     <string name="saved_meals_remove_favorite">Elimină din favorite</string>
     <string name="saved_meals_move_up">Mută în sus</string>
@@ -649,7 +672,6 @@
     <string name="queue_run_with">Rulează cu…</string>
     <string name="queue_last_attempt">Ultima încercare: %1$s · %2$s</string>
     <string name="queue_run_with_direct_note">„%1$s” a fost folosit direct — profilul de rezervă a fost omis.</string>
-    <string name="queue_run_refused_busy">O altă analiză rulează deja. Așteaptă să se termine, apoi rulează din nou intrarea.</string>
     <string name="widget_all_metrics_label">Chompass Astăzi</string>
     <string name="widget_all_metrics_description">Vezi caloriile, proteinele, carbohidrații și grăsimile de azi într-un singur widget.</string>
     <string name="settings_needs_health_connect">Necesită Health Connect</string>
@@ -731,17 +753,10 @@
     <string name="manual_active_subtitle">Adaugă calorii arse de la o plimbare, pedalare sau antrenament. Extind bugetul de azi când «Adaugă arderea activă» este activ.</string>
     <string name="manual_active_title">Înregistrează arderea activă</string>
     <string name="meal_photos_add_label">Adaugă etichetă</string>
-    <string name="meal_photos_confirm_back">Continuă editarea</string>
-    <string name="meal_photos_confirm_continue">Analizează oricum</string>
-    <string name="meal_photos_confirm_no_note">Încă nu există notă. Estimările IA sunt mai puțin precise fără cantități sau descriere. Continui oricum?</string>
-    <string name="meal_photos_confirm_one_photo">Doar o fotografie. A doua (un alt unghi sau eticheta nutrițională) ajută des. Continui cu o singură fotografie?</string>
-    <string name="meal_photos_confirm_sparse">Fără notă și cu o singură fotografie. Adaugă un sfat sau o fotografie a etichetei pentru o estimare mai bună, sau continuă oricum.</string>
-    <string name="meal_photos_confirm_title">Analizezi acum?</string>
-    <string name="meal_photos_dont_ask_note">Nu mai cere o notă</string>
     <string name="meal_photos_note_section">Ce este asta?</string>
-    <string name="meal_photos_skip_note">Omite nota și analizează</string>
-    <string name="meal_photos_subtitle">Adaugă o notă scurtă și opțional o a doua fotografie (ex. etichetă nutrițională), apoi atinge Analizează. IA pornește doar după confirmare.</string>
-    <string name="meal_photos_subtitle_note_optional">Adaugă altă fotografie sau un sfat dacă vrei, apoi Analizează. IA pornește doar după confirmare.</string>
+    <string name="meal_photos_note_hint">Cantitățile aproximative ajută cel mai mult, de ex. 2 ouă, 1 lingură de ulei.</string>
+    <string name="settings_photo_express">Analizează imediat după fotografiere</string>
+    <string name="settings_photo_express_footer">Omite ecranul de notă pentru pozele făcute din Adaugă mâncare și din scurtătura Cameră. Textul din câmpul Adaugă mâncare este trimis ca notă. Pozele din galerie și cele partajate deschid în continuare ecranul de notă.</string>
     <string name="meal_photos_title">Înainte de analiză</string>
     <string name="on_device_model_accuracy_notice">Aceste modele nu sunt la fel de precise ca IA în cloud. Așteaptă-te la calorii greșite, elemente ratate sau citiri slabe ale fotografiilor, mai ales cu modelul E2B mai mic. Furnizorii cloud rămân setarea recomandată pentru înregistrare fiabilă.</string>
     <string name="on_device_model_device_notice">Testat pe Pixel 9a (GrapheneOS). Alte dispozitive, mai ales entry-level sau fără hardware Tensor, nu au fost validate încă și pot fi mai lente sau neacceptate; un furnizor cloud e mai sigur acolo.</string>
@@ -778,8 +793,6 @@
     <string name="settings_offline_index_wifi_only">Descarcă doar prin Wi-Fi</string>
     <string name="settings_offline_index_wifi_only_desc">Descărcările pachetelor așteaptă o conexiune nefacturată, dacă nu dezactivezi asta.</string>
     <string name="settings_offline_index_license_footer">Datele pachetelor: Open Food Facts (Licența Open Database) și USDA FoodData Central (domeniu public). Pachetele se descarcă o dată de pe pagina de versiuni a proiectului; scanările nu întreabă nicăieri altundeva. Atinge un pachet descărcat pentru a-l elimina.</string>
-    <string name="settings_photo_note_prompt">Cere notă pentru fotografie</string>
-    <string name="settings_photo_note_prompt_footer">Când e activ, introducerea cu fotografie evidențiază câmpul de notă înainte de Analizează. Poți confirma și continua fără notă.</string>
     <string name="settings_progress_default_range">Interval implicit în Progres</string>
     <string name="about_app_version">Versiunea aplicației</string>
     <string name="about_asset_credits">Cod deschis și resurse</string>
@@ -829,6 +842,18 @@
     <string name="analysis_queue_hours_ago">acum %1$d h</string>
     <string name="analysis_queue_days_ago">acum %1$d zile</string>
     <string name="analysis_queue_on_day">pentru</string>
+    <string name="analysis_row_running">Se analizează</string>
+    <string name="analysis_row_running_more">Se analizează · %1$d în așteptare</string>
+    <string name="analysis_row_waiting">Începe după analiza curentă</string>
+    <string name="analysis_row_more">%1$s · încă %2$d</string>
+    <string name="analysis_continue_in_background">Continuă în fundal</string>
+    <string name="analysis_keep_for_later">Păstrează pentru mai târziu</string>
+    <string name="analysis_ready_snackbar">Gata de verificat: %1$s</string>
+    <string name="analysis_review_action">Verifică</string>
+    <string name="analysis_cancelled_snackbar">Analiză anulată. Rămâne în coadă.</string>
+    <string name="analysis_interrupted">Aplicația s-a închis înainte de finalizarea analizei.</string>
+    <string name="cd_cancel_analysis">Anulează analiza</string>
+    <string name="cd_discard_analysis_result">Renunță la rezultat</string>
     <string name="action_retry">Reîncearcă</string>
     <string name="action_show">Arată</string>
     <string name="action_undo">Revocă</string>
@@ -935,6 +960,8 @@
     <string name="cd_hold_to_record">Ține apăsat pentru a înregistra, atinge pentru a bloca</string>
     <string name="cd_log">Înregistrează</string>
     <string name="cd_log_water">Înregistrează apa</string>
+    <string name="cd_log_water_amount">Înregistrează %1$s de apă</string>
+    <string name="water_logged">Apă înregistrată: %1$s</string>
     <string name="cd_move_down">Mută în jos</string>
     <string name="cd_move_up">Mută în sus</string>
     <string name="cd_new_recipe">Rețetă nouă</string>
@@ -988,15 +1015,21 @@
     <string name="edit_note_placeholder">Notă (opțional)</string>
     <string name="edit_note_section">Notă</string>
     <string name="edit_reprocess">Corectează cu IA</string>
+    <string name="action_duplicate">Duplică</string>
+    <string name="edit_copy_to_day">Copiază în altă zi</string>
     <string name="edit_reprocess_diff_row">%1$s: %2$s → %3$s</string>
     <string name="edit_reprocess_diff_title">Ce s-a schimbat</string>
     <string name="edit_reprocess_explain">IA va recalcula numele, porția, caloriile și macrourile din nota ta. Verifică modificările, apoi atinge Salvează.</string>
+    <string name="edit_reprocess_photo_outdated">Ai modificat ingredientele, așa că poza nu este folosită.</string>
     <string name="edit_reprocess_review_hint">Verifică valorile actualizate de mai sus, apoi atinge Salvează pentru a le păstra.</string>
     <!-- Edit sheet: AI fill-missing modes -->
     <string name="edit_ai_mode_fill">Completează</string>
     <string name="edit_ai_mode_reanalyze">Reanalizează</string>
     <string name="edit_ai_mode_recalculate">Recalculează</string>
     <string name="edit_ai_missing_line">Lipsesc: %1$s</string>
+    <string name="camera_permission_denied_title">Fără acces la cameră</string>
+    <string name="camera_permission_denied_photo">Permite accesul la cameră în setările aplicației sau alege o poză din galerie.</string>
+    <string name="camera_permission_denied_barcode">Permite accesul la cameră în setările aplicației pentru a scana coduri de bare.</string>
     <plurals name="edit_ai_missing_values">
         <item quantity="one">Lipsește %1$d valoare</item>
         <item quantity="few">Lipsesc %1$d valori</item>
@@ -1024,6 +1057,11 @@
     <string name="error_analysis_failed">Analiza a eșuat</string>
     <string name="error_barcode_lookup_failed">Căutarea codului de bare a eșuat</string>
     <string name="barcode_add_to_off">Adaugă la Open Food Facts</string>
+    <string name="barcode_not_found_title">Produs negăsit</string>
+    <string name="barcode_not_found_body">Open Food Facts nu are încă acest cod de bare. Poți totuși să înregistrezi alimentul:</string>
+    <string name="barcode_scan_again">Scanează din nou</string>
+    <string name="barcode_photograph_label">Fotografiază eticheta</string>
+    <string name="barcode_enter_manually">Introdu manual</string>
     <string name="error_failed_input_missing">Intrarea salvată nu a putut fi restaurată. Fă o fotografie nouă.</string>
     <string name="error_invalid_json">JSON nevalid</string>
     <string name="error_search_food_failed">Acest aliment nu a putut fi încărcat. Încearcă din nou.</string>
@@ -1056,6 +1094,8 @@
     <string name="export_to">Până la</string>
     <string name="finish_onboarding_hint">Finalizează mai întâi onboarding-ul pentru a compara această masă cu obiectivele tale zilnice.</string>
     <string name="food_search_placeholder">ex.: iaurt grecesc, lapte, quark</string>
+    <string name="add_food_analyze_query">Analizează „%1$s” cu IA</string>
+    <string name="cd_analyze_with_ai">Analizează cu IA</string>
     <string name="food_search_sheet_title">Caută în bazele de date alimentare</string>
     <string name="food_search_source_swiss">Elvețian</string>
     <string name="frame_large">Mare</string>
@@ -1163,6 +1203,9 @@
     <string name="home_first_photo_saved">Prima fotografie salvată</string>
     <string name="home_food_log">Jurnal alimentar</string>
     <string name="home_food_removed">Aliment eliminat</string>
+    <string name="entry_duplicated">Copie înregistrată azi</string>
+    <string name="recipe_deleted">Rețetă ștearsă</string>
+    <string name="history_entry_deleted">Înregistrare ștearsă</string>
     <string name="home_day_type_switched">Tipul zilei a fost schimbat</string>
     <string name="home_menu_copy_from_day">Copiază din ziua</string>
     <string name="home_menu_from_photos_note">Din foto + notă</string>
@@ -1924,6 +1967,16 @@
     <string name="feet_inches_format">%1$d\' %2$d\"</string>
     <string name="food_search_source_off">Open Food Facts</string>
     <string name="add_food_off_unreachable">Open Food Facts este inaccesibil acum. Rezultatele salvate și offline tot apar.</string>
+    <string name="add_food_select">Selectează</string>
+    <string name="add_food_select_hint">Atinge alimentele pentru a le selecta.</string>
+    <string name="add_food_select_no_database">La alimentele din baze de date trebuie verificată porția, așa că nu le poți selecta aici.</string>
+    <string name="add_food_select_combine">Combină într-o masă</string>
+    <string name="add_food_select_failed">Alimentele selectate nu au putut fi înregistrate</string>
+    <plurals name="foods_logged">
+        <item quantity="one">%1$d aliment înregistrat</item>
+        <item quantity="few">%1$d alimente înregistrate</item>
+        <item quantity="other">%1$d de alimente înregistrate</item>
+    </plurals>
     <string name="add_food_off_no_match">Open Food Facts nu a returnat rezultate pentru această căutare.</string>
     <string name="food_search_source_usda">USDA</string>
     <string name="ft_label_format">%1$d ft</string>
@@ -2600,12 +2653,6 @@ macro-urile reechilibrate la noul total caloric</string>
         <item>prânz</item>
         <item>cină</item>
         <item>program</item>
-    </string-array>
-    <string-array name="settings_search_kw_photo_note_prompt">
-        <item>fotografie</item>
-        <item>cere</item>
-        <item>notă</item>
-        <item>descrie</item>
     </string-array>
     <string-array name="settings_search_kw_meal_constituents">
         <item>ingrediente</item>

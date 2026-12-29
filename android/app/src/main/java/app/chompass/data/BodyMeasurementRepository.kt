@@ -44,6 +44,7 @@ class BodyMeasurementRepository(
         sync?.touch(entry.id, "measure")
     }
 
+    /** Undo is [addEntry] with the deleted entry: same id and date, and its live revision lifts the tombstone. */
     suspend fun deleteEntry(id: UUID) {
         writeMutex.withLock {
             val existing = prefs.bodyMeasurements.first().firstOrNull { it.id == id } ?: return

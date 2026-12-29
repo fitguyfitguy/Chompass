@@ -598,14 +598,8 @@ class PreferencesStore(private val appContext: Context) : NutritionSyncStore {
     /** One-shot legacy single-slot → named-profile migration (idempotent). */
     internal suspend fun ensureAiProfilesMigrated(keyStore: KeyStore, context: Context) =
         ensureAiProfilesMigratedImpl(keyStore, context)
-    val skipPhotoNotePrompt: Flow<Boolean> get() = skipPhotoNotePromptImpl
-    suspend fun setSkipPhotoNotePrompt(v: Boolean) = setSkipPhotoNotePromptImpl(v)
-    val photoNoteSkipCount: Flow<Int> get() = photoNoteSkipCountImpl
-    suspend fun setPhotoNoteSkipCount(v: Int) = setPhotoNoteSkipCountImpl(v)
-    val photoAnalyzeConfirmAcknowledged: Flow<Boolean> get() = photoAnalyzeConfirmAcknowledgedImpl
-    suspend fun setPhotoAnalyzeConfirmAcknowledged(v: Boolean) = setPhotoAnalyzeConfirmAcknowledgedImpl(v)
-    val photoAccuracyGuideCount: Flow<Int> get() = photoAccuracyGuideCountImpl
-    suspend fun setPhotoAccuracyGuideCount(v: Int) = setPhotoAccuracyGuideCountImpl(v)
+    val photoExpressAnalyze: Flow<Boolean> get() = photoExpressAnalyzeImpl
+    suspend fun setPhotoExpressAnalyze(v: Boolean) = setPhotoExpressAnalyzeImpl(v)
     val mealConstituentsEnabled: Flow<Boolean> get() = mealConstituentsEnabledImpl
     suspend fun setMealConstituentsEnabled(v: Boolean) = setMealConstituentsEnabledImpl(v)
     val foodSearchOpenFoodFactsEnabled: Flow<Boolean> get() = foodSearchOpenFoodFactsEnabledImpl

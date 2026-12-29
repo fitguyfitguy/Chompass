@@ -4,6 +4,8 @@
 /** @type {Readonly<Record<string, string>>} */
 export const tr = Object.freeze({
   "entry.save_to_favorites": "Favorilere kaydet",
+  "entry.photo_estimate": "Fotoğraf tahmini",
+  "entry.portion_aria": "Fotoğraf tahmininin oranı",
   "settings.goals.full_credit": "Tam antrenmanı say",
   "settings.goals.full_credit_hint": "Bugün ölçülen harcamayı tam hedefin üstüne ekler. Varsayılan olarak kapalı. Ölçülen harcama yalnızca Android'de var; burada bütçe tam hedef artı manuel harcama olur.",
 
@@ -335,6 +337,7 @@ export const tr = Object.freeze({
   "error.load_failed": "Veriler yüklenemedi.",
   "toast.saved": "Kaydedildi",
   "toast.deleted": "Silindi",
+  "toast.logged": "{name} kaydedildi",
   "toast.copied": "Kopyalandı",
 
   // Entry / meal constituents
@@ -342,11 +345,13 @@ export const tr = Object.freeze({
   "diary.fill_banner": "{n} öğünde besin verileri eksik",
   "diary.fill_banner_plural": "{n} öğünde besin verileri eksik",
   "diary.fill_missing": "Eksikleri doldur",
+  "diary.no_recipes_synced": "Henüz tarif yok. Android uygulamasındaki tarifler senkronizasyondan sonra burada görünür.",
   "entry.ai.mode_fill": "Eksikleri doldur",
   "entry.ai.mode_reanalyze": "Yeniden analiz",
   "entry.ai.mode_recalculate": "Yeniden hesapla",
   "entry.ai.mode_recalculate_hint": "Toplamları mevcut malzeme kombininden yeniden tahmin eder — düzenlemeleriniz kalır, yalnızca sayılar değişir.",
   "entry.ai.missing_line": "Eksik: {labels}",
+  "entry.correct_hint_ingredients": "Değişikliği açıkla, örneğin orman meyveleri yerine muz. AI malzemeleri, miktarı ve besin değerlerini günceller, sen de sonucu incelersin.",
   "gaps.apply": "Uygula",
   "gaps.apply_all": "Tümünü uygula",
   "gaps.focus_all": "Tüm eksikler",
@@ -364,6 +369,7 @@ export const tr = Object.freeze({
   "entry.constituents.title": "Malzemeler",
   "entry.constituents.count": "Malzemeler ({count})",
   "entry.constituents.add": "Malzeme ekle",
+  "entry.constituents.add_manual": "Manuel gir",
   "entry.constituents.remove": "Malzemeyi kaldır",
   "entry.constituents.name": "Ad",
   "entry.constituents.quantity": "Miktar",
@@ -540,6 +546,9 @@ export const tr = Object.freeze({
   "measurements.source_navy": 'US Navy',
   "measurements.source_rfm": 'RFM',
   "entry.saved_meal_review_hint": "Ekle bu öğünü kaydeder. Kalem kayıtlı yiyeceği düzenler.",
+  "entry.variant.change": "Değiştir",
+  "entry.variant.name": "{base} + {toppings}",
+  "entry.variant.suggestions": "Önceki öğünlerden",
   "manual_active.delete": "Sil",
 
   // goal_phases.* (mirror of Android res/values-tr)

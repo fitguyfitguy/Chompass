@@ -64,4 +64,24 @@ class RecipeNamedMealEntryTest {
         assertEquals(70.0, entry.sodium!!, 0.0)
         assertEquals(allMicros().iron!!, entry.iron!!, 0.0)
     }
+
+    @Test
+    fun `known ingredient weights are logged and an unknown one leaves the meal weight open`() {
+        val oats = RecipeIngredient.fromFoodEntry(
+            FoodEntry(name = "Oats", calories = 200, protein = 5.0, carbs = 30.0, fat = 4.0, source = FoodSource.MANUAL, servingSizeGrams = 50.0),
+        ).copy(quantityScale = 2.0)
+        val known = Recipe(name = "Bowl", ingredients = listOf(oats)).toNamedMealEntry(at)
+        assertEquals(100.0, known.constituents[0].servingSizeGrams, 0.0)
+        assertEquals(100.0, known.servingSizeGrams!!, 0.0)
+        val mixed = Recipe(name = "Bowl", ingredients = listOf(oats, ingredient("Milk", MicronutrientValues()))).toNamedMealEntry(at)
+        assertEquals(0.0, mixed.constituents[1].servingSizeGrams, 0.0)
+        assertNull(mixed.servingSizeGrams)
+    }
+
+    @Test
+    fun `an imported gram amount counts only for a single serving`() {
+        val flour = RecipeIngredient(name = "Flour", baseCalories = 0, baseProtein = 0.0, baseCarbs = 0.0, baseFat = 0.0, amountText = "250", unitText = "g")
+        assertEquals(250.0, Recipe(name = "Bread", ingredients = listOf(flour)).toNamedMealEntry(at).constituents[0].servingSizeGrams, 0.0)
+        assertEquals(0.0, Recipe(name = "Bread", ingredients = listOf(flour), servingsPerRecipe = 4.0).toNamedMealEntry(at).constituents[0].servingSizeGrams, 0.0)
+    }
 }

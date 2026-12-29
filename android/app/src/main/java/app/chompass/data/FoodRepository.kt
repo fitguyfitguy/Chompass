@@ -12,11 +12,13 @@ import app.chompass.services.PerfLog
 import app.chompass.services.ReviewPrompter
 import app.chompass.services.health.HealthConnectManager
 import app.chompass.services.health.NutritionWriteGate
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
 import java.time.Instant
 import java.util.Locale
 import java.util.concurrent.atomic.AtomicBoolean
@@ -1004,8 +1006,26 @@ class FoodRepository(
                 entries = windowed.filter { !it.timestamp.isBefore(cutoff) },
                 favorites = migratedFavorites(),
                 hiddenKeys = if (includeHidden) emptySet() else prefs.hiddenFoodKeys.first(),
+                now = now,
             )
         }
+
+    /** Families and log times for the Saved Meals lists. Walks every diary month, off the main thread. */
+    internal suspend fun savedRowsContext(now: Instant = Instant.now()): SavedRowsContext =
+        withContext(Dispatchers.Default) { savedRowsContext(prefs.foodEntries.first(), now) }
+
+    /** History the Change sheet needs for [source]. Walks every diary month, off the main thread. */
+    internal suspend fun mealChangeContext(source: FoodEntry): MealChangeContext = withContext(Dispatchers.Default) {
+        val entries = prefs.foodEntries.first()
+        val templates = savedFoodTemplates(entries, prefs.favoriteFoodEntries.first())
+        val saved = templates.associateBy { it.favoriteKey }
+        val families = mealFamilies(
+            // The source leads: a recipe may never have been logged under its name.
+            templates = if (source.favoriteKey in saved) templates else listOf(source) + templates,
+            links = variantLinks(entries + source),
+        )
+        MealChangeContext(toppingSuggestions(entries, families, source), saved)
+    }
 
     suspend fun quickRelogRows(perRow: Int = 10): QuickRelogRows =
         PerfLog.measure("hubOpen", "quickRelog", "perRow=$perRow") {
@@ -1133,8 +1153,15 @@ class FoodRepository(
             )?.name ?: return 0
         val rewritten = diary
             .filter { it.favoriteKey == sourceKey }
-            .map { it.copy(name = targetName) }
+            .map { it.copy(name = targetName, variantOf = it.variantOf?.takeIf { base -> base != targetKey }) }
         updateEntries(rewritten)
+        // Variants of the merged food now belong to the one that is left. The
+        // link is local, so this is a plain bucket write: no sync, no Health.
+        val relinked = diary.filter { it.variantOf == sourceKey && it.favoriteKey != sourceKey }
+            .map { it.copy(variantOf = targetKey.takeIf { key -> key != it.favoriteKey }) }
+        if (relinked.isNotEmpty()) {
+            prefs.applyFoodEntryBucketChanges(upsertsByMonth = relinked.groupBy { it.month() })
+        }
         val sourceFavorite = favorites.firstOrNull { it.favoriteKey == sourceKey }
         if (sourceFavorite != null) {
             val targetFavorite = favorites.firstOrNull { it.favoriteKey == targetKey }
@@ -1153,6 +1180,13 @@ class FoodRepository(
         return rewritten.size
     }
 }
+
+/** What the Change sheet reads once: toppings used before, and saved foods by identity key. */
+internal class MealChangeContext(val toppings: List<ToppingSuggestion>, val saved: Map<String, FoodEntry>)
+
+/** Food key to base key, from every entry that carries the link. */
+internal fun variantLinks(entries: List<FoodEntry>): Map<String, String> =
+    entries.mapNotNull { e -> e.variantOf?.let { e.favoriteKey to it } }.toMap()
 
 /**
  * Pure Recents collapse used by [FoodRepository.recent] — newest-first,

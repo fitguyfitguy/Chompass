@@ -8,7 +8,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.UnfoldMore
 import androidx.compose.material.icons.outlined.EventAvailable
 import androidx.compose.material.icons.outlined.LocalDining
-import androidx.compose.material.icons.outlined.Notes
+import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material.icons.outlined.Restaurant
 import androidx.compose.material.icons.outlined.Storage
@@ -39,7 +39,7 @@ import app.chompass.ui.components.ChompassDialogActions
 
 /**
  * Food & Entry settings: how logging behaves (units, sort, meal times), which
- * food databases search looks in, and how photo analysis works (note prompt,
+ * food databases search looks in, and how photo analysis works (express mode,
  * constituents, serving size detection). Provider wiring lives in AI & Speech.
  */
 private fun packTitleRes(packId: String): Int = when (packId) {
@@ -126,12 +126,12 @@ fun FoodEntrySettingsScreen(
 
         SectionCard(title = stringResource(R.string.settings_food_section_photo)) {
             ToggleRow(
-                stringResource(R.string.settings_photo_note_prompt),
-                checked = !ui.skipPhotoNotePrompt,
-                icon = Icons.Outlined.Notes,
-                onChange = { vm.setAskPhotoNotePrompt(it) }
+                stringResource(R.string.settings_photo_express),
+                checked = ui.photoExpressAnalyze,
+                icon = Icons.Outlined.PhotoCamera,
+                onChange = vm::setPhotoExpressAnalyze,
             )
-            SettingFootnote(stringResource(R.string.settings_photo_note_prompt_footer))
+            SettingFootnote(stringResource(R.string.settings_photo_express_footer))
             HorizontalDivider()
             val constituentsAvailable = ui.activeProvider != app.chompass.models.AIProvider.ON_DEVICE
             ToggleRow(

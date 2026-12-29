@@ -23,6 +23,8 @@ fun <T> ChompassSegmentedTabs(
     onSelect: (T) -> Unit,
     label: @Composable (T) -> String,
     modifier: Modifier = Modifier,
+    /** Tap on the option that is already selected, e.g. to open its section. */
+    onReselect: (T) -> Unit = {},
 ) {
     SingleChoiceSegmentedButtonRow(modifier = modifier.fillMaxWidth()) {
         options.forEachIndexed { index, option ->
@@ -49,7 +51,7 @@ fun <T> ChompassSegmentedTabs(
             )
             SegmentedButton(
                 selected = isSelected,
-                onClick = { if (!isSelected) onSelect(option) },
+                onClick = { if (isSelected) onReselect(option) else onSelect(option) },
                 shape = SegmentedButtonDefaults.itemShape(index = index, count = options.size),
                 colors = defaults.copy(
                     activeContainerColor = container,

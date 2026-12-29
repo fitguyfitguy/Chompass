@@ -1,7 +1,7 @@
 // @ts-check
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { quickRelogRowsFrom } from "../saved-meals.js";
+import { quickRelogRowsFrom, usualAroundNow } from "../saved-meals.js";
 import { guessMealTypeFromPrefs } from "../meal-schedule.js";
 
 /** @param {Partial<import('../chompass-core/models.js').FoodEntry> & {name: string}} partial */
@@ -106,6 +106,26 @@ describe("quickRelogRowsFrom", () => {
     const out = quickRelogRowsFrom([], [yogurt, yogurt, oats]);
     assert.equal(out.recents.length, 0);
     assert.deepEqual(out.frequents.map((e) => e.name), ["Yogurt", "Oats"]);
+  });
+
+  it("foods usually logged around this time lead, others keep their order", () => {
+    const now = new Date("2024-06-20T08:00:00");
+    const days = ["2024-06-10", "2024-06-11", "2024-06-12"];
+    const porridge = ["06:30", "08:10", "09:30"].map((time, i) => entry({ name: "Porridge", date: days[i], time }));
+    const pasta = days.map((date) => entry({ name: "Pasta", date, time: "19:00" }));
+    const tea = days.slice(1).map((date) => entry({ name: "Tea", date, time: "08:00" }));
+    const window = [...porridge, ...pasta, ...tea, entry({ name: "Apple", date: "2024-06-19", time: "15:00" })];
+    assert.deepEqual(quickRelogRowsFrom(window, window, 10, now).recents.map((e) => e.name), ["Porridge", "Apple", "Pasta", "Tea"]);
+    assert.deepEqual(quickRelogRowsFrom(window, window, 2, now).recents.map((e) => e.name), ["Porridge", "Apple"]);
+    assert.deepEqual(quickRelogRowsFrom(window, window).recents.map((e) => e.name), ["Apple", "Pasta", "Porridge", "Tea"]);
+  });
+
+  it("the time window wraps midnight and skips future rows", () => {
+    const now = new Date("2024-06-20T00:15:00");
+    const late = ["2024-06-10", "2024-06-11", "2024-06-12"].map((date) => entry({ name: "Milk", date, time: "23:30" }));
+    assert.deepEqual(usualAroundNow(late, now).map((e) => e.name), ["Milk"]);
+    const planned = ["2024-06-21", "2024-06-22", "2024-06-23"].map((date) => entry({ name: "Milk", date, time: "00:10" }));
+    assert.deepEqual(usualAroundNow(planned, now), []);
   });
 
   it("empty both yields empty rows", () => {

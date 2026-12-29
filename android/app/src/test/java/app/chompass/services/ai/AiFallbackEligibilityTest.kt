@@ -65,6 +65,11 @@ class AiFallbackEligibilityTest {
     }
 
     @Test
+    fun aCancelledRequest_isNotEligible() {
+        assertThat(isFallbackEligible(kotlinx.coroutines.CancellationException("user"))).isFalse()
+    }
+
+    @Test
     fun localConfigurationErrors_areNotEligible() {
         assertThat(isFallbackEligible(AiError.Disabled)).isFalse()
         assertThat(isFallbackEligible(AiError.InvalidUrl("nope"))).isFalse()
