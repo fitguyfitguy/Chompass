@@ -117,4 +117,29 @@ class AiCallConfigProfileOverrideTest {
         val cfg = prefs().aiCallConfig()
         assertEquals(MIN_AI_READ_TIMEOUT_SECONDS, cfg.aiReadTimeoutSeconds)
     }
+
+    @Test
+    fun forProfile_rederivesEverySettingForTheFallback() = runBlocking {
+        val prefs = prefs()
+        prefs.setAiReadTimeoutSeconds(60)
+        prefs.setGeminiGoogleSearchEnabled(true)
+        prefs.setOpenRouterReasoningEffort(OpenRouterReasoningEffort.LOW)
+        activate(profile().copy(readTimeoutSeconds = 90, reasoningEffort = "high", geminiGoogleSearch = false))
+        val cfg = prefs.aiCallConfig()
+
+        val own = cfg.forProfile(
+            profile().copy(readTimeoutSeconds = 300, reasoningEffort = "disabled", geminiGoogleSearch = false)
+        )
+        assertEquals(OpenRouterReasoningEffort.DISABLED, own.reasoningEffort)
+        assertEquals(DEFAULT_MAX_RESPONSE_TOKENS, own.maxResponseTokens)
+        assertEquals(300, own.aiReadTimeoutSeconds)
+        assertEquals(false, own.geminiGoogleSearch)
+
+        // Unset fields fall back to the globals, not to the primary's overrides.
+        val unset = cfg.forProfile(profile())
+        assertEquals(OpenRouterReasoningEffort.LOW, unset.reasoningEffort)
+        assertEquals(MAX_REASONING_RESPONSE_TOKENS, unset.maxResponseTokens)
+        assertEquals(60, unset.aiReadTimeoutSeconds)
+        assertEquals(true, unset.geminiGoogleSearch)
+    }
 }
