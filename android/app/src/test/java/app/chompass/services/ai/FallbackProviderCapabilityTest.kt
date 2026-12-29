@@ -217,4 +217,43 @@ class FallbackProviderCapabilityTest {
             result.constituents.size,
         )
     }
+
+    @Test
+    fun sameModelOnAnotherServer_fallsBack() = runBlocking {
+        val second = MockWebServer()
+        second.start()
+        try {
+            val primary = cloudProfile()
+            val fallback = cloudProfile("Second server").copy(baseUrl = second.url("/v1").toString())
+            install(primary, fallback, active = primary)
+            prefs.setFallbackAiProfileId(fallback.id.toString())
+            server.enqueue(MockResponse().setResponseCode(400).setBody("""{"error":{"message":"primary down"}}"""))
+            second.enqueue(MockResponse().setBody(chunk(mealWithConstituents())))
+
+            val result = service(OnDeviceLlmGateway(app, prefs)).analyzeFood(byteArrayOf(1, 2, 3, 4)) { }
+
+            assertEquals(540, result.calories)
+            assertEquals(1, server.requestCount)
+            assertEquals(1, second.requestCount)
+        } finally {
+            second.shutdown()
+        }
+    }
+
+    @Test
+    fun sameModelOnTheSameServer_isNotRetried() = runBlocking {
+        val primary = cloudProfile()
+        // Same address typed with a trailing slash.
+        val fallback = cloudProfile("Twin").copy(baseUrl = server.url("/v1/").toString())
+        install(primary, fallback, active = primary)
+        prefs.setFallbackAiProfileId(fallback.id.toString())
+        server.enqueue(MockResponse().setResponseCode(400).setBody("""{"error":{"message":"primary down"}}"""))
+
+        val error = runCatching {
+            service(OnDeviceLlmGateway(app, prefs)).analyzeFood(byteArrayOf(1, 2, 3, 4)) { }
+        }.exceptionOrNull()
+
+        assertTrue(error is AiError.Api)
+        assertEquals(1, server.requestCount)
+    }
 }

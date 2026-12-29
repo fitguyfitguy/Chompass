@@ -1882,7 +1882,7 @@ class FoodAnalysisService(
             )
         } catch (primaryError: Throwable) {
             if (!isFallbackEligible(primaryError)) throw primaryError
-            val fallback = currentFallbackConfig(primary, primaryModel, prefs!!.aiCallConfig(feature = AiFeature.FOOD_PHOTO)) ?: throw primaryError
+            val fallback = currentFallbackConfig(primary, primaryModel, primaryBaseUrl, prefs!!.aiCallConfig(feature = AiFeature.FOOD_PHOTO)) ?: throw primaryError
             val fallbackClient = AiHttp.clientForProvider(
                 okHttp,
                 fallback.provider,
@@ -2131,11 +2131,11 @@ class FoodAnalysisService(
                 readTimeoutSeconds,
                 bundledDirectory = providerDirectory().findEntry(primaryBaseUrl) != null,
             ),
-            currentFallbackConfig(primary, primaryModel, cfg)
+            currentFallbackConfig(primary, primaryModel, primaryBaseUrl, cfg)
                 ?.let {
                     AiHttp.effectiveReadTimeoutSeconds(
                         it.provider,
-                        readTimeoutSeconds,
+                        it.callConfig.aiReadTimeoutSeconds,
                         bundledDirectory = providerDirectory().findEntry(it.baseUrl) != null,
                     )
                 }
@@ -2168,7 +2168,7 @@ class FoodAnalysisService(
                     // image conversion) stays on the primary so the user sees the
                     // error they have to act on. See [isFallbackEligible].
                     if (!isFallbackEligible(primaryError)) throw primaryError
-                    val fallback = currentFallbackConfig(primary, primaryModel, cfg) ?: throw primaryError
+                    val fallback = currentFallbackConfig(primary, primaryModel, primaryBaseUrl, cfg) ?: throw primaryError
                     trace?.let {
                         it.fallbackFired = true
                         it.primaryProvider = primary
@@ -2181,13 +2181,12 @@ class FoodAnalysisService(
                     assembler.reset()
                     val fallbackBody = rebuildPrompt?.invoke(fallback.provider, fallbackModel, fallbackKind) ?: prompt
                     val fallbackPrompt = if (rebuildPrompt != null) wrapPrompt(fallbackBody) else finalPrompt
-                    val fallbackMaxTokens = userCap
                     dispatch(
                         fallback.provider, fallbackModel, fallback.baseUrl, fallback.apiKey, fallbackPrompt, aiImages,
-                        fallbackMaxTokens, geminiGoogleSearch, readTimeoutSeconds,
+                        fallback.callConfig.maxResponseTokens, fallback.callConfig.geminiGoogleSearch, fallback.callConfig.aiReadTimeoutSeconds,
                         onProgress = trackedProgress,
                         preferStreaming = reportPhases && !nonStreaming,
-                        reasoningEffort = reasoningEffort,
+                        reasoningEffort = fallback.callConfig.reasoningEffort,
                         tierOverride = tierOverride,
                         assembler = assembler,
                         smartPrompt = finalSmartPrompt,
@@ -2500,14 +2499,19 @@ class FoodAnalysisService(
     private fun currentFallbackConfig(
         primary: AIProvider,
         primaryModel: String,
+        primaryBaseUrl: String,
         cfg: AiCallConfig,
     ): FallbackConfig? {
         if (!cfg.fallbackEnabled) return null
         val fb = cfg.fallbackProfile ?: return null
         val provider = fb.provider
         val model = provider.supportedFallbackModelOrDefault(fb.model)
+        val baseUrl = fb.baseUrl?.takeIf { it.isNotEmpty() }?.let(AiHttp::normalizeCustomBaseUrl) ?: provider.baseUrl
         // Fallback identical to primary would be a pointless retry of the same call.
-        if (provider == primary && model == primaryModel) return null
+        // Two servers can serve the same model name; on-device has no server.
+        val sameServer = provider == AIProvider.ON_DEVICE || baseUrl == primaryBaseUrl
+        if (provider == primary && model == primaryModel && sameServer) return null
+        val callConfig = cfg.forProfile(fb)
         if (provider == AIProvider.ON_DEVICE) {
             // On-device fallback is keyless: resolution requires the fallback
             // model to be downloaded. (OnDeviceLlmGateway.isModelDownloaded()
@@ -2515,14 +2519,13 @@ class FoodAnalysisService(
             // id explicitly via ModelCatalog.)
             val entry = ModelCatalog.forModelId(model)
             if (onDeviceModelDownloaded?.invoke(entry.modelId) != true) return null
-            return FallbackConfig(provider, model, baseUrl = "", apiKey = null, visionModel = fb.visionModel, analysisModel = fb.analysisModel)
+            return FallbackConfig(provider, model, baseUrl = "", apiKey = null, visionModel = fb.visionModel, analysisModel = fb.analysisModel, callConfig = callConfig)
         }
         val key = keyLookup?.invoke(fb)
             ?: AiHttp.sanitizeApiKey(resolvedKeyStore!!.profileApiKey(fb.id))
         if (provider.requiresApiKey && key.isNullOrEmpty()) return null
-        val baseUrl = fb.baseUrl?.takeIf { it.isNotEmpty() }?.let(AiHttp::normalizeCustomBaseUrl) ?: provider.baseUrl
         if (baseUrl.isEmpty()) return null
-        return FallbackConfig(provider, model, baseUrl, key, fb.visionModel, fb.analysisModel)
+        return FallbackConfig(provider, model, baseUrl, key, fb.visionModel, fb.analysisModel, callConfig)
     }
 
     private data class FallbackConfig(
@@ -2534,6 +2537,8 @@ class FoodAnalysisService(
         val visionModel: String?,
         /** Fallback profile's meal-analysis slot (#148), raw like [model]. */
         val analysisModel: String?,
+        /** The call's snapshot re-pointed at the fallback profile: its own cap, timeout, search and effort. */
+        val callConfig: AiCallConfig,
     )
 
     companion object {

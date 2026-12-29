@@ -3,9 +3,14 @@ package app.chompass.services.ai
 import app.chompass.data.OpenRouterReasoningEffort
 import app.chompass.models.AIProvider
 import kotlinx.coroutines.runBlocking
+import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
+import okhttp3.Protocol
+import okhttp3.Response
+import okhttp3.ResponseBody.Companion.toResponseBody
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
+import okio.Buffer
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.After
@@ -129,5 +134,87 @@ class OpenAICompatibleFlatReasoningEffortTest {
         assertTrue(error is AiError.Api)
         assertEquals(400, (error as AiError.Api).httpStatus)
         assertEquals(1, server.requestCount)
+    }
+
+    /** Runs one analysis call against [baseUrl] without a socket: the interceptor answers it. */
+    private fun bodySentTo(
+        baseUrl: String,
+        effort: OpenRouterReasoningEffort,
+        streaming: Boolean = false,
+    ): JSONObject = runBlocking {
+        val bodies = mutableListOf<JSONObject>()
+        val offline = OkHttpClient.Builder().addInterceptor { chain ->
+            bodies += JSONObject(Buffer().also { chain.request().body!!.writeTo(it) }.readUtf8())
+            val reply = if (streaming) {
+                "data: {\"choices\":[{\"delta\":{\"content\":\"ok\"},\"finish_reason\":\"stop\"}]}\n\n"
+            } else {
+                completion()
+            }
+            Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1).code(200).message("OK")
+                .body(reply.toResponseBody("application/json".toMediaType())).build()
+        }.build()
+        if (streaming) {
+            OpenAICompatibleClient.analyzeStreaming(
+                offline, baseUrl, "test-model", null, "prompt", emptyList(), AIProvider.CUSTOM_OPENAI, 512, {}, effort,
+            )
+        } else {
+            OpenAICompatibleClient.analyze(
+                offline, baseUrl, "test-model", null, "prompt", emptyList(), AIProvider.CUSTOM_OPENAI, 512, effort,
+            )
+        }
+        bodies.single()
+    }
+
+    @Test
+    fun deepSeek_autoOrOff_disablesThinkingWithoutEffort() {
+        for (effort in listOf(OpenRouterReasoningEffort.AUTO, OpenRouterReasoningEffort.DISABLED)) {
+            for (streaming in listOf(false, true)) {
+                val body = bodySentTo("https://api.deepseek.com", effort, streaming)
+                assertEquals("disabled", body.getJSONObject("thinking").getString("type"))
+                assertFalse(body.has("reasoning_effort"))
+                assertFalse(body.has("reasoning"))
+            }
+        }
+    }
+
+    @Test
+    fun deepSeek_explicitEffort_keepsThinkingOn() {
+        for (streaming in listOf(false, true)) {
+            val body = bodySentTo("https://api.deepseek.com/v1", OpenRouterReasoningEffort.LOW, streaming)
+            assertEquals("low", body.getString("reasoning_effort"))
+            assertFalse(body.has("thinking"))
+        }
+    }
+
+    @Test
+    fun otherHosts_keepTheirRequestBody() {
+        val hosts = listOf("https://api.deepseek.com.example.org/v1", "https://llm.example.test/v1")
+        for (host in hosts) {
+            assertEquals(
+                setOf("model", "messages", "max_tokens"),
+                bodySentTo(host, OpenRouterReasoningEffort.AUTO).keys().asSequence().toSet(),
+            )
+            val off = bodySentTo(host, OpenRouterReasoningEffort.DISABLED)
+            assertEquals("none", off.getString("reasoning_effort"))
+            assertFalse(off.has("thinking"))
+        }
+    }
+
+    @Test
+    fun isDeepSeekHost_matchesTheExactHostOnly() {
+        assertTrue(OpenAICompatibleClient.isDeepSeekHost("https://api.deepseek.com"))
+        assertTrue(OpenAICompatibleClient.isDeepSeekHost("https://API.DeepSeek.com/v1"))
+        for (
+            other in listOf(
+                "https://api.deepseek.com.example.org/v1",
+                "https://api.deepseek.com@example.org/v1",
+                "https://xapi.deepseek.com",
+                "https://deepseek.com",
+                "https://openrouter.ai/api/v1/api.deepseek.com",
+                "",
+            )
+        ) {
+            assertFalse(other, OpenAICompatibleClient.isDeepSeekHost(other))
+        }
     }
 }

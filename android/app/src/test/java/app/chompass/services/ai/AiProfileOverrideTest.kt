@@ -9,10 +9,17 @@ import app.chompass.models.AIProvider
 import app.chompass.models.ServingUnitInferenceMode
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.currentTime
+import kotlinx.coroutines.test.runTest
+import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
+import okhttp3.Protocol
+import okhttp3.Response
+import okhttp3.ResponseBody.Companion.toResponseBody
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import okhttp3.mockwebserver.RecordedRequest
+import okio.Buffer
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.After
@@ -25,7 +32,17 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import java.io.InputStream
+import java.io.OutputStream
+import java.security.Key
+import java.security.KeyStoreSpi
+import java.security.Provider
+import java.security.Security
+import java.security.cert.Certificate
 import java.time.Instant
+import java.util.Collections
+import java.util.Date
+import java.util.Enumeration
 import java.util.UUID
 
 /**
@@ -182,5 +199,143 @@ class AiProfileOverrideTest {
         assertTrue("override failure must not fall through to the fallback profile", error is AiError.Api)
         assertEquals(1, serverB.requestCount)
         assertEquals(0, serverA.requestCount)
+    }
+
+    private class Sent(val body: JSONObject, val readTimeoutMillis: Int)
+
+    /** Offline client: the primary answers 400, every other host answers a meal in [reply] shape. */
+    private fun offlineClient(sent: MutableList<Sent>, reply: String, delayMillis: Long = 0): OkHttpClient =
+        OkHttpClient.Builder().addInterceptor { chain ->
+            val request = chain.request()
+            sent += Sent(JSONObject(Buffer().also { request.body!!.writeTo(it) }.readUtf8()), chain.readTimeoutMillis())
+            if (delayMillis > 0) Thread.sleep(delayMillis)
+            val primary = request.url.host == PRIMARY_HOST
+            Response.Builder().request(request).protocol(Protocol.HTTP_1_1)
+                .code(if (primary) 400 else 200).message("test")
+                .body((if (primary) """{"error":{"message":"boom"}}""" else reply).toResponseBody("application/json".toMediaType()))
+                .build()
+        }.build()
+
+    private suspend fun installFallback(primary: AiProfile, fallback: AiProfile) {
+        prefs.mutateProfiles {
+            it.clear()
+            it += primary
+            it += fallback
+        }
+        prefs.setActiveAiProfileId(primary.id.toString())
+        prefs.setFallbackAiProfileId(fallback.id.toString())
+        prefs.setFallbackEnabled(true)
+    }
+
+    private fun offlineService(client: OkHttpClient) = FoodAnalysisService(
+        prefs = prefs,
+        okHttp = client,
+        keyLookup = { "key" },
+        inferenceModeForTest = ServingUnitInferenceMode.GRAMS_ONLY,
+    )
+
+    @Test
+    fun fallback_usesItsOwnCapTimeoutAndEffort() = withFakeUserCaStore {
+        runBlocking {
+            installFallback(
+                primary = profileA.copy(baseUrl = "https://$PRIMARY_HOST/v1", readTimeoutSeconds = 30, reasoningEffort = "high"),
+                fallback = profileB.copy(
+                    provider = AIProvider.CUSTOM_OPENAI,
+                    baseUrl = "https://fallback.example.test/v1",
+                    readTimeoutSeconds = 300,
+                    reasoningEffort = "disabled",
+                ),
+            )
+            val sent = mutableListOf<Sent>()
+
+            val result = offlineService(offlineClient(sent, chunk(mealJson(), "stop"))).analyzeFood(byteArrayOf(1, 2, 3, 4)) { }
+
+            assertEquals(540, result.calories)
+            assertEquals(2, sent.size)
+            assertEquals("high", sent[0].body.getJSONObject("reasoning").getString("effort"))
+            assertEquals(16384, sent[0].body.getInt("max_tokens"))
+            assertEquals("none", sent[1].body.getString("reasoning_effort"))
+            assertEquals(4096, sent[1].body.getInt("max_tokens"))
+            assertEquals(300_000, sent[1].readTimeoutMillis)
+        }
+    }
+
+    @Test
+    fun fallback_usesItsOwnWebSearch() = runBlocking {
+        installFallback(
+            primary = profileA.copy(baseUrl = "https://$PRIMARY_HOST/v1", geminiGoogleSearch = false),
+            fallback = profileB.copy(provider = AIProvider.GEMINI, model = null, baseUrl = null, geminiGoogleSearch = true),
+        )
+        val sent = mutableListOf<Sent>()
+        val part = JSONObject().put("text", mealJson())
+        val content = JSONObject().put("parts", JSONArray().put(part))
+        val candidate = JSONObject().put("content", content).put("finishReason", "STOP")
+        val reply = "data: " + JSONObject().put("candidates", JSONArray().put(candidate)) + "\n\n"
+
+        offlineService(offlineClient(sent, reply)).analyzeFood(byteArrayOf(1, 2, 3, 4)) { }
+
+        assertEquals(2, sent.size)
+        assertTrue(sent[1].body.toString(), sent[1].body.has("tools"))
+    }
+
+    /** Virtual time jumps straight to the watchdog, so the clock reads its length. */
+    @Test
+    fun watchdog_coversTheFallbackProfilesTimeout() = withFakeUserCaStore {
+        runTest {
+            installFallback(
+                primary = profileA.copy(baseUrl = "https://$PRIMARY_HOST/v1", readTimeoutSeconds = 30),
+                fallback = profileB.copy(
+                    provider = AIProvider.CUSTOM_OPENAI,
+                    baseUrl = "https://fallback.example.test/v1",
+                    readTimeoutSeconds = 900,
+                ),
+            )
+            val client = offlineClient(mutableListOf(), chunk(mealJson(), "stop"), delayMillis = 500)
+
+            val error = runCatching { offlineService(client).analyzeFood(byteArrayOf(1, 2, 3, 4)) { } }.exceptionOrNull()
+
+            assertEquals(AiError.Timeout, error)
+            assertEquals(1_800_000L, currentTime)
+        }
+    }
+
+    /** Custom endpoints read AndroidCAStore, which Robolectric lacks: register an empty one. */
+    private fun withFakeUserCaStore(block: () -> Unit) {
+        val provider = FakeCaProvider()
+        Security.addProvider(provider)
+        try {
+            block()
+        } finally {
+            Security.removeProvider(provider.name)
+        }
+    }
+
+    private class FakeCaProvider : Provider("ChompassTestCa", 1.0, "") {
+        init {
+            put("KeyStore.AndroidCAStore", EmptyKeyStore::class.java.name)
+        }
+    }
+
+    class EmptyKeyStore : KeyStoreSpi() {
+        override fun engineGetKey(alias: String?, password: CharArray?): Key? = null
+        override fun engineGetCertificateChain(alias: String?): Array<Certificate>? = null
+        override fun engineGetCertificate(alias: String?): Certificate? = null
+        override fun engineGetCreationDate(alias: String?): Date? = null
+        override fun engineSetKeyEntry(alias: String?, key: Key?, password: CharArray?, chain: Array<out Certificate>?) = Unit
+        override fun engineSetKeyEntry(alias: String?, key: ByteArray?, chain: Array<out Certificate>?) = Unit
+        override fun engineSetCertificateEntry(alias: String?, cert: Certificate?) = Unit
+        override fun engineDeleteEntry(alias: String?) = Unit
+        override fun engineAliases(): Enumeration<String> = Collections.emptyEnumeration()
+        override fun engineContainsAlias(alias: String?): Boolean = false
+        override fun engineSize(): Int = 0
+        override fun engineIsKeyEntry(alias: String?): Boolean = false
+        override fun engineIsCertificateEntry(alias: String?): Boolean = false
+        override fun engineGetCertificateAlias(cert: Certificate?): String? = null
+        override fun engineStore(stream: OutputStream?, password: CharArray?) = Unit
+        override fun engineLoad(stream: InputStream?, password: CharArray?) = Unit
+    }
+
+    private companion object {
+        const val PRIMARY_HOST = "primary.example.test"
     }
 }

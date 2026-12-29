@@ -4,7 +4,7 @@
  * AI path pins customCalories from the model; without a configured provider the caller
  * should fall back to clearing customCalories (live formula targets).
  */
-import { PROVIDERS, resolveProviderModel, assertCleartextAllowed, newSessionId } from "./providers.js";
+import { PROVIDERS, resolveProviderModel, assertCleartextAllowed, newSessionId, isDeepSeekHost } from "./providers.js";
 import { prefs } from "../db.js";
 import { loadProviderKey, listConfiguredProviders } from "./key-storage.js";
 import { t } from "../i18n/index.js";
@@ -226,6 +226,10 @@ export async function calculateGoalsWithAi({
   }
   assertCleartextAllowed(config.baseUrl, appPrefs.allowInsecureHttp === true);
   config = { ...config, model: resolveProviderModel(providerId, config.model, "primary") };
+  if (isDeepSeekHost(config.baseUrl)) {
+    // DeepSeek reads a missing effort as "thinking off", so pass an explicit one on.
+    config.reasoningEffort = appPrefs.openrouterReasoningEffort || "auto";
+  }
   config = { ...config, sessionId: config.sessionId || newSessionId() };
 
   const prompt = buildCalculateGoalsPrompt(profile, forecast, heightMetric, weightMetric);

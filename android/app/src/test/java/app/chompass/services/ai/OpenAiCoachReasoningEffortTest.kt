@@ -2,12 +2,19 @@ package app.chompass.services.ai
 
 import android.app.Application
 import app.chompass.data.FreshDataStoreRule
+import app.chompass.data.OpenRouterReasoningEffort
 import app.chompass.data.PreferencesStore
 import app.chompass.models.AIProvider
 import app.chompass.models.UserProfile
 import kotlinx.coroutines.runBlocking
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Protocol
+import okhttp3.Response
+import okhttp3.ResponseBody.Companion.toResponseBody
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
+import okio.Buffer
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.After
@@ -56,6 +63,7 @@ class OpenAiCoachReasoningEffortTest {
         // PreferencesStore wraps a process-wide DataStore singleton: restore
         // every pref this class mutates so later suites see pristine state.
         runBlocking {
+            prefs.setOpenRouterReasoningEffort(OpenRouterReasoningEffort.AUTO)
             prefs.setSelectedAIProvider(AIProvider.GEMINI)
             prefs.setSelectedAIModel(AIProvider.GEMINI.defaultModel)
             prefs.setFallbackEnabled(true)
@@ -130,5 +138,64 @@ class OpenAiCoachReasoningEffortTest {
         val body = coachBody(AIProvider.OPENROUTER, "gpt-6-luna")
         assertFalse(body.has("reasoning_effort"))
         assertTrue(body.has("reasoning"))
+    }
+
+    /**
+     * One Coach turn on a custom endpoint, answered by an interceptor (no
+     * socket). Listing [baseUrl] in the directory skips the user-CA trust wrap.
+     */
+    private fun customCoachBody(baseUrl: String, effort: OpenRouterReasoningEffort): JSONObject = runBlocking {
+        prefs.setSelectedAIProvider(AIProvider.CUSTOM_OPENAI)
+        prefs.setSelectedAIModel("deepseek-flash")
+        prefs.setCustomBaseUrl(AIProvider.CUSTOM_OPENAI, baseUrl)
+        prefs.setOpenRouterReasoningEffort(effort)
+        val bodies = mutableListOf<JSONObject>()
+        val offline = OkHttpClient.Builder().addInterceptor { chain ->
+            bodies += JSONObject(Buffer().also { chain.request().body!!.writeTo(it) }.readUtf8())
+            Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1).code(200).message("OK")
+                .body(completion().toResponseBody("application/json".toMediaType())).build()
+        }.build()
+        val directory = ProviderDirectory(1, "test", "", listOf(ProviderDirectoryEntry("test", "Test", baseUrl, "")))
+        ChatService(
+            prefs = prefs,
+            foodAnalysisService = FoodAnalysisService(prefs = prefs, keyLookup = { "test-key" }),
+            okHttp = offline,
+            keyLookup = { "test-key" },
+            providerDirectory = { directory },
+        ).sendMessage(
+            history = emptyList(),
+            newUserMessage = "how many calories today?",
+            profile = UserProfile(),
+            weights = emptyList(),
+            bodyFats = emptyList(),
+            foods = emptyList(),
+            heightMetric = true,
+            weightMetric = true,
+        )
+        bodies.single()
+    }
+
+    @Test
+    fun deepSeekWithTools_disablesThinkingForEveryEffort() {
+        for (effort in OpenRouterReasoningEffort.entries) {
+            val body = customCoachBody("https://api.deepseek.com", effort)
+            assertTrue(body.has("tools"))
+            assertEquals("disabled", body.getJSONObject("thinking").getString("type"))
+            assertFalse(body.has("reasoning_effort"))
+            assertFalse(body.has("reasoning"))
+        }
+    }
+
+    @Test
+    fun otherCustomHostsWithTools_keepTheFlatEffort() {
+        for (host in listOf("https://api.deepseek.com.example.org/v1", "https://llm.example.test/v1")) {
+            val high = customCoachBody(host, OpenRouterReasoningEffort.HIGH)
+            assertEquals("high", high.getString("reasoning_effort"))
+            assertFalse(high.has("thinking"))
+            assertEquals(
+                setOf("model", "messages", "tools", "tool_choice", "max_tokens"),
+                customCoachBody(host, OpenRouterReasoningEffort.AUTO).keys().asSequence().toSet(),
+            )
+        }
     }
 }
