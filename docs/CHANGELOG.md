@@ -8,6 +8,8 @@ Contributor credits: an entry that ships someone's pull request names them as `b
 
 ## [Unreleased]
 
+## [6.7.0] - 2026-12-29
+
 ### Added
 
 - **Change a saved meal before logging** (Android + web): every saved food and recipe has a Change button. Remove an ingredient, tap a topping you used before, then log. The original stays as it is. By DontBlameMe.
