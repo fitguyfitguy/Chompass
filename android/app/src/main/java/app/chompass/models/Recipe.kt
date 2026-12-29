@@ -77,6 +77,10 @@ data class RecipeIngredient(
     val omega3: Double? get() = baseOmega3?.times(quantityScale)
     val caffeine: Double? get() = baseCaffeine?.times(quantityScale)
 
+    /** Every optional nutrient at the current [quantityScale]. */
+    val micros: MicronutrientValues
+        get() = MicronutrientValues.from(toFillCandidate()).scaled(quantityScale, round1 = false)
+
     /** Converts an already-resolved [FoodEntry] snapshot into a fresh ingredient at 1x scale. */
     companion object {
         fun fromFoodEntry(entry: FoodEntry): RecipeIngredient = RecipeIngredient(
@@ -228,6 +232,12 @@ data class Recipe(
     val totalFiber: Double? get() = nutritionFiber ?: sumOptional { it.fiber }
     val totalSodium: Double? get() = nutritionSodium ?: sumOptional { it.sodium }
 
+    /** All optional nutrients; one is null only if every ingredient omitted it. */
+    val totalMicros: MicronutrientValues
+        get() = MicronutrientField.entries
+            .fold(MicronutrientValues()) { acc, field -> acc.with(field, sumOptional { it.micros[field] }) }
+            .copy(sugar = totalSugar, fiber = totalFiber, sodium = totalSodium)
+
     /**
      * Copy with [editedIngredients] in place, shifting each recipe-level
      * nutrition override by what the edit changed. Imported recipes carry
@@ -292,11 +302,31 @@ data class Recipe(
                 servingSizeGrams = 0.0,
                 emoji = ing.emoji,
                 sugar = ing.sugar,
+                addedSugar = ing.addedSugar,
                 fiber = ing.fiber,
+                saturatedFat = ing.saturatedFat,
+                monounsaturatedFat = ing.monounsaturatedFat,
+                polyunsaturatedFat = ing.polyunsaturatedFat,
+                cholesterol = ing.cholesterol,
                 sodium = ing.sodium,
+                potassium = ing.potassium,
+                transFat = ing.transFat,
+                calcium = ing.calcium,
+                iron = ing.iron,
+                magnesium = ing.magnesium,
+                zinc = ing.zinc,
+                vitaminA = ing.vitaminA,
+                vitaminC = ing.vitaminC,
+                vitaminD = ing.vitaminD,
+                vitaminB12 = ing.vitaminB12,
+                vitaminE = ing.vitaminE,
+                vitaminK = ing.vitaminK,
+                folate = ing.folate,
+                omega3 = ing.omega3,
+                caffeine = ing.caffeine,
             )
         }
-        return FoodEntry(
+        val entry = FoodEntry(
             name = name,
             calories = totalCalories,
             protein = totalProtein,
@@ -306,12 +336,10 @@ data class Recipe(
             emoji = emoji,
             source = FoodSource.MANUAL,
             mealType = mealType,
-            sugar = totalSugar,
-            fiber = totalFiber,
-            sodium = totalSodium,
             recipeLogId = null,
             constituents = constituents,
         )
+        return totalMicros.applyTo(entry)
     }
 
     companion object {

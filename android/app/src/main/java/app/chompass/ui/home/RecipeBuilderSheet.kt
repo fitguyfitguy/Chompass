@@ -383,13 +383,18 @@ fun RecipeBuilderSheet(
             onDismiss = { showManualEntry = false },
             useSystemDateTimePickers = useSystemDateTimePickers,
             // Recipe ingredients ignore meal/time — the log stamps its own.
-            onSave = { ingredientName, kcal, p, c, f, _, _, _, _, _, _, _, _ ->
-                ingredients = ingredients + RecipeIngredient(
-                    name = ingredientName,
-                    baseCalories = kcal,
-                    baseProtein = p,
-                    baseCarbs = c,
-                    baseFat = f
+            onSave = { ingredientName, kcal, p, c, f, micros, _, _, _, _, _, _, _ ->
+                ingredients = ingredients + RecipeIngredient.fromFoodEntry(
+                    micros.applyTo(
+                        FoodEntry(
+                            name = ingredientName,
+                            calories = kcal,
+                            protein = p,
+                            carbs = c,
+                            fat = f,
+                            source = FoodSource.MANUAL,
+                        )
+                    )
                 )
                 showManualEntry = false
             }

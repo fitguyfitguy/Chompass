@@ -37,6 +37,7 @@ import {
   liveCaffeineFromSync,
   liveGoalJournalFromSync,
   liveRecipesFromSync,
+  reattachRecipeFields,
   revisionKey,
 } from "./chompass-core/sync-format.js";
 import { mergeSyncDocuments, partitionLiveAndDeleted } from "./chompass-core/sync-merge.js";
@@ -185,7 +186,10 @@ export async function applySyncDocument(doc) {
     revisions[row.id] = { updatedAt: row.updated_at, deletedAt: row.deleted_at ?? null, kind: "recipe" };
   }
   for (const id of rPart.deletedIds) await recipes.delete(id);
-  for (const entry of liveRecipesFromSync(rPart.live)) await recipes.put(entry);
+  const localRecipes = new Map((await recipes.all()).map((r) => [r.id, r]));
+  for (const entry of liveRecipesFromSync(rPart.live)) {
+    await recipes.put(reattachRecipeFields(entry, localRecipes.get(entry.id)));
+  }
 
   const gjPart = partitionLiveAndDeleted(doc.goal_journal ?? []);
   for (const row of doc.goal_journal ?? []) {

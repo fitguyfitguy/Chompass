@@ -26,6 +26,7 @@ import app.chompass.models.DailyNote
 import app.chompass.models.FoodEntry
 import app.chompass.models.GoalJournal
 import app.chompass.models.NicotineEntry
+import app.chompass.models.Recipe
 import app.chompass.models.WaterEntry
 import app.chompass.models.WeightEntry
 import java.time.Instant
@@ -921,9 +922,10 @@ class SyncRepository(
         applyMergedCaffeineBuckets(liveCaffeine, local?.caffeine?.map { it.id }.orEmpty() - keepLocal.keys)
 
         refreshKeepLocal()
+        val localRecipes = prefs.recipes.first().associateBy { it.id }
         val liveRecipes = doc.recipes.mapNotNull {
             track(it.id, it.updatedAt, it.deletedAt, "recipe")
-            it.entry?.takeIf { _ -> it.id !in keepLocal }
+            it.entry?.takeIf { _ -> it.id !in keepLocal }?.let { recipe -> reattachRecipeFields(recipe, localRecipes) }
         }
         prefs.setRecipes(
             mergeBlobWithDropSet(
@@ -1111,6 +1113,33 @@ internal fun reattachLocalFields(entry: FoodEntry, local: Map<UUID, FoodEntry>):
         photoFilenames = entry.photoFilenames.ifEmpty { localEntry.photoFilenames },
         // `planned` is not on the wire: without this a sync turns plans into eaten food.
         planned = localEntry.planned,
+    )
+}
+
+/**
+ * The recipe wire carries only macros, fiber, sugar and sodium per ingredient.
+ * Keep this device's other nutrients, emoji and display amounts, or every sync
+ * strips them. Fields that are on the wire always come from [recipe].
+ */
+internal fun reattachRecipeFields(recipe: Recipe, local: Map<UUID, Recipe>): Recipe {
+    val localRecipe = local[recipe.id] ?: return recipe
+    val localIngredients = localRecipe.ingredients.associateBy { it.id }
+    return recipe.copy(
+        emoji = localRecipe.emoji,
+        servingsPerRecipe = localRecipe.servingsPerRecipe,
+        ingredients = recipe.ingredients.map { wire ->
+            localIngredients[wire.id]?.copy(
+                name = wire.name,
+                baseCalories = wire.baseCalories,
+                baseProtein = wire.baseProtein,
+                baseCarbs = wire.baseCarbs,
+                baseFat = wire.baseFat,
+                quantityScale = wire.quantityScale,
+                baseFiber = wire.baseFiber,
+                baseSugar = wire.baseSugar,
+                baseSodium = wire.baseSodium,
+            ) ?: wire
+        },
     )
 }
 

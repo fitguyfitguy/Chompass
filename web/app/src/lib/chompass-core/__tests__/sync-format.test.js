@@ -16,6 +16,7 @@ import {
   liveNicotineFromSync,
   liveCaffeineFromSync,
   liveRecipesFromSync,
+  reattachRecipeFields,
   appendTombstones,
   UnsupportedSyncFormatError,
 } from "../sync-format.js";
@@ -517,4 +518,25 @@ test("exportSyncDocument carries recipe notes and parses them back (#200)", () =
   assert.equal(doc.recipes[0].notes, "Mix at night. Add berries in the morning.");
   const parsed = parseSyncDocument(doc);
   assert.equal(liveRecipesFromSync(parsed.recipes)[0].notes, "Mix at night. Add berries in the morning.");
+});
+
+test("applying a synced recipe keeps nutrients the wire does not carry", () => {
+  const wire = {
+    id: "r", name: "Porridge", updated_at: "2026-12-29T10:00:00Z",
+    ingredients: [
+      { id: "i", name: "Oats", base_calories: 180, quantity_scale: 1.5, base_fiber_g: 7, base_sugar_g: 1, base_sodium_mg: null },
+      { id: "new", name: "Milk", base_calories: 50 },
+    ],
+  };
+  const [recipe] = liveRecipesFromSync([wire]);
+  const local = {
+    id: "r",
+    ingredients: [{ id: "i", quantityScale: 1, baseQuantityG: 50, baseMicros: { fiberG: 5, sugarG: 1, sodiumMg: 3, ironMg: 2.1 } }],
+  };
+  const [oats, milk] = reattachRecipeFields(recipe, local).ingredients;
+  assert.deepEqual(oats.baseMicros, { fiberG: 7, sugarG: 1, sodiumMg: null, ironMg: 2.1 });
+  assert.equal(oats.quantityScale, 1.5);
+  assert.equal(oats.baseQuantityG, 50);
+  assert.deepEqual(milk, recipe.ingredients[1]);
+  assert.equal(reattachRecipeFields(recipe, undefined), recipe);
 });
