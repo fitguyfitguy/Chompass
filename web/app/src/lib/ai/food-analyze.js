@@ -129,6 +129,7 @@ export async function analyzeFoodEntry({
     if (fbId === providerId || !PROVIDERS[fbId]) throw primaryErr;
     const fbConfig = await loadProviderKey(/** @type {import('./key-storage.js').ProviderId} */ (fbId));
     if (!fbConfig) throw primaryErr;
+    assertCleartextAllowed(fbConfig.baseUrl, appPrefs.allowInsecureHttp === true);
     if (appPrefs.fallbackAiModel) fbConfig.model = appPrefs.fallbackAiModel;
     fbConfig.model = resolveProviderModel(fbId, fbConfig.model, "fallback");
     return runAnalyze(fbId, fbConfig, text, productContext, imageList, appPrefs, signal, onPhase, onPartial);
@@ -376,6 +377,7 @@ async function estimateWithFallback(providerId, config, entry, appPrefs, signal,
     if (fbId === providerId || !PROVIDERS[fbId]) throw primaryErr;
     const fbConfig = await loadProviderKey(/** @type {import('./key-storage.js').ProviderId} */ (fbId));
     if (!fbConfig) throw primaryErr;
+    assertCleartextAllowed(fbConfig.baseUrl, appPrefs.allowInsecureHttp === true);
     if (appPrefs.fallbackAiModel) fbConfig.model = appPrefs.fallbackAiModel;
     fbConfig.model = resolveProviderModel(fbId, fbConfig.model, "fallback");
     return runFill(fbId, fbConfig, entry, appPrefs, userText, signal, onPhase, onPartial, requireEnergy);

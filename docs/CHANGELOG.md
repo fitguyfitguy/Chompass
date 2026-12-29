@@ -36,6 +36,7 @@ Contributor credits: an entry that ships someone's pull request names them as `b
 - **Coach works with DeepSeek's own API** (Android + web): DeepSeek thinks by default and refuses follow-up requests that do not return its reasoning. The app now turns thinking off for Coach on api.deepseek.com, and for estimates unless you chose a reasoning effort. By DontBlameMe.
 - **The fallback provider uses its own settings** (Android): when the main provider failed, the fallback ran with the main provider's timeout, web search, reasoning effort and reply length. By DontBlameMe.
 - **Two servers with the same model name can back each other up** (Android): the fallback was skipped when it used the same model as the main provider, even on another server. By DontBlameMe.
+- **The fallback provider respects the insecure HTTP setting** (web): when the main provider failed, an estimate could go to a fallback on a plain http:// address with its API key unencrypted, even with "Allow insecure HTTP" off. The app now stops with an error. By DontBlameMe.
 - **The privacy policy lists all data sent to AI providers**: body measurements, fasting status, active calories and custom instructions were missing, and so was the water written to Health Connect. By DontBlameMe.
 
 ## [6.6.3] - 2026-12-28

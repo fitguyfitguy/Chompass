@@ -2,7 +2,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { PROVIDERS, assertCleartextAllowed, isInsecureHttpUrl } from "../ai/providers.js";
-import { fillFoodEntry } from "../ai/food-analyze.js";
+import { analyzeFoodEntry, fillFoodEntry } from "../ai/food-analyze.js";
+import { saveProviderKey } from "../ai/key-storage.js";
+import { keys } from "../db.js";
 
 /**
  * Cleartext gate (Android AiHttp parity): http:// custom endpoints to
@@ -99,3 +101,62 @@ test("fillFoodEntry_allowsInsecureHttpWhenOptedIn", async () => {
   assert.equal(state.error, null);
   assert.equal(state.called, 1);
 });
+
+/**
+ * Runs `call` with a failing primary and a stored openai_compatible fallback at
+ * `baseUrl`, over an in-memory key store.
+ * @param {(prefsOverride: any) => Promise<unknown>} call
+ */
+async function captureFallback(call, baseUrl, allowInsecureHttp) {
+  const originals = { get: keys.get, put: keys.put, primary: PROVIDERS.anthropic.send, fallback: PROVIDERS.openai_compatible.send };
+  const records = new Map();
+  const state = { called: 0, error: /** @type {unknown} */ (null) };
+  keys.get = async (id) => records.get(id);
+  keys.put = /** @type {any} */ (async (record) => void records.set(record.id, record));
+  PROVIDERS.anthropic.send = async () => {
+    throw new Error("primary down");
+  };
+  PROVIDERS.openai_compatible.send = async () => {
+    state.called += 1;
+    return {
+      text: JSON.stringify({ name: "Oats", calories: 540, proteinG: 42, carbsG: 60, fatG: 12.5, quantityG: 300 }),
+      toolCalls: [],
+    };
+  };
+  try {
+    await saveProviderKey("openai_compatible", "fallback-key", { baseUrl, model: "m" });
+    await call({ aiFeaturesEnabled: true, aiFallbackEnabled: true, fallbackAiProvider: "openai_compatible", allowInsecureHttp });
+  } catch (err) {
+    state.error = err;
+  } finally {
+    keys.get = originals.get;
+    keys.put = originals.put;
+    PROVIDERS.anthropic.send = originals.primary;
+    PROVIDERS.openai_compatible.send = originals.fallback;
+  }
+  return state;
+}
+
+const primary = { providerId: /** @type {const} */ ("anthropic"), config: { apiKey: "test-key" } };
+for (const [name, call] of /** @type {[string, (prefsOverride: any) => Promise<unknown>][]} */ ([
+  ["analyzeFoodEntry", (prefsOverride) => analyzeFoodEntry({ ...primary, text: "oats", prefsOverride })],
+  ["fillFoodEntry", (prefsOverride) => fillFoodEntry({ ...primary, entry: gappedEntry(), prefsOverride })],
+])) {
+  test(`${name}_fallback_blocksInsecureHttpBeforeAnySend`, async () => {
+    const state = await captureFallback(call, "http://192.168.1.50:1234/v1", false);
+    assert.equal(state.called, 0);
+    assert.match(String(state.error), /Insecure HTTP is blocked/);
+  });
+
+  test(`${name}_fallback_allowsOptInLoopbackAndHttps`, async () => {
+    for (const [url, optIn] of /** @type {[string, boolean][]} */ ([
+      ["http://192.168.1.50:1234/v1", true],
+      ["http://localhost:1234/v1", false],
+      ["https://api.example.com/v1", false],
+    ])) {
+      const state = await captureFallback(call, url, optIn);
+      assert.equal(state.error, null, url);
+      assert.equal(state.called, 1, url);
+    }
+  });
+}
