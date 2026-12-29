@@ -205,6 +205,25 @@ class SyncRepositoryApplyTest {
         assertTrue(prefs.foodEntries.first().single().planned)
     }
 
+    @Test
+    fun `a plan from another device arrives planned and is eaten once logged there`() = runBlocking {
+        val plan = food("A").copy(planned = true)
+        save(plan)
+        repo.touch(plan.id, "food")
+        val planned = parse(repo.exportDocumentJson(zone))
+        Thread.sleep(5)
+        save(plan.copy(planned = false))
+        repo.touch(plan.id, "food")
+        val logged = parse(repo.exportDocumentJson(zone))
+        prefs.replaceAllFoodEntries(emptyList())
+
+        repo.applyMergedDocument(planned.raw.toString(), zone, null)
+        assertTrue(prefs.foodEntries.first().single().planned)
+
+        repo.applyMergedDocument(SyncDocument.mergeRawDocuments(planned.raw, logged.raw).toString(), zone, null)
+        assertEquals(false, prefs.foodEntries.first().single().planned)
+    }
+
     private suspend fun mergeAndApply(remote: SyncDocument.Parsed) {
         val local = parse(repo.exportDocumentJson(zone))
         repo.applyMergedDocument(SyncDocument.mergeRawDocuments(local.raw, remote.raw).toString(), zone, local)

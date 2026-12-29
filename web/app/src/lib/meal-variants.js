@@ -5,6 +5,7 @@
  */
 import { ALL_MICRO_KEYS } from "./home-nutrients.js";
 import { hasNutrition } from "./chompass-core/constituents.js";
+import { eaten } from "./chompass-core/models.js";
 
 /** @typedef {import('./chompass-core/models.js').FoodConstituent} FoodConstituent */
 
@@ -170,6 +171,7 @@ export function freeVariantName(desired, original, rows, saved) {
  * @returns {FoodConstituent[]}
  */
 export function toppingSuggestions(history, meal, limit = MAX_TOPPING_SUGGESTIONS) {
+  history = eaten(history); // a plan is not a used topping yet
   const family = mealFamilyKey(meal.name);
   if (!family) return [];
   // The base itself can be a row (first ingredient added to a plain food).

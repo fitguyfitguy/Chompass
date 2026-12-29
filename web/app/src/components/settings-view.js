@@ -42,7 +42,7 @@ import {
   exportBodyMetricsCsv,
   filterDiaryRange,
 } from "../lib/chompass-core/export-text.js";
-import { CAFFEINE_QUICK_KINDS, NICOTINE_QUICK_KINDS } from "../lib/chompass-core/models.js";
+import { CAFFEINE_QUICK_KINDS, NICOTINE_QUICK_KINDS, eaten } from "../lib/chompass-core/models.js";
 import { PROVIDERS, modelSelectOptionsHtml, resolveProviderModel, visionModelOptionsHtml, isInsecureHttpUrl } from "../lib/ai/providers.js";
 import { saveProviderKey, deleteProviderKey, listConfiguredProviders, loadProviderKey } from "../lib/ai/key-storage.js";
 import { validateGeminiApiKey } from "../lib/ai/validate-key.js";
@@ -763,7 +763,7 @@ export class SettingsView extends HTMLElement {
       const energyUnit = energyUnitFromPrefs(appPrefs);
       const [foods, weightEntries] = await Promise.all([foodEntries.all(), weights.all()]);
       const untracked = await untrackedDays.all();
-      const forecast = computeWeightForecast({ weights: weightEntries, foods, profile, untrackedDates: untracked.map((r) => r.date) });
+      const forecast = computeWeightForecast({ weights: weightEntries, foods: eaten(foods), profile, untrackedDates: untracked.map((r) => r.date) });
       const result = await calculateGoalsWithAi({
         providerId: aiClient.providerId,
         config: aiClient.config,
@@ -1139,7 +1139,7 @@ export class SettingsView extends HTMLElement {
     ]);
     const untracked = new Set(untrackedRows.map((r) => r.date));
     const intakeByDay = /** @type {Record<string, number>} */ ({});
-    for (const e of entries) intakeByDay[e.date] = (intakeByDay[e.date] ?? 0) + e.calories;
+    for (const e of eaten(entries)) intakeByDay[e.date] = (intakeByDay[e.date] ?? 0) + e.calories;
     const plan = p.macroPlan ?? null;
     const signedEnergy = (v) =>
       `${v > 0 ? "+" : ""}${formatNumber(energyQuantity(v, energyUnit), { maximumFractionDigits: 0 })} ${energyUnitLabel(energyUnit)}`;

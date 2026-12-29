@@ -128,6 +128,13 @@ describe("quickRelogRowsFrom", () => {
     assert.deepEqual(usualAroundNow(planned, now), []);
   });
 
+  it("planned meals are not habits", () => {
+    const now = new Date("2024-06-20T08:00:00");
+    const rows = ["2024-06-17", "2024-06-18", "2024-06-19"].map((date) => entry({ name: "Milk", date, time: "08:00" }));
+    assert.deepEqual(usualAroundNow(rows, now).map((e) => e.name), ["Milk"]);
+    assert.deepEqual(usualAroundNow(rows.map((e) => ({ ...e, planned: true })), now), []);
+  });
+
   it("empty both yields empty rows", () => {
     const out = quickRelogRowsFrom([], []);
     assert.equal(out.recents.length, 0);

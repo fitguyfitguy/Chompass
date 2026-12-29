@@ -949,7 +949,7 @@ export async function resetDiaryData() {
       if (key && !favoriteKeys.has(key) && !templates.has(key)) templates.set(key, entry);
     });
   for (const entry of templates.values()) {
-    await favorites.put({ ...entry, id: crypto.randomUUID(), recipeLogId: null });
+    await favorites.put({ ...entry, id: crypto.randomUUID(), recipeLogId: null, planned: false });
   }
   const revisions = { ...(await getSyncRevisions()) };
   const now = new Date().toISOString();

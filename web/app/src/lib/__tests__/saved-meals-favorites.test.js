@@ -5,6 +5,8 @@ import {
   favoriteKey,
   normalizedFavoriteUpdate,
   favoriteNameTakenFrom,
+  duplicatedForLogging,
+  loggedPlan,
 } from "../saved-meals.js";
 
 /** @param {Partial<import('../chompass-core/models.js').FoodEntry> & {name: string}} partial */
@@ -86,5 +88,18 @@ describe("favoriteNameTakenFrom (rename collision, #66)", () => {
   it("matches case-insensitively like favoriteKey", () => {
     assert.equal(favoriteKey({ name: "  CHICKEN " }), "chicken");
     assert.equal(favoriteNameTakenFrom("CHICKEN", diary, favorites, oatsFav.id), true);
+  });
+});
+
+describe("planned meals", () => {
+  it("Log now keeps the id and moves the plan to now as eaten", () => {
+    const plan = { ...entry({ name: "Soup", date: "2027-01-02" }), planned: true };
+    const logged = loggedPlan(plan, new Date(2026, 11, 29, 8, 5));
+    assert.equal(logged.id, plan.id);
+    assert.deepEqual([logged.date, logged.time, logged.planned], ["2026-12-29", "08:05", false]);
+  });
+
+  it("a copy of a plan is logged as eaten", () => {
+    assert.equal(duplicatedForLogging({ ...entry({ name: "Soup" }), planned: true }).planned, false);
   });
 });

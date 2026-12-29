@@ -1190,7 +1190,6 @@ fun HomeScreen(
                                         }
                                     },
                                     onToggleFavorite = { vm.toggleFavorite(entry) },
-                                    planningMode = ui.mealPlanningEnabled,
                                     onLogNow = { scope.launch { vm.logPlannedEntryNow(it) } },
                                 )
                             }

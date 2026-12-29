@@ -157,6 +157,7 @@
             "fat_g": { "type": "number" },
             "source": { "type": "string" },
             "note": { "type": ["string", "null"] },
+            "planned": { "type": "boolean" },
             "recipe_log_id": { "type": ["string", "null"] },
             "sugar_g": { "type": ["number", "null"] },
             "added_sugar_g": { "type": ["number", "null"] },

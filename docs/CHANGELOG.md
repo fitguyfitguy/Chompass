@@ -32,6 +32,7 @@ Contributor credits: an entry that ships someone's pull request names them as `b
 
 ### Fixed
 
+- **Planned meals stay planned on synced devices** (Android + web): a planned meal arrived on your other devices as eaten and counted toward their calories. It now arrives as planned, and Log now on one device logs it on the others. The web app shows such meals as Planned and can log them. Update all devices: older versions still count a synced plan as eaten. Plans that already arrived as eaten turn back into plans at the next sync, unless you edited them there. By DontBlameMe.
 - **Ingredients stay when saving** (web): saving an entry or logging it again from Saved Meals removed its ingredient list. By DontBlameMe.
 - **Ingredient edits count correctly** (Android + web): adding an ingredient to a logged recipe, or to a food without ingredients, replaced the meal's calories instead of adding to them. By DontBlameMe.
 - **Photos and notes are no longer lost** (Android): canceling an analysis, or starting one while another ran, dropped them. They now stay in the analysis queue. Keep in the discard dialog also keeps the note and weight. By DontBlameMe.

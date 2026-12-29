@@ -4,6 +4,8 @@
  * FoodRepository recentFoodTemplates / frequentFoodGroups / toggleFavorite.
  */
 import { foodEntries, favorites as favoritesStore } from "./db.js";
+import { localIsoDate } from "./date.js";
+import { eaten } from "./chompass-core/models.js";
 
 /** @param {import('./chompass-core/models.js').FoodEntry | {name?: string}} entry */
 export function favoriteKey(entry) {
@@ -40,6 +42,23 @@ export function duplicatedForLogging(entry, date, time, mealType) {
     time: time ?? hm,
     mealType: mealType ?? entry.mealType,
     recipeLogId: null,
+    planned: false,
+  };
+}
+
+/**
+ * Log now: the plan becomes eaten food at the current date and time, same id.
+ * Mirrors Android `confirmPlannedEntry`.
+ * @param {import('./chompass-core/models.js').FoodEntry} entry
+ * @param {Date} [now]
+ * @returns {import('./chompass-core/models.js').FoodEntry}
+ */
+export function loggedPlan(entry, now = new Date()) {
+  return {
+    ...entry,
+    date: localIsoDate(now),
+    time: `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`,
+    planned: false,
   };
 }
 
@@ -203,7 +222,7 @@ const USUAL_WINDOW_MINUTES = 90;
  */
 export function usualAroundNow(entries, now) {
   const minuteNow = now.getHours() * 60 + now.getMinutes();
-  const near = entries.filter((e) => {
+  const near = eaten(entries).filter((e) => {
     const [h, m] = String(e.time ?? "").split(":").map(Number);
     if (!Number.isFinite(h) || !Number.isFinite(m)) return false;
     // Rows planned for a future day are not logs yet.
@@ -379,6 +398,7 @@ export async function toggleFavorite(entry) {
     ...entry,
     id: crypto.randomUUID(),
     recipeLogId: null,
+    planned: false,
   };
   await favoritesStore.put(copy);
   return true;

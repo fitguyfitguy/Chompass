@@ -98,6 +98,8 @@ object SyncDocument {
         val updatedAt: String,
         val deletedAt: String?,
         val entry: FoodEntry?,
+        /** Null when the writer predates the field and so says nothing about it. */
+        val planned: Boolean? = null,
     )
 
     data class WeightWire(
@@ -580,7 +582,10 @@ object SyncDocument {
             return winner ?: JsonNull
         }
 
-        val mergedFood = mergeList("food_entries")
+        val mergedFood = keepPlans(
+            mergeList("food_entries"),
+            listOf(local, remote).flatMap { it["food_entries"]?.asArrayOrNull().orEmpty() },
+        )
         val mergedFavorites = mergeList("favorites")
         val mergedCompositions = mergeList("body_composition")
         // Same rule as buildJson (#122): 1.4 iff the merged doc carries refs; 1.5
@@ -619,6 +624,26 @@ object SyncDocument {
             put("profile", mergeSingle("profile"))
             put("prefs", mergeSingle("prefs"))
         }
+    }
+
+    /**
+     * Versions up to 6.6.4 left `planned` out, so other devices hold the same
+     * revision of a plan as eaten food. When two copies of one revision disagree,
+     * the plan is right: logging it makes a newer revision.
+     */
+    private fun keepPlans(merged: JsonArray, sources: List<JsonElement>): JsonArray {
+        val plans = sources.mapNotNull { it.asObjectOrNull() }
+            .filter { it["planned"]?.asBoolean() == true && it["deleted_at"]?.asString().isNullOrBlank() }
+            .mapTo(HashSet()) { it["id"]?.asString() to it["updated_at"]?.asString() }
+        if (plans.isEmpty()) return merged
+        return JsonArray(
+            merged.map { el ->
+                val row = el.asObjectOrNull() ?: return@map el
+                val isPlan = (row["id"]?.asString() to row["updated_at"]?.asString()) in plans &&
+                    row["deleted_at"]?.asString().isNullOrBlank()
+                if (isPlan) JsonObject(row + ("planned" to JsonPrimitive(true))) else el
+            },
+        )
     }
 
     // --- helpers ---
@@ -667,6 +692,9 @@ object SyncDocument {
             put("source", sourceToWire(e.source))
             putNullable("note", e.customNote)
             putNullable("recipe_log_id", e.recipeLogId?.toString())
+            // Additive like `timestamp`, no version bump. Always written: only an
+            // explicit false tells other devices that a plan was logged.
+            put("planned", e.planned)
             putNullableNumber("sugar_g", e.sugar)
             putNullableNumber("added_sugar_g", e.addedSugar)
             putNullableNumber("fiber_g", e.fiber)
@@ -792,10 +820,12 @@ object SyncDocument {
         if (wireTimestamp == null && date == null) return FoodWire(id, updatedAt, null, null)
         val time = o["time"]?.asString()?.let { runCatching { LocalTime.parse(it) }.getOrNull() }
             ?: LocalTime.NOON
+        val planned = o["planned"]?.asString()?.toBooleanStrictOrNull()
         val entry = FoodEntry(
             id = runCatching { UUID.fromString(id) }.getOrElse { UUID.nameUUIDFromBytes(id.toByteArray()) },
             name = name,
             emoji = o["emoji"]?.asString()?.takeIf { it.isNotBlank() },
+            planned = planned ?: false,
             calories = o["calories"]?.asInt() ?: 0,
             protein = o["protein_g"]?.asDouble() ?: 0.0,
             carbs = o["carbs_g"]?.asDouble() ?: 0.0,
@@ -840,7 +870,7 @@ object SyncDocument {
                 el.asString()?.trim()?.takeIf { it.startsWith("photos/") && it.length > "photos/".length }
             }.orEmpty(),
         )
-        return FoodWire(id, updatedAt, null, entry)
+        return FoodWire(id, updatedAt, null, entry, planned)
     }
 
     private fun parseServingUnitOptions(arr: JsonArray?): List<ServingUnitOption> {

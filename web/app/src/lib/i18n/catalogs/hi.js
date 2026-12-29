@@ -52,6 +52,8 @@ export const hi = Object.freeze({
   "settings.language.label": "प्रदर्शन भाषा",
   "settings.speech.language": "वाणी भाषा",
   "settings.speech.browser_default": "ब्राउज़र डिफ़ॉल्ट",
+  "diary.planned": "नियोजित",
+  "diary.log_now": "अभी लॉग करें",
   "diary.empty": "इस दिन अभी कोई प्रविष्टि नहीं। खाना लॉग करने के लिए + टैप करें।",
   "diary.empty_no_profile": "शुरू करने के लिए प्रोफ़ाइल सेट करें।",
   "diary.nothing": "यहाँ अभी कुछ नहीं है।",

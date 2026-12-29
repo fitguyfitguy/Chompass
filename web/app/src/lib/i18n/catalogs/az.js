@@ -52,6 +52,8 @@ export const az = Object.freeze({
   "settings.language.label": "Göstərilən dil",
   "settings.speech.language": "Nitq dili",
   "settings.speech.browser_default": "Brauzer standartı",
+  "diary.planned": "Planlaşdırılıb",
+  "diary.log_now": "İndi qeyd et",
   "diary.empty": "Bu gün üçün hələ qeyd yoxdur. Yemək əlavə etmək üçün + toxunun.",
   "diary.empty_no_profile": "Başlamaq üçün profilinizi qurun.",
   "diary.nothing": "Burada hələ heç nə yoxdur.",

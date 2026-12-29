@@ -64,6 +64,8 @@ export const pl = Object.freeze({
   "settings.speech.browser_default": "Domyślny przeglądarki",
 
   // Diary / home
+  "diary.planned": "Zaplanowane",
+  "diary.log_now": "Zaloguj teraz",
   "diary.empty": "Brak wpisów na ten dzień. Stuknij +, aby dodać jedzenie.",
   "diary.empty_no_profile": "Skonfiguruj profil, aby zacząć śledzenie.",
   "diary.nothing": "Tutaj jeszcze nic nie ma.",

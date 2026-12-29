@@ -62,6 +62,8 @@ export const uk = Object.freeze({
   "settings.speech.browser_default": "Мова браузера",
 
   // Diary / home
+  "diary.planned": "Заплановано",
+  "diary.log_now": "Внести зараз",
   "diary.empty": "На цей день записів ще немає. Торкніться «+», щоб внести їжу.",
   "diary.empty_no_profile": "Налаштуйте профіль, щоб почати відстеження.",
   "diary.nothing": "Тут поки нічого немає.",

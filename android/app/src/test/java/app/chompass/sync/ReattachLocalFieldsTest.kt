@@ -54,6 +54,16 @@ class ReattachLocalFieldsTest {
     }
 
     @Test
+    fun keepsLocalPlanOnlyWhenWireRowSaysNothing() {
+        val id = UUID.randomUUID()
+        val wire = entry(id, imageFilename = null, emoji = null)
+        val local = mapOf(id to wire.copy(planned = true))
+        assertEquals(true, reattachLocalFields(wire, local, wirePlanned = null).planned)
+        assertEquals(false, reattachLocalFields(wire, local, wirePlanned = false).planned)
+        assertEquals(true, reattachLocalFields(wire.copy(planned = true), emptyMap(), wirePlanned = true).planned)
+    }
+
+    @Test
     fun keepsLocalPhotoRefsWhenWireRowHasNone() {
         val id = UUID.randomUUID()
         // Photo phase gated off on the emitting device: no refs on the wire.

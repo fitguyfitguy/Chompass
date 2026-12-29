@@ -49,6 +49,8 @@ export const fr = Object.freeze({
   "settings.language.label": "Langue d’affichage",
   "settings.speech.language": "Langue vocale",
   "settings.speech.browser_default": "Par défaut du navigateur",
+  "diary.planned": "Prévu",
+  "diary.log_now": "Enregistrer maintenant",
   "diary.empty": "Aucune entrée pour ce jour. Appuyez sur + pour enregistrer un aliment.",
   "diary.empty_no_profile": "Configurez votre profil pour commencer.",
   "diary.nothing": "Rien ici pour l’instant.",

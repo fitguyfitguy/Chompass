@@ -52,6 +52,8 @@ export const ko = Object.freeze({
   "settings.language.label": "표시 언어",
   "settings.speech.language": "음성 언어",
   "settings.speech.browser_default": "브라우저 기본값",
+  "diary.planned": "계획됨",
+  "diary.log_now": "지금 기록",
   "diary.empty": "이 날의 기록이 아직 없습니다. +를 눌러 음식을 기록하세요.",
   "diary.empty_no_profile": "시작하려면 프로필을 설정하세요.",
   "diary.nothing": "아직 아무것도 없습니다.",

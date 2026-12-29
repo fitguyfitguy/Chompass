@@ -54,6 +54,8 @@ export const ro = Object.freeze({
   "settings.language.label": "Limba de afișare",
   "settings.speech.language": "Limba vorbirii",
   "settings.speech.browser_default": "Implicit browser",
+  "diary.planned": "Planificat",
+  "diary.log_now": "Înregistrează acum",
   "diary.empty": "Nicio înregistrare pentru această zi. Apasă + pentru a adăuga mâncare.",
   "diary.empty_no_profile": "Configurează profilul pentru a începe.",
   "diary.nothing": "Încă nu e nimic aici.",

@@ -140,3 +140,10 @@ test("mixChanged_comparesNamesAndAmounts", () => {
   assert.equal(mixChanged(plain, [row("Porridge", 400, 300)]), false);
   assert.equal(mixChanged(plain, [row("Porridge", 400, 300), row("Banana")]), true);
 });
+
+test("toppingSuggestions_ignorePlannedMeals", () => {
+  const meal = { name: "Porridge", constituents: [row("Oats")] };
+  const later = entry("Porridge with banana", "2026-12-01", [row("Oats"), row("Banana")]);
+  assert.deepEqual(toppingSuggestions([later], meal).map((s) => s.name), ["Banana"]);
+  assert.deepEqual(toppingSuggestions([{ ...later, planned: true }], meal), []);
+});

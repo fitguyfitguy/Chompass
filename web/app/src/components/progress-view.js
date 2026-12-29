@@ -20,6 +20,7 @@ import {
 } from "../lib/home-nutrients.js";
 import { escapeHtml } from "../lib/ui/html.js";
 import { shiftDate, todayIso, localIsoDate } from "../lib/date.js";
+import { eaten } from "../lib/chompass-core/models.js";
 import { chevronRight } from "../lib/icons.js";
 import { trackerDailyAverage } from "../lib/chompass-core/tracker-averages.js";
 import { toleranceBand, toleranceStatus } from "../lib/chompass-core/progress-tolerance.js";
@@ -142,7 +143,7 @@ export class ProgressView extends HTMLElement {
     // while a 1W view no longer clones a 10-year diary.
     const forecastStartIso = shiftDate(todayIso(), -90);
     const entriesSinceIso = startIso < forecastStartIso ? startIso : forecastStartIso;
-    const [allWeights, allEntries, allBf, allComp, journal, untrackedRows, waterLogs, nicotineLogs, caffeineLogs] = await Promise.all([
+    const [allWeights, storedEntries, allBf, allComp, journal, untrackedRows, waterLogs, nicotineLogs, caffeineLogs] = await Promise.all([
       weights.all(),
       foodEntries.since(entriesSinceIso),
       bodyFat.all(),
@@ -153,6 +154,7 @@ export class ProgressView extends HTMLElement {
       nicotine.all(),
       caffeine.all(),
     ]);
+    const allEntries = eaten(storedEntries);
     const untrackedSet = new Set(untrackedRows.map((r) => r.date));
     const weightUnit = appPrefs.weightUnit === "lb" ? "lb" : "kg";
     const energyUnit = energyUnitFromPrefs(appPrefs);

@@ -6,6 +6,7 @@ import { PROVIDERS, resolveVisionModel, resolveProviderModel, assertCleartextAll
 import { AI_TOOLS, READ_ONLY_TOOLS, WRITE_TOOLS } from "./tools.js";
 import { t } from "../i18n/index.js";
 import { localIsoDate, todayIso } from "../date.js";
+import { eaten } from "../chompass-core/models.js";
 
 const BASE_SYSTEM = `You are the Chompass coach: a concise, encouraging calorie and macro tracking assistant embedded in a food diary app.
 
@@ -179,7 +180,7 @@ export async function runCoachTurn({ providerId, config, history, userText, imag
     const dayTypesBlock = buildDayTypesPromptBlock(prof, todayIso());
     if (dayTypesBlock) systemPrompt += `\n\n${dayTypesBlock}`;
   }
-  const allEntries = await foodEntries.all();
+  const allEntries = eaten(await foodEntries.all());
   const intakeBlock = buildIntakeAverageBlock(allEntries, todayIso());
   if (intakeBlock) systemPrompt += `\n\n${intakeBlock}`;
 
@@ -211,11 +212,12 @@ async function executeReadTool(tc) {
   const today = todayIso();
   if (tc.name === "get_diary_context") {
     const date = tc.input?.date || today;
-    const [entries, prof, journal] = await Promise.all([
+    const [dayEntries, prof, journal] = await Promise.all([
       foodEntries.byDate(date),
       profileStore.load(),
       goalJournal.all(),
     ]);
+    const entries = eaten(dayEntries);
     const totals = sumMacros(entries);
     return {
       date,
@@ -244,7 +246,7 @@ async function executeReadTool(tc) {
   }
   if (tc.name === "get_food_entries") {
     const date = tc.input?.date || today;
-    const entries = await foodEntries.byDate(date);
+    const entries = eaten(await foodEntries.byDate(date));
     return { date, entries };
   }
   if (tc.name === "get_weight_history") {
@@ -263,7 +265,7 @@ async function executeReadTool(tc) {
   if (tc.name === "get_calorie_totals") {
     const end = tc.input?.endDate || today;
     const start = tc.input?.startDate || end;
-    const all = await foodEntries.all();
+    const all = eaten(await foodEntries.all());
     /** @type {Record<string, number>} */
     const byDate = {};
     for (const e of all) {
@@ -285,12 +287,13 @@ async function executeReadTool(tc) {
     };
   }
   if (tc.name === "get_data_summary") {
-    const [prof, allFood, allW, allBf] = await Promise.all([
+    const [prof, storedFood, allW, allBf] = await Promise.all([
       profileStore.load(),
       foodEntries.all(),
       weights.all(),
       bodyFat.all(),
     ]);
+    const allFood = eaten(storedFood);
     const days = new Set(allFood.map((e) => e.date));
     return {
       profile: prof
