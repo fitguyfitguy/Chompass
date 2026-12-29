@@ -333,8 +333,8 @@ data class UserProfile(
     /**
      * Grams for a macro the user has not pinned: the formula values at the effective
      * calorie target, fitted by [MacroBalance] with the pinned macros locked. Protein
-     * follows body weight rather than the calorie pin and carbs (fat in keto) absorb the
-     * difference. PWA mirror: `dailyTargets` in `chompass-core/formulas.js`.
+     * follows body weight rather than the calorie pin and carbs (fat in keto, or when the
+     * carbs are pinned) absorb the difference. PWA mirror: `dailyTargets` in `chompass-core/formulas.js`.
      */
     private fun autoMacroValue(macro: AutoBalanceMacro): Int {
         val keto = dietMode == DietMode.KETO
@@ -342,8 +342,9 @@ data class UserProfile(
         // off the budget first.
         val pinnedCarbKcal = if (keto) 0 else (customCarbs ?: 0) * 4
         val fat = customFat ?: macroBalanceFatFloor(effectiveCalories)
+        val budget = effectiveCalories - pinnedCarbKcal
         val balanced = MacroBalance.rebalance(
-            calories = effectiveCalories - pinnedCarbKcal,
+            calories = budget,
             protein = customValue(AutoBalanceMacro.PROTEIN) ?: proteinGoal,
             carbs = customCarbs ?: if (keto) ketoActiveCarbTarget else 0,
             fat = fat,
@@ -354,7 +355,9 @@ data class UserProfile(
         return when (macro) {
             AutoBalanceMacro.PROTEIN -> balanced.protein
             AutoBalanceMacro.CARBS -> balanced.carbs
-            AutoBalanceMacro.FAT -> balanced.fat
+            // Pinned carbs cannot absorb a surplus in STANDARD, so automatic fat does.
+            AutoBalanceMacro.FAT ->
+                if (!keto && customCarbs != null) maxOf(balanced.fat, (budget - balanced.protein * 4) / 9) else balanced.fat
         }
     }
 

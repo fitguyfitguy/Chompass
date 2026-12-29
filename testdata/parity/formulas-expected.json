@@ -295,8 +295,8 @@
       }
     },
     {
-      "id": "targets_pinnedCalories_pinnedCarbs_noAbsorber",
-      "note": "P and F stay at the formula; nothing is left to absorb, so the macros sum to 1544",
+      "id": "targets_pinnedCalories_pinnedCarbs_fatFills",
+      "note": "P 1.6*80; F fills: (2000-600-512)/9=98.7",
       "profile": {
         "sex": "male",
         "age": 30,
@@ -315,7 +315,59 @@
           "calories": 2000,
           "proteinG": 128,
           "carbsG": 150,
-          "fatG": 48
+          "fatG": 98
+        }
+      }
+    },
+    {
+      "id": "targets_pinnedCalories_pinnedProteinAndCarbs_fatFills",
+      "note": "F fills: (2000-600-600)/9=88.9",
+      "profile": {
+        "sex": "male",
+        "age": 30,
+        "heightCm": 180,
+        "weightKg": 80,
+        "bodyFatPercentage": null,
+        "activityLevel": "moderate",
+        "goal": "maintain",
+        "weeklyChangeKg": null,
+        "ketoMode": false,
+        "customCalories": 2000,
+        "customProtein": 150,
+        "customCarbs": 150
+      },
+      "expect": {
+        "targets": {
+          "calories": 2000,
+          "proteinG": 150,
+          "carbsG": 150,
+          "fatG": 88
+        }
+      }
+    },
+    {
+      "id": "targets_pinnedCalories_pinnedCarbsAndFat_noAbsorber",
+      "note": "P stays at 1.6*80; nothing is left to absorb, so the macros sum to 1742",
+      "profile": {
+        "sex": "male",
+        "age": 30,
+        "heightCm": 180,
+        "weightKg": 80,
+        "bodyFatPercentage": null,
+        "activityLevel": "moderate",
+        "goal": "maintain",
+        "weeklyChangeKg": null,
+        "ketoMode": false,
+        "customCalories": 2000,
+        "customCarbs": 150,
+        "customFat": 70
+      },
+      "expect": {
+        "targets": {
+          "calories": 2000,
+          "proteinG": 128,
+          "carbsG": 150,
+          "fatG": 70
         }
       }
     },

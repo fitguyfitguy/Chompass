@@ -524,10 +524,11 @@ export function dailyTargets(profile) {
   if (pinnedFat != null) locked.push("fat");
 
   const fat = pinnedFat ?? fatFloorGrams(profile, calories);
+  // Standard mode never trades protein or fat against locked carbs, so pinned
+  // carbs come off the budget first.
+  const budget = keto ? calories : calories - (pinnedCarbs ?? 0) * 4;
   const balanced = rebalanceGoalMacros(
-    // Standard mode never trades protein or fat against locked carbs, so pinned
-    // carbs come off the budget first.
-    keto ? calories : calories - (pinnedCarbs ?? 0) * 4,
+    budget,
     effectiveProteinG(profile),
     pinnedCarbs ?? (keto ? ketoNetCarbGoal(profile) : 0),
     fat,
@@ -535,7 +536,12 @@ export function dailyTargets(profile) {
     locked,
     fat,
   );
-  return { calories, proteinG: balanced.protein, fatG: balanced.fat, carbsG: balanced.carbs };
+  // Pinned carbs cannot absorb a surplus in standard mode, so automatic fat does.
+  const fatFills = !keto && pinnedCarbs != null && pinnedFat == null;
+  const fatG = fatFills
+    ? Math.max(balanced.fat, Math.trunc((budget - balanced.protein * 4) / 9))
+    : balanced.fat;
+  return { calories, proteinG: balanced.protein, fatG, carbsG: balanced.carbs };
 }
 
 /**

@@ -12,7 +12,8 @@ Contributor credits: an entry that ships someone's pull request names them as `b
 
 - **Clear Food Log also clears synced devices** (Android): with WebDAV sync set up, the next sync used to bring the cleared entries back. They now stay deleted, on your other devices too. The dialog says so. By DontBlameMe.
 - **GitHub Copilot is no longer supported as a custom provider** (Android + web): it only worked by presenting the app as another editor. By DontBlameMe.
-- **Custom calories no longer change your protein target** (Android): if you set only your own calories, or only some of the macros, the protein, carb and fat targets the app fills in can differ after this update. Protein now follows your body weight, fat keeps its minimum and carbs take up the difference (fat in keto), as in the web app. If you set only carbs, the other two no longer stretch to fill the calories. Targets where you set all three macros stay as they are. By DontBlameMe.
+- **Custom calories no longer change your protein target** (Android): if you set only your own calories, or only some of the macros, the protein, carb and fat targets the app fills in can differ after this update. Protein now follows your body weight, fat keeps its minimum and carbs take up the difference (fat in keto), as in the web app. Targets where you set all three macros stay as they are. By DontBlameMe.
+- **Fat fills the calories when you set your own carbs** (Android + web): with fat on automatic, its target now takes up whatever protein and carbs leave open. On the web the macros could add up to well below the calorie target. By DontBlameMe.
 
 ### Fixed
 

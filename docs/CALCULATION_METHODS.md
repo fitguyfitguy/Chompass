@@ -419,7 +419,7 @@ A macro without a stored value is derived when read, not stored: `UserProfile.ef
 - **Standard:** protein stays on its body-weight formula whatever the calorie target is, fat is `max(0.6 g/kg, 20% of the target)`, and carbs absorb the difference. Example: 80 kg, moderate, maintain gives P128 / C264 / F48 at 2000 kcal and P128 / C512 / F71 at 3200 kcal.
 - **Keto:** protein and net carbs keep their formula grams and fat fills the target.
 - **Target too small:** protein yields to keep the fat floor. Fat drops below the floor only when pinned grams leave no room for it. The macros go over the target only when the pinned grams alone do.
-- **Carbs pinned (standard):** protein and fat keep their formula grams, so nothing absorbs a surplus and the macros can sum to less than the target. When they would go over it, fat holds its floor and protein yields.
+- **Carbs pinned (standard):** protein keeps its grams and automatic fat fills the target, e.g. P128 / C150 / F98 at 2000 kcal for the profile above. When the macros would go over the target, fat holds its floor and protein yields. With carbs and fat both pinned nothing absorbs a surplus, so the macros can sum to less than the target.
 
 Goldens: the `targets_*` scenarios in `testdata/parity/formulas-expected.json`.
 
