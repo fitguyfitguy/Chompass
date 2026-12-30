@@ -268,6 +268,9 @@ fun HomeScreen(
     /** Photo review's initial note, refreshed before adding another image. */
     var initialPhotoNote by rememberSaveable { mutableStateOf("") }
     var initialPhotoWeight by rememberSaveable { mutableStateOf("") }
+    /** Scanned code no database knew, kept for the label photo or the manual entry that follows. */
+    var labelBarcode by rememberSaveable { mutableStateOf<String?>(null) }
+    var manualBarcode by rememberSaveable { mutableStateOf<String?>(null) }
     var cameraDeniedFor by rememberSaveable { mutableStateOf<CameraUse?>(null) }
     /** Tip and grams of the Log sheet while its "Add photo" chooser is open. */
     var appendReanalyzeNote by rememberSaveable { mutableStateOf<String?>(null) }
@@ -297,6 +300,7 @@ fun HomeScreen(
     fun clearPhotoInputs() {
         initialPhotoNote = ""
         initialPhotoWeight = ""
+        labelBarcode = null
     }
     val snackbarHostState = remember { SnackbarHostState() }
     val photoImportFailedMessage = stringResource(R.string.photo_import_failed)
@@ -498,6 +502,7 @@ fun HomeScreen(
                 ShortcutEntryAction.CAMERA ->
                     if (aiFeaturesEnabled) {
                         initialPhotoNote = ""
+                        labelBarcode = null
                         openCamera()
                     } else {
                         clearShortcut(ShortcutEntryAction.CAMERA)
@@ -1734,6 +1739,7 @@ fun HomeScreen(
             onPhoto = { query ->
                 addFoodFlowActive = true
                 initialPhotoNote = query
+                labelBarcode = null
                 openCamera()
             },
             onNote = {
@@ -2114,8 +2120,10 @@ fun HomeScreen(
             useSystemDateTimePickers = useSystemDateTimePickers,
             mealTimesEnabled = ui.mealTimesEnabled,
             planningMode = ui.mealPlanningEnabled,
+            barcode = manualBarcode,
             onDismiss = {
                 showManual = false
+                manualBarcode = null
                 returnToAddFoodGrid()
             },
             onSave = { name, kcal, p, c, f, micros, meal, servingGrams, unitOptions, selUnit, selQty, logTime, mealPrep ->
@@ -2128,7 +2136,9 @@ fun HomeScreen(
                         logTime,
                         mealPrep = mealPrep,
                         day = manualDay,
+                        barcode = manualBarcode,
                     )
+                    manualBarcode = null
                 }
             }
         )
@@ -2449,10 +2459,11 @@ fun HomeScreen(
                         addsToStaged = appendToStagedPhotos || stagedPhotoBytes.isNotEmpty(),
                     ) -> {
                         val note = initialPhotoNote.trim()
+                        val barcode = labelBarcode
                         clearPhotoInputs()
                         addFoodFlowActive = false
                         if (ui.showFoodResultSheet) vm.dismissPending()
-                        vm.analyzePhotos(listOf(bytes), note)
+                        vm.analyzePhotos(listOf(bytes), note, barcode = barcode)
                     }
                     else -> {
                         // Stage into pre-Analyze sheet (do not call the LLM yet).
@@ -2505,19 +2516,21 @@ fun HomeScreen(
             },
             onAnalyze = { note, grams ->
                 val images = photoSession.stagedImages.value
+                val barcode = labelBarcode
                 photoSession.clear()
                 clearPhotoInputs()
                 addFoodFlowActive = false
-                vm.analyzePhotos(images, note, grams)
+                vm.analyzePhotos(images, note, grams, barcode)
             },
             onQueueForLater = { note, grams ->
                 // Codeberg #53: store time + photos + description WITHOUT an AI
                 // call; the queue sheet opens so it can be run later.
                 val images = photoSession.stagedImages.value
+                val barcode = labelBarcode
                 photoSession.clear()
                 clearPhotoInputs()
                 addFoodFlowActive = false
-                vm.queueStaged(images, note, grams)
+                vm.queueStaged(images, note, grams, barcode)
             },
             onDismiss = { note, weightText ->
                 if (stagedPhotoBytes.isNotEmpty()) {
@@ -2770,12 +2783,13 @@ fun HomeScreen(
                     {
                         vm.clearError()
                         initialPhotoNote = ""
+                        labelBarcode = notFoundBarcode
                         openCamera()
                     }
                 } else {
                     null
                 },
-                onEnterManually = { vm.clearError(); showManual = true },
+                onEnterManually = { vm.clearError(); manualBarcode = notFoundBarcode; showManual = true },
                 // The user types or scans the code into OFF's form (the URL
                 // param does not prefill it). No account needed.
                 onAddToOpenFoodFacts = { uriHandler.openUri(OpenFoodFactsService.addProductUrl(notFoundBarcode)) },

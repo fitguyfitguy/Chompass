@@ -38,6 +38,7 @@ import {
   liveGoalJournalFromSync,
   liveRecipesFromSync,
   reattachRecipeFields,
+  keepLocalBarcode,
   keepLocalPlan,
   revisionKey,
 } from "./chompass-core/sync-format.js";
@@ -119,7 +120,8 @@ export async function applySyncDocument(doc) {
   for (const id of foodPart.deletedIds) await foodEntries.delete(id);
   const localFood = new Map((await foodEntries.all()).map((e) => [e.id, e]));
   for (const entry of liveFoodEntriesFromSync(foodPart.live)) {
-    await foodEntries.put(keepLocalPlan(entry, localFood.get(entry.id)));
+    const local = localFood.get(entry.id);
+    await foodEntries.put(keepLocalBarcode(keepLocalPlan(entry, local), local));
   }
 
   const favPart = partitionLiveAndDeleted(doc.favorites ?? []);
@@ -127,7 +129,10 @@ export async function applySyncDocument(doc) {
     revisions[revisionKey(row.id, "favorite")] = { updatedAt: row.updated_at, deletedAt: row.deleted_at ?? null, kind: "favorite" };
   }
   for (const id of favPart.deletedIds) await favorites.delete(id);
-  for (const entry of liveFoodEntriesFromSync(favPart.live)) await favorites.put(entry);
+  const localFavorites = new Map((await favorites.all()).map((e) => [e.id, e]));
+  for (const entry of liveFoodEntriesFromSync(favPart.live)) {
+    await favorites.put(keepLocalBarcode(entry, localFavorites.get(entry.id)));
+  }
 
   const weightPart = partitionLiveAndDeleted(doc.weights ?? []);
   for (const row of doc.weights ?? []) {

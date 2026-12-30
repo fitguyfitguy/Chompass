@@ -251,6 +251,7 @@ function itemToWire(item) {
   wire.selected_serving_unit = item.selectedServingUnit ?? null;
   wire.selected_serving_quantity = item.selectedServingQuantity != null ? round1(item.selectedServingQuantity) : null;
   wire.constituents = constituentsToWire(item.constituents ?? []);
+  wire.barcode = item.barcode ?? null;
   return wire;
 }
 
@@ -282,6 +283,7 @@ function itemFromWire(wire, date, mealType, idGen) {
     selectedServingUnit: wire.selected_serving_unit ?? null,
     selectedServingQuantity: wire.selected_serving_quantity != null ? Number(wire.selected_serving_quantity) : null,
     constituents: constituentsFromWire(wire.constituents),
+    barcode: String(wire.barcode ?? "").trim() || null,
   };
   // Diary 1.7 photo refs ride through to the stored record so they survive a
   // web import and keep flowing through sync; web exports stay photo-free.

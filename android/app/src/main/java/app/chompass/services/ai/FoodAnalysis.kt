@@ -175,6 +175,8 @@ data class FoodAnalysis(
      * records and every non-barcode path; display-only.
      */
     val productMetadata: app.chompass.models.FoodProductMetadata? = null,
+    /** See [app.chompass.models.FoodEntry.barcode]. */
+    val barcode: String? = null,
 )
 
 /**
@@ -204,6 +206,7 @@ fun FoodAnalysis.toFoodEntry(
             grounding = grounding,
             constituents = constituents,
             productMetadata = productMetadata,
+            barcode = barcode,
             microsCompositionSignature = app.chompass.models.microsCompositionSignature(constituents),
         )
     )

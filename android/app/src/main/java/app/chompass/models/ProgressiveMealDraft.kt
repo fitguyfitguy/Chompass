@@ -118,6 +118,7 @@ fun ProgressiveMealDraft.toFoodEntries(
                 recipeLogId = recipeLogId,
                 constituents = analysis.constituents,
                 productMetadata = analysis.productMetadata,
+                barcode = analysis.barcode,
                 microsCompositionSignature = microsCompositionSignature(analysis.constituents),
             ),
         )

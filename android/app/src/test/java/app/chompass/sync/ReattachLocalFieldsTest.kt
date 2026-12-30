@@ -64,6 +64,15 @@ class ReattachLocalFieldsTest {
     }
 
     @Test
+    fun keepsLocalBarcodeOnlyWhenWireRowSaysNothing() {
+        val id = UUID.randomUUID()
+        val wire = entry(id, imageFilename = null, emoji = null)
+        val local = mapOf(id to wire.copy(barcode = "4006381333931"))
+        assertEquals("4006381333931", reattachLocalFields(wire, local).barcode)
+        assertNull(reattachLocalFields(wire, local, wireHasBarcode = true).barcode)
+    }
+
+    @Test
     fun keepsLocalPhotoRefsWhenWireRowHasNone() {
         val id = UUID.randomUUID()
         // Photo phase gated off on the emitting device: no refs on the wire.

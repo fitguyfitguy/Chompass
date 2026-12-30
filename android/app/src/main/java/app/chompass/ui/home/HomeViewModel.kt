@@ -2206,6 +2206,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
         imageBytesList: List<ByteArray>,
         note: String? = null,
         confirmedPortionGrams: Double? = null,
+        barcode: String? = null,
     ) {
         val images = imageBytesList.filter { it.isNotEmpty() }.take(FoodPhotoSession.MAX_IMAGES)
         if (images.isEmpty()) return
@@ -2216,6 +2217,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
             source = FoodSource.SNAP_FOOD,
             target = currentAnalysisTarget(),
             singleIngredient = _ui.value.progressiveMeal?.items?.isNotEmpty() == true,
+            barcode = barcode,
         )
     }
 
@@ -2238,7 +2240,20 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
         analyzePhotos(listOf(bytes), note, confirmedPortionGrams)
     }
 
+    /** Opens the user's own food for this code, else looks the product up. */
     fun lookupBarcode(barcode: String) {
+        viewModelScope.launch {
+            val own = container.foodRepository.ownFoodForBarcode(barcode)
+            if (own != null) {
+                DebugTrace.event("op=barcode phase=own-food code=${own.barcode}")
+                reviewSavedMeal(own)
+            } else {
+                lookupProduct(barcode)
+            }
+        }
+    }
+
+    private fun lookupProduct(barcode: String) {
         runFoodAnalysis(
             defaultErrorRes = R.string.error_barcode_lookup_failed,
             configure = { state ->
@@ -2857,6 +2872,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
                         grounding = analysis.grounding,
                         constituents = constituents,
                         productMetadata = analysis.productMetadata,
+                        barcode = analysis.barcode,
                         microsCompositionSignature = app.chompass.models.microsCompositionSignature(constituents),
                         planned = plannedFor(
                             _ui.value.mealPlanningEnabled,
@@ -2999,6 +3015,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
                             grounding = analysis.grounding,
                             constituents = constituents,
                             productMetadata = analysis.productMetadata,
+                            barcode = analysis.barcode,
                             microsCompositionSignature = app.chompass.models.microsCompositionSignature(constituents),
                             planned = false,
                             photoOutdated = reviewedPhotoOutdated(filename, null, pendingAnalysis, constituents),
@@ -3104,6 +3121,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
                             grounding = analysis.grounding,
                             constituents = constituents,
                             productMetadata = analysis.productMetadata,
+                            barcode = analysis.barcode,
                             microsCompositionSignature = app.chompass.models.microsCompositionSignature(constituents),
                             planned = template.planned,
                             recipeLogId = template.recipeLogId,
@@ -3602,7 +3620,12 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
      * Manual enqueue from the photo staging sheet: store time + photos +
      * description WITHOUT an AI call, runnable later from the queue sheet.
      */
-    fun queueStaged(images: List<ByteArray>, note: String?, confirmedPortionGrams: Double?) {
+    fun queueStaged(
+        images: List<ByteArray>,
+        note: String?,
+        confirmedPortionGrams: Double?,
+        barcode: String? = null,
+    ) {
         viewModelScope.launch {
             val filtered = images.filter { it.isNotEmpty() }
             if (filtered.isEmpty()) return@launch
@@ -3620,6 +3643,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
                     confirmedPortionGrams = confirmedPortionGrams?.takeIf { it > 0 },
                     source = FoodSource.SNAP_FOOD,
                     status = QueueStatus.PENDING,
+                    barcode = barcode,
                 )
             )
             _ui.update { it.copy(showAnalysisQueue = true) }
@@ -4074,6 +4098,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
         logTime: LocalTime,
         mealPrep: Boolean = false,
         day: LocalDate = _selectedDate.value,
+        barcode: String? = null,
     ) {
         if (_ui.value.saving) return
         viewModelScope.launch {
@@ -4095,6 +4120,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
                     selectedServingQuantity = selectedServingQuantity,
                     logTime = logTime,
                     mealPrep = mealPrep,
+                    barcode = barcode,
                 )
                 // Health Connect mirroring is the slowest save step (IPC). Run it
                 // in the background so the sheet can dismiss as soon as the diary
@@ -4127,6 +4153,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
         selectedServingQuantity: Double? = null,
         logTime: LocalTime,
         mealPrep: Boolean = false,
+        barcode: String? = null,
     ): FoodEntry {
         val entry = buildManualEntry(
             day = day,
@@ -4144,7 +4171,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
             logTime = logTime,
             mealPrep = mealPrep,
             takenNames = container.foodRepository.existingFoodIdentityKeys().toMutableSet(),
-        )
+        ).copy(barcode = barcode)
         container.foodRepository.addEntry(entry, writeHealth = false)
         return entry
     }
@@ -4394,13 +4421,14 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
 
     /**
      * Barcode a scan / AI-analysis save can reuse a saved identity by
-     * (Codeberg #98): the OFF product metadata when present, else the
+     * (Codeberg #98): the user's own code, the OFF product metadata, or the
      * grounding source id — but only for barcode-grounded analyses, where the
      * source id *is* the barcode (grounded / USDA ids must not masquerade as
      * one). Text analyses return null and reuse by name only.
      */
     private fun analysisBarcode(analysis: FoodAnalysis, source: FoodSource?): String? =
-        analysis.productMetadata?.barcode
+        analysis.barcode
+            ?: analysis.productMetadata?.barcode
             ?: analysis.grounding?.sourceId?.takeIf { source == FoodSource.BARCODE }
 
     /**
@@ -4742,6 +4770,7 @@ private fun FoodEntry.toAnalysis(): FoodAnalysis = MicronutrientValues.from(this
         grounding = grounding,
         constituents = constituents,
         productMetadata = productMetadata,
+        barcode = barcode,
     )
 )
 

@@ -9,7 +9,7 @@ import assert from "node:assert/strict";
 globalThis.HTMLElement = class HTMLElement {};
 globalThis.customElements = { define() {} };
 
-const { barcodePrefill, notFoundStatus } = await import("../../components/barcode-scanner.js");
+const { barcodePrefill, notFoundStatus, ownFoodHash } = await import("../../components/barcode-scanner.js");
 
 test("notFoundStatus_linksThePinnedOffAddForm", () => {
   const nf = notFoundStatus("4999999999996");
@@ -27,6 +27,17 @@ test("notFoundStatus_encodesUntrustedDecodedText", () => {
     nf.linkHref,
     "https://world.openfoodfacts.org/cgi/product.pl?code=12%22%26%2F%3Cscript%3E"
   );
+});
+
+test("notFoundStatus_manualEntryKeepsTheCode", () => {
+  assert.equal(notFoundStatus("4006381333931", "2026-08-01").manualHref, "#/entry/new?date=2026-08-01&barcode=4006381333931");
+  assert.equal(notFoundStatus("junk", "2026-08-01").manualHref, "#/entry/new?date=2026-08-01");
+});
+
+test("ownFoodHash_survivesSpecialCharacters", () => {
+  const params = new URLSearchParams(ownFoodHash("2026-08-01", { name: "50% & more" }).split("?")[1]);
+  assert.equal(JSON.parse(params.get("prefill") ?? "").name, "50% & more");
+  assert.equal(params.get("fromSaved"), "1");
 });
 
 test("barcodePrefill_leavesTheMealSlotToTheReview", () => {

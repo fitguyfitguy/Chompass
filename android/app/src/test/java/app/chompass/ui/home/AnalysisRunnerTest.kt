@@ -118,6 +118,24 @@ class AnalysisRunnerTest {
         FoodAnalysis(name = name, calories = 200, protein = 8.0, carbs = 20.0, fat = 9.0, servingSizeGrams = 300.0)
 
     @Test
+    fun `a photographed label is stored under the scanned code`() {
+        runner.start(
+            emptyList(),
+            "label",
+            null,
+            FoodSource.TEXT_INPUT,
+            target,
+            singleIngredient = false,
+            barcode = "4006381333931",
+        )
+        waitFor("call") { calls.size == 1 }
+        calls.single().reply.complete(result("Rice"))
+        waitFor("review") { ui.value.pendingAnalysis != null }
+        assertEquals("4006381333931", ui.value.pendingAnalysis?.barcode)
+        assertEquals("4006381333931", entry("label").result?.barcode)
+    }
+
+    @Test
     fun `background result waits for review and keeps the day it was started on`() {
         start("soup")
         assertTrue("sheet opens at once", ui.value.showFoodResultSheet)

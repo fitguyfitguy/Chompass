@@ -168,6 +168,7 @@ object DiaryImporter {
                         customNote = item["note"]?.asString()?.takeIf { it.isNotBlank() },
                         grounding = parseGrounding(item["grounding"]?.asObjectOrNull()),
                         constituents = parseConstituents(item["constituents"]?.asArrayOrNull()),
+                        barcode = item["barcode"]?.asString()?.trim()?.takeIf { it.isNotEmpty() },
                     )
                     collected += entry
                     if (photoRefs.isNotEmpty()) photosByEntryId[entry.id.toString()] = photoRefs

@@ -14,6 +14,8 @@ import {
   savePreferredVideoDeviceId,
 } from "../lib/media-devices.js";
 import { todayIso } from "../lib/date.js";
+import { normalizeBarcodeCode } from "../lib/chompass-core/barcode-code.js";
+import { t } from "../lib/i18n/index.js";
 
 /** Demo hero mode (web/app/demo.html): no camera, canned product lookup. */
 const DEMO = typeof window !== "undefined" && Boolean(/** @type {any} */ (window).CHOMPASS_DEMO);
@@ -334,11 +336,19 @@ export class BarcodeScanner extends HTMLElement {
     const status = this.querySelector("#lookup-status");
     if (status) status.textContent = "Looking up…";
     try {
+      if (!DEMO) {
+        const { ownFoodForBarcode, toPrefill } = await import("../lib/saved-meals.js");
+        const own = await ownFoodForBarcode(barcode);
+        if (own) {
+          location.hash = ownFoodHash(this.date, toPrefill(own));
+          return;
+        }
+      }
       const prefill = DEMO
         ? { ...DEMO_PRODUCT }
         : await (await import("../lib/off-client.js")).lookupBarcode(barcode);
       if (!prefill) {
-        if (status) renderNotFoundStatus(status, notFoundStatus(barcode));
+        if (status) renderNotFoundStatus(status, notFoundStatus(barcode, this.date));
         return;
       }
       const q = encodeURIComponent(JSON.stringify(barcodePrefill(prefill)));
@@ -360,17 +370,31 @@ export function barcodePrefill(product) {
 }
 
 /**
+ * Review of the user's own food for a scanned code.
+ * @param {string} date
+ * @param {Record<string, any>} prefill
+ */
+export function ownFoodHash(date, prefill) {
+  return `#/entry/new?date=${encodeURIComponent(date)}&fromSaved=1&prefill=${encodeURIComponent(JSON.stringify(prefill))}`;
+}
+
+/**
  * The "No product found" status: manual-entry hint plus a link to add the
  * product on Open Food Facts. The logged-out add form at
  * https://world.openfoodfacts.org/cgi/product.pl?code=<code> opens without a
  * login; the user types or scans the code into the OFF form (verified
  * logged-out, 2026-09). Returned as plain data — renderNotFoundStatus turns it
  * into nodes so decoded barcode text is never parsed as HTML.
+ * The manual entry keeps the code, so the next scan opens that food.
  * @param {string} barcode decoded text as shown to the user
+ * @param {string} [date] diary day the entry is for
  */
-export function notFoundStatus(barcode) {
+export function notFoundStatus(barcode, date = todayIso()) {
+  const code = normalizeBarcodeCode(barcode);
   return {
-    text: `No product found for ${barcode}. Try manual entry, or edit portions after saving.`,
+    text: `No product found for ${barcode}.`,
+    manualText: t("scanner.enter_manually"),
+    manualHref: `#/entry/new?date=${encodeURIComponent(date)}${code ? `&barcode=${code}` : ""}`,
     linkText: "Add to Open Food Facts",
     linkHref: `https://world.openfoodfacts.org/cgi/product.pl?code=${encodeURIComponent(barcode)}`,
   };
@@ -378,15 +402,18 @@ export function notFoundStatus(barcode) {
 
 /**
  * @param {Element} status
- * @param {{text: string, linkText: string, linkHref: string}} nf
+ * @param {ReturnType<typeof notFoundStatus>} nf
  */
 function renderNotFoundStatus(status, nf) {
+  const manual = document.createElement("a");
+  manual.href = nf.manualHref;
+  manual.textContent = nf.manualText;
   const link = document.createElement("a");
   link.href = nf.linkHref;
   link.target = "_blank";
   link.rel = "noopener";
   link.textContent = nf.linkText;
-  status.replaceChildren(`${nf.text} `, link);
+  status.replaceChildren(`${nf.text} `, manual, " · ", link);
 }
 
 customElements.define("barcode-scanner", BarcodeScanner);

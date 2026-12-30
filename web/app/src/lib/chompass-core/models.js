@@ -142,6 +142,7 @@
  * @property {Grounding|null} [grounding]
  * @property {string|null} [recipeLogId]  shared id across rows from one Recipe log
  * @property {boolean} [planned]  planned meal, not eaten yet; only arrives by sync, the web app creates none
+ * @property {string|null} [barcode]  product code the user tied to this food; a scan opens the food without a lookup
  * @property {string[]} [photos]  content-addressed photo refs (`photos/<16hex>.jpg`); round-tripped through diary/sync wire, web stores no bytes
  * @property {string|null} [microsCompositionSignature]  local-only stale-micros fingerprint; never on wire
  * @property {string[]} [gapAnsweredFields]  local-only fill-missing answers (entry-gaps.js tokens); never on wire

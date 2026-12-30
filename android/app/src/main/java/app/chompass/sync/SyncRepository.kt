@@ -847,14 +847,14 @@ class SyncRepository(
         refreshKeepLocal()
         val liveFood = doc.foodEntries.mapNotNull { wire ->
             track(wire.id, wire.updatedAt, wire.deletedAt, "food")
-            wire.entry?.takeIf { wire.id !in keepLocal }?.let { reattachLocalFields(it, localFood, wire.planned) }
+            wire.entry?.takeIf { wire.id !in keepLocal }?.let { reattachLocalFields(it, localFood, wire.planned, wire.hasBarcode) }
         }
         applyMergedFoodBuckets(liveFood, local?.foodEntries?.map { it.id }.orEmpty() - keepLocal.keys)
 
         refreshKeepLocal()
         val liveFavorites = doc.favorites.mapNotNull { wire ->
             track(wire.id, wire.updatedAt, wire.deletedAt, "favorite")
-            wire.entry?.takeIf { SyncDocument.revisionKey(wire.id, "favorite") !in keepLocal }?.let { reattachLocalFields(it, localFavorites, wire.planned) }
+            wire.entry?.takeIf { SyncDocument.revisionKey(wire.id, "favorite") !in keepLocal }?.let { reattachLocalFields(it, localFavorites, wire.planned, wire.hasBarcode) }
         }
         prefs.setFavoritesAtomic(
             mergeBlobWithDropSet(
@@ -1106,11 +1106,13 @@ private fun <T> removalsByMonth(
  * ref); a row without refs keeps the local refs (photo phase gated off).
  *
  * [wirePlanned] is null when an older version wrote the row; the local plan stays.
+ * [wireHasBarcode] is false for the same reason; the local barcode stays.
  */
 internal fun reattachLocalFields(
     entry: FoodEntry,
     local: Map<UUID, FoodEntry>,
     wirePlanned: Boolean? = null,
+    wireHasBarcode: Boolean = false,
 ): FoodEntry {
     val localEntry = local[entry.id] ?: return entry
     return entry.copy(
@@ -1120,6 +1122,7 @@ internal fun reattachLocalFields(
         planned = wirePlanned ?: localEntry.planned,
         variantOf = localEntry.variantOf,
         photoOutdated = localEntry.photoOutdated,
+        barcode = if (wireHasBarcode) entry.barcode else localEntry.barcode,
     )
 }
 

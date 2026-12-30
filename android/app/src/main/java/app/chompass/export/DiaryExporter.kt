@@ -343,6 +343,7 @@ object DiaryExporter {
         selected_serving_unit = e.selectedServingUnit,
         selected_serving_quantity = e.selectedServingQuantity?.let { r1(it) },
         constituents = e.constituents.map { constituentDto(it) },
+        barcode = e.barcode,
     )
 
     private fun nutrientCells(e: FoodEntry): List<String> = listOf(
@@ -408,6 +409,7 @@ object DiaryExporter {
         val selected_serving_unit: String? = null,
         val selected_serving_quantity: Double? = null,
         val constituents: List<ConstituentDto> = emptyList(),
+        val barcode: String? = null,
     )
     @Serializable private data class GroundingComponentDto(
         val name: String,

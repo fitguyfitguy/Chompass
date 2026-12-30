@@ -86,10 +86,12 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Bedtime
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.LocalCafe
 import androidx.compose.material.icons.filled.Restaurant
 import androidx.compose.material.icons.filled.WbSunny
 import androidx.compose.material.icons.filled.WbTwilight
+import androidx.compose.material3.IconButton
 import app.chompass.ChompassApp
 import app.chompass.R
 import app.chompass.models.CurrentMealCatalog
@@ -469,6 +471,29 @@ internal fun MealPrepToggleRow(checked: Boolean, onCheckedChange: (Boolean) -> U
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.padding(end = 8.dp),
         )
+    }
+}
+
+/** The code a scan finds this food by, with a button to remove it. */
+@Composable
+internal fun SheetBarcodeRow(barcode: String, onRemove: () -> Unit) {
+    SheetPillCard {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .padding(start = 18.dp, end = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(stringResource(R.string.product_barcode), fontSize = 16.sp, modifier = Modifier.weight(1f))
+            Text(barcode, fontSize = 16.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            IconButton(onClick = onRemove) {
+                Icon(
+                    Icons.Filled.Close,
+                    contentDescription = stringResource(R.string.cd_remove_barcode),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
     }
 }
 

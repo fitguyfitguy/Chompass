@@ -120,6 +120,7 @@ fun EditFavoriteSheet(
 ) {
     var currentBaseEntry by remember(entry) { mutableStateOf(entry) }
     var noteText by remember(entry) { mutableStateOf(entry.customNote ?: "") }
+    var ownBarcode by remember(entry) { mutableStateOf(entry.barcode) }
     val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
 
@@ -281,6 +282,7 @@ fun EditFavoriteSheet(
                     emoji = editableEmoji,
                     imageFilename = editableImageFilename,
                     photoOutdated = photoOutdated,
+                    barcode = ownBarcode,
                 )
             )
     }
@@ -1026,6 +1028,7 @@ fun EditFavoriteSheet(
                             }
                         }
 
+                        ownBarcode?.let { code -> item { SheetBarcodeRow(code, onRemove = { ownBarcode = null }) } }
                         item { SheetSectionHeader(stringResource(R.string.edit_note_section)) }
                         item {
                             OutlinedTextField(

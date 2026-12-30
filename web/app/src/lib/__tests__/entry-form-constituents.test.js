@@ -96,6 +96,22 @@ test("savingAnUntouchedEntry_keepsIngredientsAndExactValues", () => {
   assert.equal(saved.vitaminCMg, 1.23456);
 });
 
+test("barcode_isKeptRemovedOrLeftOffAChangedMeal", () => {
+  const source = { ...porridge(), barcode: "4006381333931" };
+  const { form } = mountForm(source);
+  assert.equal(form.buildEntryFromForm().barcode, "4006381333931");
+  assert.match(form.renderBarcodeRow(), /data-barcode-remove/);
+  form.barcode = null;
+  assert.equal(form.buildEntryFromForm().barcode, null);
+  assert.equal(form.renderBarcodeRow(), "");
+
+  const review = mountForm(source, { fresh: true }).form;
+  assert.match(review.renderBarcodeRow(), /4006381333931/);
+  assert.doesNotMatch(review.renderBarcodeRow(), /data-barcode-remove/);
+
+  assert.equal(mountForm(source, { fresh: true, change: true }).form.ownBarcode, null);
+});
+
 test("savingAfterAPortionChange_keepsIngredients", () => {
   for (const prefs of [{}, { energyUnit: "kj" }]) {
     const { form } = mountForm(porridge(), { prefs });

@@ -88,6 +88,7 @@ internal class AnalysisRunner(
         val singleIngredient: Boolean,
         val replaces: UUID?,
         val added: Int,
+        val barcode: String?,
     )
 
     private class Loaded(
@@ -111,6 +112,7 @@ internal class AnalysisRunner(
         singleIngredient: Boolean,
         replaces: UUID? = null,
         added: Int = images.size,
+        barcode: String? = null,
     ) {
         val id = replaces ?: UUID.randomUUID()
         val trimmedNote = note?.trim()?.takeIf { it.isNotEmpty() }
@@ -133,6 +135,7 @@ internal class AnalysisRunner(
                             confirmedPortionGrams = grams,
                             singleIngredient = singleIngredient,
                             source = source,
+                            barcode = barcode ?: old?.barcode,
                             // [target] counts: the user may have picked another time in the review.
                             mealType = null,
                             logMinuteOfDay = null,
@@ -147,7 +150,7 @@ internal class AnalysisRunner(
                     store.deleteImages(files)
                     originals.remove(id)
                     unsaved[id] =
-                        Input(images, trimmedNote, grams, source, target, singleIngredient, replaces, added)
+                        Input(images, trimmedNote, grams, source, target, singleIngredient, replaces, added, barcode)
                     showUnsaved()
                 }
             }
@@ -177,6 +180,7 @@ internal class AnalysisRunner(
             singleIngredient = input.singleIngredient,
             replaces = input.replaces,
             added = input.added,
+            barcode = input.barcode,
         )
     }
 
@@ -552,8 +556,9 @@ internal class AnalysisRunner(
         }
     }
 
-    private suspend fun succeed(current: Loaded, analysis: FoodAnalysis) {
+    private suspend fun succeed(current: Loaded, reply: FoodAnalysis) {
         val run = current.run
+        val analysis = reply.copy(barcode = current.item.barcode)
         val named = analysis.copy(name = reviewName(analysis, current.item.source))
         try {
             storeResult(run, analysis)

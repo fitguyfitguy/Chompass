@@ -171,6 +171,7 @@
         },
         "source": { "type": ["string", "null"] },
         "note": { "type": ["string", "null"] },
+        "barcode": { "type": ["string", "null"] },
         "grounding": { "type": ["object", "null"] },
         "serving_unit_options": {
           "type": "array",

@@ -7,6 +7,7 @@ import app.chompass.models.FoodEntry
 import app.chompass.models.FoodSource
 import app.chompass.models.PendingFoodAnalysisDraft
 import app.chompass.models.eaten
+import app.chompass.services.BarcodeCodeNormalizer
 import app.chompass.services.FoodImageStore
 import app.chompass.services.PerfLog
 import app.chompass.services.ReviewPrompter
@@ -403,6 +404,7 @@ class FoodRepository(
         }
         PerfLog.event("op=editEntry phase=updateEntryDone id=${updated.id.toString().take(8)}")
         sync?.touch(updated.id, "food")
+        if (original.barcode != null && updated.barcode == null) clearBarcode(original.favoriteKey)
         if (updated.planned) {
             // Planned prep is not eaten: keep it out of Health Connect and
             // drop any record an earlier eaten state wrote.
@@ -638,7 +640,35 @@ class FoodRepository(
         if (stored.imageFilename != original.imageFilename) {
             deleteImageIfUnreferenced(original.imageFilename)
         }
+        if (original.barcode != null && stored.barcode == null) clearBarcode(original.favoriteKey)
         return stored
+    }
+
+    /** The user's own food for a scanned [raw] code, also when it is hidden from suggestions. */
+    suspend fun ownFoodForBarcode(raw: String): FoodEntry? {
+        val code = BarcodeCodeNormalizer.normalize(raw) ?: return null
+        return ownFoodForBarcode(prefs.foodEntries.first(), prefs.favoriteFoodEntries.first(), code)
+    }
+
+    /**
+     * Drops the barcode from every row of one food. Each log carries the code,
+     * so removing it from a single row would leave the next scan unchanged.
+     */
+    private suspend fun clearBarcode(favoriteKey: String) {
+        val rows = prefs.foodEntries.first()
+            .filter { it.favoriteKey == favoriteKey && it.barcode != null }
+            .map { it.copy(barcode = null) }
+        if (rows.isNotEmpty()) {
+            // Not updateEntries: Health Connect does not carry the code.
+            prefs.applyFoodEntryBucketChanges(upsertsByMonth = rows.groupBy { it.month() })
+            sync?.touchMany(rows.map { it.id to "food" })
+        }
+        val favorites = prefs.favoriteFoodEntries.first()
+        val cleared = favorites.filter { it.favoriteKey == favoriteKey && it.barcode != null }
+        if (cleared.isNotEmpty()) {
+            prefs.setFavoritesAtomic(favorites.map { if (it in cleared) it.copy(barcode = null) else it })
+            cleared.forEach { sync?.touch(it.id, "favorite") }
+        }
     }
 
     /**
@@ -1361,9 +1391,22 @@ internal fun savedFoodTemplates(entries: List<FoodEntry>, favorites: List<FoodEn
     return templates.values.toList()
 }
 
-/** Barcode match for [savedFoodTemplateFor]: grounding source id or OFF product metadata. */
+/** Barcode match for [savedFoodTemplateFor]: own code, grounding source id or OFF product metadata. */
 internal fun FoodEntry.matchesSavedBarcode(barcode: String): Boolean =
-    grounding?.sourceId == barcode || productMetadata?.barcode == barcode
+    hasOwnBarcode(barcode) || grounding?.sourceId == barcode || productMetadata?.barcode == barcode
+
+/** True when the user tied [code] to this food ([FoodEntry.barcode]). */
+internal fun FoodEntry.hasOwnBarcode(code: String): Boolean =
+    barcode?.let { BarcodeCodeNormalizer.sameProduct(it, code) } == true
+
+/**
+ * The food a scan of [code] opens: the newest row tied to that code, or the
+ * favorite of the same food, whose serving is the one the user chose to keep.
+ */
+internal fun ownFoodForBarcode(entries: List<FoodEntry>, favorites: List<FoodEntry>, code: String): FoodEntry? {
+    val newest = (entries + favorites).filter { it.hasOwnBarcode(code) }.maxByOrNull { it.timestamp } ?: return null
+    return favorites.firstOrNull { it.favoriteKey == newest.favoriteKey }?.copy(barcode = newest.barcode) ?: newest
+}
 
 /**
  * Pure core of [FoodRepository.savedTemplateFor]: the newest template

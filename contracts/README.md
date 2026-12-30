@@ -37,6 +37,14 @@ reader's own flag as it is. If two copies with the same `updated_at` disagree,
 `true` wins. The property is declared in the 1.3, 1.4, and 1.5 schemas. Diary
 export and meal-share do not carry it.
 
+## Additive own barcode (diary item, sync food and favorite record, no version bump)
+
+`barcode` (string or null) is the product code the user tied to a food
+(Codeberg #237). A scan opens that food without a lookup. Sync writers always
+emit it: `null` clears the code, while a record without the key comes from an
+older version and leaves the reader's own code as it is. Meal-share does not
+carry it.
+
 ## New in diary 1.5 / sync 1.3 / meal-share v3
 
 Optional per-constituent micronutrients on each `constituents[]` row

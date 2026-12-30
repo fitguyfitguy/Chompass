@@ -740,6 +740,8 @@ export const de = Object.freeze({
   "entry.note_optional": "Notiz (optional)",
   "entry.nutrition": "Nährwerte",
   "entry.remove_from_favorites": "Aus Favoriten entfernen",
+  "scanner.enter_manually": "Manuell eingeben",
+  "entry.barcode_remove": "Barcode entfernen",
   "entry.serving": "Portion",
   "entry.photo_estimate": "Fotoschätzung",
   "entry.portion_aria": "Anteil der Fotoschätzung",

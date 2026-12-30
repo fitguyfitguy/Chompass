@@ -126,6 +126,14 @@ data class FoodEntry(
      * serialized into diary export / sync / meal-share (planned precedent).
      */
     val photoOutdated: Boolean = false,
+    /**
+     * Product code the user tied to this food (Codeberg #237), normalized by
+     * [app.chompass.services.BarcodeCodeNormalizer]. A scan opens the food
+     * without a lookup. Separate from [productMetadata] and [grounding], which
+     * say the values came from a database. On the diary and sync wire, not in
+     * meal-share.
+     */
+    val barcode: String? = null,
 ) {
     /**
      * Stable identity for Favorites / Frequent / Recents dedup.
@@ -193,6 +201,7 @@ data class FoodEntry(
         microsCompositionSignature = microsCompositionSignature,
         variantOf = variantOf,
         photoOutdated = photoOutdated,
+        barcode = barcode,
     )
 }
 

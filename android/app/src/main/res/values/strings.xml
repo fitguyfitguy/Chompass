@@ -2874,6 +2874,8 @@
     <string name="barcode_scan_again">Scan again</string>
     <string name="barcode_photograph_label">Photograph the label</string>
     <string name="barcode_enter_manually">Enter manually</string>
+    <string name="barcode_saved_with_food">Barcode %1$s is saved with this food, so the next scan opens it.</string>
+    <string name="cd_remove_barcode">Remove barcode</string>
     <string name="error_search_food_failed">Could not load this food. Please try again.</string>
     <string name="error_ai_suggestion">Could not load AI suggestion.</string>
     <string name="finish_onboarding_hint">Finish onboarding first to compare this meal against your daily goals.</string>

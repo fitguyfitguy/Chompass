@@ -453,6 +453,12 @@
             "planned": {
               "type": "boolean"
             },
+            "barcode": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
             "recipe_log_id": {
               "type": [
                 "string",

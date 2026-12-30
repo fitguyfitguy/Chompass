@@ -100,6 +100,8 @@ object SyncDocument {
         val entry: FoodEntry?,
         /** Null when the writer predates the field and so says nothing about it. */
         val planned: Boolean? = null,
+        /** False when the writer predates `barcode` and so says nothing about it. */
+        val hasBarcode: Boolean = false,
     )
 
     data class WeightWire(
@@ -695,6 +697,8 @@ object SyncDocument {
             // Additive like `timestamp`, no version bump. Always written: only an
             // explicit false tells other devices that a plan was logged.
             put("planned", e.planned)
+            // Additive and always written too: an explicit null clears the code.
+            putNullable("barcode", e.barcode)
             putNullableNumber("sugar_g", e.sugar)
             putNullableNumber("added_sugar_g", e.addedSugar)
             putNullableNumber("fiber_g", e.fiber)
@@ -826,6 +830,7 @@ object SyncDocument {
             name = name,
             emoji = o["emoji"]?.asString()?.takeIf { it.isNotBlank() },
             planned = planned ?: false,
+            barcode = o["barcode"]?.asString()?.trim()?.takeIf { it.isNotEmpty() },
             calories = o["calories"]?.asInt() ?: 0,
             protein = o["protein_g"]?.asDouble() ?: 0.0,
             carbs = o["carbs_g"]?.asDouble() ?: 0.0,
@@ -870,7 +875,7 @@ object SyncDocument {
                 el.asString()?.trim()?.takeIf { it.startsWith("photos/") && it.length > "photos/".length }
             }.orEmpty(),
         )
-        return FoodWire(id, updatedAt, null, entry, planned)
+        return FoodWire(id, updatedAt, null, entry, planned, hasBarcode = "barcode" in o)
     }
 
     private fun parseServingUnitOptions(arr: JsonArray?): List<ServingUnitOption> {

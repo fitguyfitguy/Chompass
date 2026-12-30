@@ -35,6 +35,7 @@
           "items": [
             {
               "name": "Sample Breakfast Item 1",
+              "barcode": "4006381333931",
               "quantity_g": 330.0,
               "calories": 260,
               "protein_g": 35.0,

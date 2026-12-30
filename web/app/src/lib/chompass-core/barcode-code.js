@@ -29,6 +29,17 @@ const DIGITAL_LINK_QUERY_GTIN = /[?&]gtin=(\d{8,14})/;
 const OFF_PRODUCT_PATH = /\/product\/(\d{8,14})/;
 
 /**
+ * True when two normalized codes name the same product. GTINs are padded with
+ * leading zeros, so a UPC-A equals its EAN-13 form.
+ * @param {string} a
+ * @param {string} b
+ */
+export function sameProductCode(a, b) {
+  const code = a.replace(/^0+/, "");
+  return code !== "" && code === b.replace(/^0+/, "");
+}
+
+/**
  * @param {string} raw
  * @returns {string | null}
  */

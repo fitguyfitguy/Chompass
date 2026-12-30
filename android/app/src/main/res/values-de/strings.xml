@@ -3290,6 +3290,8 @@ für dich ein</string>
     <string name="barcode_scan_again">Erneut scannen</string>
     <string name="barcode_photograph_label">Etikett fotografieren</string>
     <string name="barcode_enter_manually">Manuell eingeben</string>
+    <string name="barcode_saved_with_food">Barcode %1$s wird mit diesem Lebensmittel gespeichert. Der nächste Scan öffnet es.</string>
+    <string name="cd_remove_barcode">Barcode entfernen</string>
 
     <string name="error_search_food_failed">Dieses Lebensmittel konnte nicht geladen werden. Bitte versuche es erneut.</string>
 

@@ -50,6 +50,15 @@ object BarcodeCodeNormalizer {
         return null
     }
 
+    /**
+     * True when two normalized codes name the same product. GTINs are padded
+     * with leading zeros, so a UPC-A equals its EAN-13 form.
+     */
+    fun sameProduct(a: String, b: String): Boolean {
+        val code = a.trimStart('0')
+        return code.isNotEmpty() && code == b.trimStart('0')
+    }
+
     /** Check-digit-validates the extracted digits, then applies GTIN → EAN-13 leading-zero drop. */
     private fun normalizeGtin(digits: String): String? {
         if (!validCheckDigit(digits)) return null

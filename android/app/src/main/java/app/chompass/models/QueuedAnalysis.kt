@@ -90,4 +90,6 @@ data class QueuedAnalysis(
     val resultEntryId: UUID? = null,
     /** While the entry runs again: [result] still waited for its review. */
     val resultUnreviewed: Boolean = false,
+    /** Scanned code no database knew; the photographed label is stored under it. */
+    val barcode: String? = null,
 )

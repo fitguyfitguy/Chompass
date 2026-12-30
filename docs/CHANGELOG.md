@@ -8,6 +8,10 @@ Contributor credits: an entry that ships someone's pull request names them as `b
 
 ## [Unreleased]
 
+### Added
+
+- **Your own foods open by barcode** (Android + web): when no database knows a barcode, enter the food manually, or photograph the label on Android. The code is saved with the food, and the next scan opens it with your values, also offline. Edit the food to remove the code. Codeberg [#237](https://codeberg.org/fitguy/Chompass/issues/237)
+
 ## [6.7.0] - 2026-12-29
 
 ### Added

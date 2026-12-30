@@ -171,6 +171,7 @@ fun EditFoodEntrySheet(
 ) {
     var currentBaseEntry by remember(entry) { mutableStateOf(entry) }
     var noteText by remember(entry) { mutableStateOf(entry.customNote ?: "") }
+    var ownBarcode by remember(entry) { mutableStateOf(entry.barcode) }
     var isReprocessing by remember { mutableStateOf(false) }
     var reprocessPhase by remember { mutableStateOf<EntryAnalysisPhase?>(null) }
     var reprocessPartial by remember { mutableStateOf<app.chompass.services.ai.PartialFoodAnalysis?>(null) }
@@ -422,6 +423,7 @@ fun EditFoodEntrySheet(
                     emoji = editableEmoji,
                     imageFilename = editableImageFilename,
                     photoOutdated = photoOutdated,
+                    barcode = ownBarcode,
                 )
             )
     }
@@ -1082,6 +1084,7 @@ fun EditFoodEntrySheet(
                     },
                 )
             }
+            ownBarcode?.let { code -> item { SheetBarcodeRow(code, onRemove = { ownBarcode = null }) } }
             currentBaseEntry.productMetadata?.takeIf { it.hasDisplayDetails }?.let { metadata ->
                 item { SheetSectionHeader(stringResource(R.string.product_information)) }
                 item { FoodProductMetadataCard(metadata) }

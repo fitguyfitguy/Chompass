@@ -546,6 +546,8 @@ internal fun ManualEntryDialog(
     useSystemDateTimePickers: Boolean = false,
     mealTimesEnabled: Boolean = true,
     planningMode: Boolean = false,
+    /** Scanned code the caller stores with the food; shown so the user knows. */
+    barcode: String? = null,
     onDismiss: () -> Unit,
     onSave: (
         name: String,
@@ -642,6 +644,13 @@ internal fun ManualEntryDialog(
         scrollable = true,
     ) {
                 Text(stringResource(R.string.manual_title), fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                if (barcode != null) {
+                    Text(
+                        stringResource(R.string.barcode_saved_with_food, barcode),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
 
                 ChompassTextField(
                     value = name,

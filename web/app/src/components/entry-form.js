@@ -8,7 +8,8 @@ import { foodAsConstituent, freeVariantName, seedBaseRow, toppingSuggestions, va
 import { changedTotals, markOriginals } from "../lib/meal-change.js";
 import { listRecipes, recipeAsFood } from "../lib/recipes.js";
 import { guessMealTypeFromPrefs } from "../lib/meal-schedule.js";
-import { duplicatedForLogging, recentTemplatesFrom, toggleFavorite, isFavorite, listFavorites, updateFavorite, upsertFavorite, favoriteNameTaken } from "../lib/saved-meals.js";
+import { duplicatedForLogging, recentTemplatesFrom, toggleFavorite, isFavorite, listFavorites, updateFavorite, upsertFavorite, favoriteNameTaken, clearFoodBarcode } from "../lib/saved-meals.js";
+import { normalizeBarcodeCode } from "../lib/chompass-core/barcode-code.js";
 import {
   ensureServingUnits,
   pickerOptions,
@@ -191,6 +192,9 @@ export class EntryForm extends HTMLElement {
     const params = new URLSearchParams(location.hash.split("?")[1] ?? "");
     this.date = params.get("date") ?? todayIso();
     this.fromSaved = params.get("fromSaved") === "1";
+    /** Code from a scan no database knew, or null once removed here; undefined = as stored.
+     * @type {string|null|undefined} */
+    this.barcode = normalizeBarcodeCode(params.get("barcode") ?? "") ?? undefined;
     // Codeberg #66: #/entry/favorite/<id> edits a stored favorite (saved-foods
     // library) instead of a diary row. Parsed first so the plain entry regex
     // doesn't swallow "favorite/<id>" as an entry id.
@@ -288,6 +292,24 @@ export class EntryForm extends HTMLElement {
   /** The entry under review: a stored row, or a prefill not saved yet. */
   get draft() {
     return this.existing ?? this.prefill;
+  }
+
+  /** Code a scan finds this food by. A changed meal is another food and has none. */
+  get ownBarcode() {
+    if (this.variant) return null;
+    return this.barcode === undefined ? (this.draft?.barcode ?? null) : this.barcode;
+  }
+
+  renderBarcodeRow() {
+    const code = this.ownBarcode;
+    if (!code) return "";
+    // A review logs a copy: removing the code there would leave the saved food tied to it.
+    const removable = this.existing || !this.draft?.barcode;
+    return `
+      <div class="entry-off-row" data-barcode-row>
+        <span>${escapeHtml(t("product.barcode"))} <strong>${escapeHtml(code)}</strong></span>
+        ${removable ? `<button type="button" class="btn btn--ghost btn--sm" data-barcode-remove>${escapeHtml(t("entry.barcode_remove"))}</button>` : ""}
+      </div>`;
   }
 
   /** @param {Record<string, any>} next */
@@ -542,6 +564,7 @@ export class EntryForm extends HTMLElement {
               : ""
           }
           ${offMeta?.hasDisplayDetails ? offDetailsCard(offMeta) : ""}
+          ${this.renderBarcodeRow()}
         </section>
 
         ${this.variant ? constituentsHtml : ""}
@@ -1577,6 +1600,10 @@ export class EntryForm extends HTMLElement {
         if (hadRows && !this.constituents.length) this.replaceConstituentsSection();
       });
     }
+    this.querySelector("[data-barcode-remove]")?.addEventListener("click", () => {
+      this.barcode = null;
+      this.querySelector("[data-barcode-row]")?.remove();
+    });
     this.querySelectorAll("[data-portion]").forEach((btn) => {
       btn.addEventListener("click", () => this.setPortion(Number(btn.getAttribute("data-portion"))));
     });
@@ -1728,6 +1755,7 @@ export class EntryForm extends HTMLElement {
       emoji: this.draft?.emoji ?? null,
       grounding: this.existing?.grounding ?? null,
       planned: !!this.existing?.planned,
+      barcode: this.ownBarcode,
       productMetadata: this.existing?.productMetadata ?? this.prefill?.productMetadata ?? null,
       microsCompositionSignature:
         this.existing?.microsCompositionSignature ?? this.prefill?.microsCompositionSignature ?? null,
@@ -1821,10 +1849,12 @@ export class EntryForm extends HTMLElement {
         this.render();
         return;
       }
+      if (this.existing?.barcode && !entry.barcode) await clearFoodBarcode(entry.id);
       await updateFavorite(entry);
       location.hash = "#/home";
       return;
     }
+    if (this.existing?.barcode && !entry.barcode) await clearFoodBarcode(entry.id);
     await foodEntries.put(entry);
     location.hash = "#/home";
   }

@@ -775,6 +775,8 @@ export const en = Object.freeze({
   "entry.note_optional": "Note (optional)",
   "entry.nutrition": "Nutrition",
   "entry.remove_from_favorites": "Remove from favorites",
+  "scanner.enter_manually": "Enter manually",
+  "entry.barcode_remove": "Remove barcode",
   "entry.serving": "Serving",
   "entry.photo_estimate": "Photo estimate",
   "entry.portion_aria": "Portion of the photo estimate",

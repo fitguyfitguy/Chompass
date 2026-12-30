@@ -6,6 +6,7 @@
 import { foodEntries, favorites as favoritesStore } from "./db.js";
 import { localIsoDate } from "./date.js";
 import { eaten } from "./chompass-core/models.js";
+import { normalizeBarcodeCode, sameProductCode } from "./chompass-core/barcode-code.js";
 
 /** @param {import('./chompass-core/models.js').FoodEntry | {name?: string}} entry */
 export function favoriteKey(entry) {
@@ -405,6 +406,45 @@ export async function toggleFavorite(entry) {
 }
 
 /**
+ * The food a scan of [code] opens: the newest row tied to that code, or the
+ * favorite of the same food. Mirrors Android `ownFoodForBarcode`.
+ * @param {import('./chompass-core/models.js').FoodEntry[]} entries
+ * @param {import('./chompass-core/models.js').FoodEntry[]} favorites
+ * @param {string} code normalized code
+ * @returns {import('./chompass-core/models.js').FoodEntry|null}
+ */
+export function ownFoodFrom(entries, favorites, code) {
+  const at = (/** @type {import('./chompass-core/models.js').FoodEntry} */ e) => `${e.date ?? ""}T${e.time ?? ""}`;
+  const newest = [...entries, ...favorites]
+    .filter((e) => e.barcode && sameProductCode(e.barcode, code))
+    .reduce((/** @type {any} */ best, e) => (!best || at(e) > at(best) ? e : best), null);
+  if (!newest) return null;
+  const favorite = favorites.find((f) => favoriteKey(f) === favoriteKey(newest));
+  return favorite ? { ...favorite, barcode: newest.barcode } : newest;
+}
+
+/** @param {string} raw scanned text */
+export async function ownFoodForBarcode(raw) {
+  const code = normalizeBarcodeCode(raw);
+  return code ? ownFoodFrom(await foodEntries.all(), await favoritesStore.all(), code) : null;
+}
+
+/**
+ * Drops the barcode from every row of the food stored under [id]. Each log
+ * carries the code, so one row alone would leave the next scan unchanged.
+ * @param {string} id
+ */
+export async function clearFoodBarcode(id) {
+  const [entries, favorites] = await Promise.all([foodEntries.all(), favoritesStore.all()]);
+  const stored = [...entries, ...favorites].find((e) => e.id === id);
+  if (!stored) return;
+  const tied = (/** @type {import('./chompass-core/models.js').FoodEntry} */ e) =>
+    e.barcode && favoriteKey(e) === favoriteKey(stored);
+  for (const e of entries.filter(tied)) await foodEntries.put({ ...e, barcode: null });
+  for (const f of favorites.filter(tied)) await favoritesStore.put({ ...f, barcode: null });
+}
+
+/**
  * Prefill shape used by entry-form / analyze recents. Leaves out the old time
  * and meal so the review defaults to now, like a one-tap re-log.
  * @param {import('./chompass-core/models.js').FoodEntry} e
@@ -431,6 +471,7 @@ export function toPrefill(e) {
     source: e.source ?? "manual",
     note: e.note ?? null,
     grounding: e.grounding ?? null,
+    barcode: e.barcode ?? null,
     recipeLogId: null,
   });
   for (const key of [
