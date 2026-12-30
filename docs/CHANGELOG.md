@@ -4,7 +4,7 @@ All notable changes to Chompass are documented here.
 
 Style: entries follow the release-text style guide (maintainer-local, not published; user-visible first, no internals). The version section is pasted verbatim onto the Codeberg release.
 
-Contributor credits: an entry that ships someone's pull request names them as `by [@handle](https://codeberg.org/handle)`; an entry that closes their issue names the reporter as `by @handle`. The maintainer's own work carries `By DontBlameMe.` instead. `./scripts/changelog_credits.sh` lists the PRs closed since the last tag and flags the uncredited ones; `release:check-metadata` fails on a `pulls/N` link without a credit.
+Contributor credits: an entry that ships someone's pull request names them as `by [@handle](https://codeberg.org/handle)`; an entry that closes their issue names the reporter as `by @handle`. The maintainer's own work (`fitguy`) carries no byline; only an entry that links the maintainer's own pull request says `By fitguy.`. `./scripts/changelog_credits.sh` lists the PRs closed since the last tag and flags the uncredited ones; `release:check-metadata` fails on a `pulls/N` link without a credit.
 
 ## [Unreleased]
 
@@ -12,77 +12,77 @@ Contributor credits: an entry that ships someone's pull request names them as `b
 
 ### Added
 
-- **Change a saved meal before logging** (Android + web): every saved food and recipe has a Change button. Remove an ingredient, tap a topping you used before, then log. The original stays as it is. By DontBlameMe.
-- **Tell AI what is different** (Android): in Change, type for example "banana instead of berries" and check the new ingredients before logging. By DontBlameMe.
-- **Usual foods come first** (Android + web): foods you usually log around this time lead the recent foods. On Android, variants of one meal share a row. By DontBlameMe.
-- **Log several foods at once** (Android): tap Select in Add Food, pick saved foods and recipes, then log them together with one Undo. By DontBlameMe.
-- **Combine foods into one meal** (Android): selected foods open as one meal, so you can check amounts and name before logging. By DontBlameMe.
+- **Change a saved meal before logging** (Android + web): every saved food and recipe has a Change button. Remove an ingredient, tap a topping you used before, then log. The original stays as it is.
+- **Tell AI what is different** (Android): in Change, type for example "banana instead of berries" and check the new ingredients before logging.
+- **Usual foods come first** (Android + web): foods you usually log around this time lead the recent foods. On Android, variants of one meal share a row.
+- **Log several foods at once** (Android): tap Select in Add Food, pick saved foods and recipes, then log them together with one Undo.
+- **Combine foods into one meal** (Android): selected foods open as one meal, so you can check amounts and name before logging.
 - **Turn diary entries into a recipe** (Android): select entries on Home and tap the new recipe button. The recipe opens with each entry as an ingredient, nutrients included, ready to name and save. Your diary stays as it is. Follows Codeberg [#200](https://codeberg.org/fitguy/Chompass/issues/200) by @cilgin
-- **Portion buttons for photo estimates** (Android + web): set a photo result to ½, ¾, 1, 1½ or 2 portions with one tap. By DontBlameMe.
-- **Keep using the app during an analysis** (Android): swipe the sheet away and Home shows when the result is ready. The next analysis waits in line and starts by itself. Nothing is logged until you review it. By DontBlameMe.
-- **Analyze right after taking a photo** (Android): a new setting, off by default, skips the note screen for camera photos. By DontBlameMe.
-- **Log water from Home** (Android): the water row has a + for your usual amount. The water history can log too, and logging or deleting an amount can be undone. By DontBlameMe.
-- **Duplicate, copy or delete from the edit sheet** (Android): a new menu logs a copy for today, copies the entry to another day or deletes it with Undo. By DontBlameMe.
-- **More options when a barcode is not found** (Android): scan again, photograph the label or enter the food manually. By DontBlameMe.
+- **Portion buttons for photo estimates** (Android + web): set a photo result to ½, ¾, 1, 1½ or 2 portions with one tap.
+- **Keep using the app during an analysis** (Android): swipe the sheet away and Home shows when the result is ready. The next analysis waits in line and starts by itself. Nothing is logged until you review it.
+- **Analyze right after taking a photo** (Android): a new setting, off by default, skips the note screen for camera photos.
+- **Log water from Home** (Android): the water row has a + for your usual amount. The water history can log too, and logging or deleting an amount can be undone.
+- **Duplicate, copy or delete from the edit sheet** (Android): a new menu logs a copy for today, copies the entry to another day or deletes it with Undo.
+- **More options when a barcode is not found** (Android): scan again, photograph the label or enter the food manually.
 
 ### Changed
 
-- **Photos analyze without a confirmation** (Android): Analyze starts right away, with or without a note. The "Ask for a photo note" setting is gone and the note field is always visible. By DontBlameMe.
-- **Undo instead of a confirmation** (Android + web): deleting a weight, body fat or measurement entry or a recipe on Android, or a diary entry on the web, happens at once and can be undone. By DontBlameMe.
-- **Search when adding an ingredient** (Android + web): on Android it covers your foods and the databases, on the web your saved foods. Manual entry is still there. By DontBlameMe.
-- **Save a note without AI** (Android): changing a note keeps Save as the main button, with Correct with AI beside it. By DontBlameMe.
-- **Add Food says when text goes to AI** (Android): a labelled row appears while you type. By DontBlameMe.
+- **Photos analyze without a confirmation** (Android): Analyze starts right away, with or without a note. The "Ask for a photo note" setting is gone and the note field is always visible.
+- **Undo instead of a confirmation** (Android + web): deleting a weight, body fat or measurement entry or a recipe on Android, or a diary entry on the web, happens at once and can be undone.
+- **Search when adding an ingredient** (Android + web): on Android it covers your foods and the databases, on the web your saved foods. Manual entry is still there.
+- **Save a note without AI** (Android): changing a note keeps Save as the main button, with Correct with AI beside it.
+- **Add Food says when text goes to AI** (Android): a labelled row appears while you type.
 
 ### Fixed
 
 - **Food You import puts the right foods in your diary** (Android): with a current Food You database, most entries got the name and calories of another food, and later days stayed empty. If you already imported, import the file again: it replaces those entries, including changes you made to them. Foods now carry their brand, such as "Tofu (Brand)", and entries you deleted in Food You stay out. Recipes and quick entries are still not imported. Reported in Codeberg [#234](https://codeberg.org/fitguy/Chompass/issues/234) by @regorxxx
-- **Planned meals stay planned on synced devices** (Android + web): a planned meal arrived on your other devices as eaten and counted toward their calories. It now arrives as planned, and Log now on one device logs it on the others. The web app shows such meals as Planned and can log them. Update all devices: older versions still count a synced plan as eaten. Plans that already arrived as eaten turn back into plans at the next sync, unless you edited them there. By DontBlameMe.
-- **Ingredients stay when saving** (web): saving an entry or logging it again from Saved Meals removed its ingredient list. By DontBlameMe.
-- **Ingredient edits count correctly** (Android + web): adding an ingredient to a logged recipe, or to a food without ingredients, replaced the meal's calories instead of adding to them. By DontBlameMe.
-- **Photos and notes are no longer lost** (Android): canceling an analysis, or starting one while another ran, dropped them. They now stay in the analysis queue. Keep in the discard dialog also keeps the note and weight. By DontBlameMe.
-- **Cancel stops the AI request** (Android): it kept running in the background. By DontBlameMe.
-- **Adding a photo to a queued analysis keeps the first one** (Android). By DontBlameMe.
-- **AI corrections know the ingredients** (Android + web): Reanalyze and Ask AI to correct sent only the name and amount. On Android, the ingredients are sent when no photo is used, and a photo that no longer matches the meal is left out. By DontBlameMe.
-- **Reanalyze opens its note field** (Android): tapping it did nothing when it was already selected. By DontBlameMe.
-- **Help when camera access is off** (Android): photo entry offers the gallery or the app settings, and the barcode scanner the app settings. By DontBlameMe.
-- **A shared photo waits for Analyze** (Android): after a canceled gallery pick, the next photo shared into the app went to the AI provider at once. By DontBlameMe.
-- **Turning AI off stops a running analysis** (Android): photo or text could still go to the fallback provider. By DontBlameMe.
-- **Unknown weights stay unknown** (web): saving an entry without a weight stored 100 g. By DontBlameMe.
-- **Small logging fixes** (web): barcode results use the current meal, saved meals use the current time, and recent foods and meal items show their names. By DontBlameMe.
+- **Planned meals stay planned on synced devices** (Android + web): a planned meal arrived on your other devices as eaten and counted toward their calories. It now arrives as planned, and Log now on one device logs it on the others. The web app shows such meals as Planned and can log them. Update all devices: older versions still count a synced plan as eaten. Plans that already arrived as eaten turn back into plans at the next sync, unless you edited them there.
+- **Ingredients stay when saving** (web): saving an entry or logging it again from Saved Meals removed its ingredient list.
+- **Ingredient edits count correctly** (Android + web): adding an ingredient to a logged recipe, or to a food without ingredients, replaced the meal's calories instead of adding to them.
+- **Photos and notes are no longer lost** (Android): canceling an analysis, or starting one while another ran, dropped them. They now stay in the analysis queue. Keep in the discard dialog also keeps the note and weight.
+- **Cancel stops the AI request** (Android): it kept running in the background.
+- **Adding a photo to a queued analysis keeps the first one** (Android).
+- **AI corrections know the ingredients** (Android + web): Reanalyze and Ask AI to correct sent only the name and amount. On Android, the ingredients are sent when no photo is used, and a photo that no longer matches the meal is left out.
+- **Reanalyze opens its note field** (Android): tapping it did nothing when it was already selected.
+- **Help when camera access is off** (Android): photo entry offers the gallery or the app settings, and the barcode scanner the app settings.
+- **A shared photo waits for Analyze** (Android): after a canceled gallery pick, the next photo shared into the app went to the AI provider at once.
+- **Turning AI off stops a running analysis** (Android): photo or text could still go to the fallback provider.
+- **Unknown weights stay unknown** (web): saving an entry without a weight stored 100 g.
+- **Small logging fixes** (web): barcode results use the current meal, saved meals use the current time, and recent foods and meal items show their names.
 
 ## [6.6.4] - 2026-12-29
 
 ### Changed
 
-- **Clear Food Log also clears synced devices** (Android): with WebDAV sync set up, the next sync used to bring the cleared entries back. They now stay deleted, on your other devices too. The dialog says so. By DontBlameMe.
-- **GitHub Copilot is no longer supported as a custom provider** (Android + web): it only worked by presenting the app as another editor. By DontBlameMe.
-- **Custom calories no longer change your protein target** (Android): if you set only your own calories, or only some of the macros, the protein, carb and fat targets the app fills in can differ after this update. Protein now follows your body weight, fat keeps its minimum and carbs take up the difference (fat in keto), as in the web app. Targets where you set all three macros stay as they are. By DontBlameMe.
-- **Fat fills the calories when you set your own carbs** (Android + web): with fat on automatic, its target now takes up whatever protein and carbs leave open. On the web the macros could add up to well below the calorie target. By DontBlameMe.
+- **Clear Food Log also clears synced devices** (Android): with WebDAV sync set up, the next sync used to bring the cleared entries back. They now stay deleted, on your other devices too. The dialog says so.
+- **GitHub Copilot is no longer supported as a custom provider** (Android + web): it only worked by presenting the app as another editor.
+- **Custom calories no longer change your protein target** (Android): if you set only your own calories, or only some of the macros, the protein, carb and fat targets the app fills in can differ after this update. Protein now follows your body weight, fat keeps its minimum and carbs take up the difference (fat in keto), as in the web app. Targets where you set all three macros stay as they are.
+- **Fat fills the calories when you set your own carbs** (Android + web): with fat on automatic, its target now takes up whatever protein and carbs leave open. On the web the macros could add up to well below the calorie target.
 
 ### Fixed
 
-- **Recipes keep all their nutrients** (Android): a logged recipe kept only sugar, fiber and sodium. Vitamins, minerals, caffeine and the rest now reach the diary too, including the values you type for an ingredient by hand. By DontBlameMe.
-- **A sync no longer strips nutrients from recipes** (Android + web): every sync removed most vitamins and minerals from your recipe ingredients, and on Android their emoji and amounts too. Values that are already gone do not come back, and a second device still receives only macros, fiber, sugar and sodium. By DontBlameMe.
-- **Entries logged during a sync are kept** (Android): food logged, edited or deleted while WebDAV sync was running could be reverted. By DontBlameMe.
-- **Deleting a diary entry no longer deletes its favorite on synced devices** (Android + web): a starred food and its diary entry were treated as one item. Removing the favorite could delete the entry in the same way. By DontBlameMe.
-- **A meal or weigh-in moved to another month no longer appears twice after a sync** (Android). By DontBlameMe.
-- **Daily goal changes keep syncing** (Android): after the first sync, later changes to a day's goal were not sent to other devices. By DontBlameMe.
-- **Planned meals count only after Log now** (Android): the widget, daily summary, Progress, weight forecast, Coach, caffeine total, water goal and the Health Connect export counted planned meals as eaten, and a sync could turn a plan into an eaten meal. Past days in Progress are corrected as well. By DontBlameMe.
-- **An AI estimate without calories is no longer saved as 0 kcal** (Android + web): the app asks again or shows an error. Foods with a real 0, such as water, still log. By DontBlameMe.
-- **Home moves to the new day after midnight** (Android): with the app left open, food, water and notes went to the day before. By DontBlameMe.
-- **Meals can be moved into the new year** (Android): the date wheel in Edit Food stopped at 31 December. The system date picker now has the same limit as the wheel. By DontBlameMe.
-- **A failed weigh-in is ignored** (Android): a Bluetooth scale that reported a failed measurement could add a reading of about 328 kg. By DontBlameMe.
-- **Deleted scale readings stay deleted** (Android): body composition values came back with the next Health Connect import. By DontBlameMe.
-- **The calorie and macro bars fill once at launch** (Android): a value change during the animation restarted it from zero. By DontBlameMe.
-- **No reply text in release logs** (Android): a failed AI estimate wrote the start and end of the reply to the device log. By DontBlameMe.
-- **Macro targets no longer add up to more than the calorie target** (web): with a very low calorie target or a high carb target, protein now gives way so the fat minimum still fits. By DontBlameMe.
-- **Protein per kg matches the Android app** (web): the grams are rounded instead of cut off, and per kg of lean mass uses a measured lean mass when there is one. By DontBlameMe.
-- **Coach works with DeepSeek's own API** (Android + web): DeepSeek thinks by default and refuses follow-up requests that do not return its reasoning. The app now turns thinking off for Coach on api.deepseek.com, and for estimates unless you chose a reasoning effort. By DontBlameMe.
-- **The fallback provider uses its own settings** (Android): when the main provider failed, the fallback ran with the main provider's timeout, web search, reasoning effort and reply length. By DontBlameMe.
-- **Two servers with the same model name can back each other up** (Android): the fallback was skipped when it used the same model as the main provider, even on another server. By DontBlameMe.
-- **The fallback provider respects the insecure HTTP setting** (web): when the main provider failed, an estimate could go to a fallback on a plain http:// address with its API key unencrypted, even with "Allow insecure HTTP" off. The app now stops with an error. By DontBlameMe.
-- **Three misleading texts corrected** (Android): the empty Favorites list named the wrong swipe direction, the sync settings said food photos are never included although photo sync exists, and the English link to Nutrition Details on Home read "More ways". By DontBlameMe.
-- **The privacy policy lists all data sent to AI providers**: body measurements, fasting status, active calories and custom instructions were missing, and so was the water written to Health Connect. By DontBlameMe.
+- **Recipes keep all their nutrients** (Android): a logged recipe kept only sugar, fiber and sodium. Vitamins, minerals, caffeine and the rest now reach the diary too, including the values you type for an ingredient by hand.
+- **A sync no longer strips nutrients from recipes** (Android + web): every sync removed most vitamins and minerals from your recipe ingredients, and on Android their emoji and amounts too. Values that are already gone do not come back, and a second device still receives only macros, fiber, sugar and sodium.
+- **Entries logged during a sync are kept** (Android): food logged, edited or deleted while WebDAV sync was running could be reverted.
+- **Deleting a diary entry no longer deletes its favorite on synced devices** (Android + web): a starred food and its diary entry were treated as one item. Removing the favorite could delete the entry in the same way.
+- **A meal or weigh-in moved to another month no longer appears twice after a sync** (Android).
+- **Daily goal changes keep syncing** (Android): after the first sync, later changes to a day's goal were not sent to other devices.
+- **Planned meals count only after Log now** (Android): the widget, daily summary, Progress, weight forecast, Coach, caffeine total, water goal and the Health Connect export counted planned meals as eaten, and a sync could turn a plan into an eaten meal. Past days in Progress are corrected as well.
+- **An AI estimate without calories is no longer saved as 0 kcal** (Android + web): the app asks again or shows an error. Foods with a real 0, such as water, still log.
+- **Home moves to the new day after midnight** (Android): with the app left open, food, water and notes went to the day before.
+- **Meals can be moved into the new year** (Android): the date wheel in Edit Food stopped at 31 December. The system date picker now has the same limit as the wheel.
+- **A failed weigh-in is ignored** (Android): a Bluetooth scale that reported a failed measurement could add a reading of about 328 kg.
+- **Deleted scale readings stay deleted** (Android): body composition values came back with the next Health Connect import.
+- **The calorie and macro bars fill once at launch** (Android): a value change during the animation restarted it from zero.
+- **No reply text in release logs** (Android): a failed AI estimate wrote the start and end of the reply to the device log.
+- **Macro targets no longer add up to more than the calorie target** (web): with a very low calorie target or a high carb target, protein now gives way so the fat minimum still fits.
+- **Protein per kg matches the Android app** (web): the grams are rounded instead of cut off, and per kg of lean mass uses a measured lean mass when there is one.
+- **Coach works with DeepSeek's own API** (Android + web): DeepSeek thinks by default and refuses follow-up requests that do not return its reasoning. The app now turns thinking off for Coach on api.deepseek.com, and for estimates unless you chose a reasoning effort.
+- **The fallback provider uses its own settings** (Android): when the main provider failed, the fallback ran with the main provider's timeout, web search, reasoning effort and reply length.
+- **Two servers with the same model name can back each other up** (Android): the fallback was skipped when it used the same model as the main provider, even on another server.
+- **The fallback provider respects the insecure HTTP setting** (web): when the main provider failed, an estimate could go to a fallback on a plain http:// address with its API key unencrypted, even with "Allow insecure HTTP" off. The app now stops with an error.
+- **Three misleading texts corrected** (Android): the empty Favorites list named the wrong swipe direction, the sync settings said food photos are never included although photo sync exists, and the English link to Nutrition Details on Home read "More ways".
+- **The privacy policy lists all data sent to AI providers**: body measurements, fasting status, active calories and custom instructions were missing, and so was the water written to Health Connect.
 
 ## [6.6.3] - 2026-12-28
 
@@ -97,14 +97,14 @@ Contributor credits: an entry that ships someone's pull request names them as `b
 - **On-device Gemma 4 E2B and E4B work again** (Android): the current model files need LiteRT-LM 0.21.0; the app's 0.16.1 runtime failed engine init on both models. Engine init failures now log the exception and show the reason in the error dialog. Closes Codeberg [#232](https://codeberg.org/fitguy/Chompass/issues/232) by @mcguiredg4878
 - **Fiber is a floor, not a ceiling** (Android + web): fiber now reads as a minimum like fat, so a day over the fiber goal is no longer marked as over. Closes Codeberg [#233](https://codeberg.org/fitguy/Chompass/issues/233) by @papepopa
 - **A refused AI key shows the provider's reason** (Android + web): a 401 or 403 that names a model, plan, quota, region or permission reason now shows the provider message instead of "key rejected". Pasted keys are also stripped of zero-width characters on save and load. Closes upstream [#851](https://github.com/aopv/fud-ai/issues/851).
-- **CommandCode, OpenCode, ClinePass and GitHub Copilot work as custom providers** (Android + web): these OpenAI-compatible endpoints need provider-specific request headers. CommandCode and OpenCode now receive a stable per-conversation session ID, ClinePass receives its OpenAI response-format header, and GitHub Copilot receives its client headers. OpenRouter attribution and optional Eden AI / Synthorai session affinity headers are sent too. By DontBlameMe.
+- **CommandCode, OpenCode, ClinePass and GitHub Copilot work as custom providers** (Android + web): these OpenAI-compatible endpoints need provider-specific request headers. CommandCode and OpenCode now receive a stable per-conversation session ID, ClinePass receives its OpenAI response-format header, and GitHub Copilot receives its client headers. OpenRouter attribution and optional Eden AI / Synthorai session affinity headers are sent too.
 - **Daily notes stay on the day they were written** (Android): a note saved today showed again on the next day in place of that day's own note. Notes saved before this fix move back to their own day. Closes Codeberg [#131](https://codeberg.org/fitguy/Chompass/issues/131) by @sothisismeok
-- **The time fields sit below the date wheels in Log Weight and Log Body Fat** (Android): with Advanced open, the hour and minute fields were drawn on top of the date wheels. By DontBlameMe. Closes Codeberg [#231](https://codeberg.org/fitguy/Chompass/issues/231)
-- **"This week" export follows the Week Starts On setting** (Android): the diary export ranged This week began on Monday whatever the week start was set to. It now begins on the day chosen under Settings → Display → Week Starts On. By DontBlameMe.
-- **Diary import reads short dates and times** (Android + web): a hand-edited diary file with a date like 2026-8-5 or a time like 7:05 now imports as written. Before, the app refused such a file, and the web app stored the short date as written, so the entry showed on no day. By DontBlameMe.
-- **Sodium from salt on a nutrition label** (Android + web): when a photographed label prints salt and no sodium, the estimate now derives sodium from the salt value. The Android label scan also leaves a nutrient the label does not list empty, instead of entering 0. By DontBlameMe.
-- **Recalculate keeps a thin-log answer near the app's own target** (Android + web): until there are enough weigh-ins and logged days, an AI calorie target now stays within 12% of the formula target, or of the measured burn plus goal pace. An answer far below or above is pulled to the edge of that range, and the result sheet shows the change. With enough logs the model's judgment stands as before. A locked calorie target is left untouched. By DontBlameMe.
-- **Every file import reads a file saved with a byte order mark** (Android + web): a diary file edited on Windows and saved as UTF-8 was refused as invalid. The diary, body metrics and sync document imports now read it. On Android, a calories value written as 500.0 was read as 0; it now reads as 500. By DontBlameMe.
+- **The time fields sit below the date wheels in Log Weight and Log Body Fat** (Android): with Advanced open, the hour and minute fields were drawn on top of the date wheels. Closes Codeberg [#231](https://codeberg.org/fitguy/Chompass/issues/231) by @DontBlameMe
+- **"This week" export follows the Week Starts On setting** (Android): the diary export ranged This week began on Monday whatever the week start was set to. It now begins on the day chosen under Settings → Display → Week Starts On.
+- **Diary import reads short dates and times** (Android + web): a hand-edited diary file with a date like 2026-8-5 or a time like 7:05 now imports as written. Before, the app refused such a file, and the web app stored the short date as written, so the entry showed on no day.
+- **Sodium from salt on a nutrition label** (Android + web): when a photographed label prints salt and no sodium, the estimate now derives sodium from the salt value. The Android label scan also leaves a nutrient the label does not list empty, instead of entering 0.
+- **Recalculate keeps a thin-log answer near the app's own target** (Android + web): until there are enough weigh-ins and logged days, an AI calorie target now stays within 12% of the formula target, or of the measured burn plus goal pace. An answer far below or above is pulled to the edge of that range, and the result sheet shows the change. With enough logs the model's judgment stands as before. A locked calorie target is left untouched.
+- **Every file import reads a file saved with a byte order mark** (Android + web): a diary file edited on Windows and saved as UTF-8 was refused as invalid. The diary, body metrics and sync document imports now read it. On Android, a calories value written as 500.0 was read as 0; it now reads as 500.
 
 ## [6.6.2] - 2026-12-17
 

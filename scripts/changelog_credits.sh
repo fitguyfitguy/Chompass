@@ -14,20 +14,20 @@
 # Credit forms accepted on a line that links a pull request:
 #   ... Follows Codeberg [#177](https://codeberg.org/fitguy/Chompass/pulls/177) by [@friskchen](https://codeberg.org/friskchen).
 #   ... Closes Codeberg [#140](https://codeberg.org/fitguy/Chompass/pulls/140) by @PhilipWhiteside
-#   ... By DontBlameMe. Closes Codeberg [#214](https://codeberg.org/fitguy/Chompass/pulls/214)
+#   ... By fitguy. Closes Codeberg [#214](https://codeberg.org/fitguy/Chompass/pulls/214)
 #
 # Env:
 #   REPO        default fitguy/Chompass
 #   API_BASE    default https://codeberg.org/api/v1
-#   MAINTAINER        default DontBlameMe (the maintainer's changelog byline)
-#   MAINTAINER_LOGIN  default DontBlameMe (their forge login; own PRs need no credit)
+#   MAINTAINER        default fitguy (the maintainer's changelog byline)
+#   MAINTAINER_LOGIN  default fitguy (their forge login; own PRs need no credit)
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 REPO="${REPO:-fitguy/Chompass}"
 API_BASE="${API_BASE:-https://codeberg.org/api/v1}"
-MAINTAINER="${MAINTAINER:-DontBlameMe}"
-MAINTAINER_LOGIN="${MAINTAINER_LOGIN:-DontBlameMe}"
+MAINTAINER="${MAINTAINER:-fitguy}"
+MAINTAINER_LOGIN="${MAINTAINER_LOGIN:-fitguy}"
 GRADLE_FILE="$ROOT/android/app/build.gradle.kts"
 CHANGELOG="$ROOT/docs/CHANGELOG.md"
 
