@@ -5225,6 +5225,14 @@ body.camera-open {
   padding: 0.35rem 0.1rem 0;
 }
 
+.barcode-dialog {
+  width: min(32rem, 94vw);
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: var(--bg);
+  color: inherit;
+}
+
 .entry-off-row {
   display: flex;
   justify-content: space-between;

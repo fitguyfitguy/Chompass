@@ -2876,6 +2876,11 @@
     <string name="barcode_enter_manually">Enter manually</string>
     <string name="barcode_saved_with_food">Barcode %1$s is saved with this food, so the next scan opens it.</string>
     <string name="cd_remove_barcode">Remove barcode</string>
+    <string name="barcode_add">Add</string>
+    <string name="barcode_number">Barcode number</string>
+    <string name="barcode_invalid">This is not a valid barcode. Check the digits.</string>
+    <string name="barcode_moves">%1$s has this barcode now. Saving moves it here.</string>
+    <string name="cd_scan_barcode">Scan barcode</string>
     <string name="manual_values_amount">Amount eaten</string>
     <string name="manual_values_per_100g">Per 100 g</string>
     <string name="manual_serving_weight">Serving weight (g)</string>

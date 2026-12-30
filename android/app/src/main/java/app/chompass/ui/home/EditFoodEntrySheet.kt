@@ -167,6 +167,8 @@ fun EditFoodEntrySheet(
     onDuplicate: ((FoodEntry) -> Unit)? = null,
     onCopyToDay: ((FoodEntry) -> Unit)? = null,
     onDelete: (() -> Unit)? = null,
+    /** The food a barcode belongs to now, for the notice that saving moves it. */
+    findBarcodeOwner: suspend (String) -> FoodEntry? = { null },
     onDismiss: () -> Unit
 ) {
     var currentBaseEntry by remember(entry) { mutableStateOf(entry) }
@@ -1084,7 +1086,11 @@ fun EditFoodEntrySheet(
                     },
                 )
             }
-            ownBarcode?.let { code -> item { SheetBarcodeRow(code, onRemove = { ownBarcode = null }) } }
+            if (ownBarcode != null || currentBaseEntry.productMetadata?.barcode == null) {
+                item {
+                    SheetBarcodeRow(ownBarcode, entry.favoriteKey, findBarcodeOwner) { ownBarcode = it }
+                }
+            }
             currentBaseEntry.productMetadata?.takeIf { it.hasDisplayDetails }?.let { metadata ->
                 item { SheetSectionHeader(stringResource(R.string.product_information)) }
                 item { FoodProductMetadataCard(metadata) }

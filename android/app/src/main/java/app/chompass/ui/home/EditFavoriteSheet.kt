@@ -1028,7 +1028,11 @@ fun EditFavoriteSheet(
                             }
                         }
 
-                        ownBarcode?.let { code -> item { SheetBarcodeRow(code, onRemove = { ownBarcode = null }) } }
+                        if (ownBarcode != null || currentBaseEntry.productMetadata?.barcode == null) {
+                            item {
+                                SheetBarcodeRow(ownBarcode, entry.favoriteKey, container.foodRepository::ownFoodForBarcode) { ownBarcode = it }
+                            }
+                        }
                         item { SheetSectionHeader(stringResource(R.string.edit_note_section)) }
                         item {
                             OutlinedTextField(

@@ -3292,6 +3292,11 @@ für dich ein</string>
     <string name="barcode_enter_manually">Manuell eingeben</string>
     <string name="barcode_saved_with_food">Barcode %1$s wird mit diesem Lebensmittel gespeichert. Der nächste Scan öffnet es.</string>
     <string name="cd_remove_barcode">Barcode entfernen</string>
+    <string name="barcode_add">Hinzufügen</string>
+    <string name="barcode_number">Barcode-Nummer</string>
+    <string name="barcode_invalid">Das ist kein gültiger Barcode. Prüfe die Ziffern.</string>
+    <string name="barcode_moves">%1$s hat diesen Barcode bisher. Beim Speichern wechselt er hierher.</string>
+    <string name="cd_scan_barcode">Barcode scannen</string>
     <string name="manual_values_amount">Gegessen</string>
     <string name="manual_values_per_100g">Pro 100 g</string>
     <string name="manual_serving_weight">Portionsgewicht (g)</string>

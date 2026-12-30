@@ -10,7 +10,7 @@ Contributor credits: an entry that ships someone's pull request names them as `b
 
 ### Added
 
-- **Your own foods open by barcode** (Android + web): when no database knows a barcode, enter the food manually, or photograph the label on Android. The code is saved with the food, and the next scan opens it with your values, also offline. Edit the food to remove the code. Codeberg [#237](https://codeberg.org/fitguy/Chompass/issues/237)
+- **Your own foods open by barcode** (Android + web): when no database knows a barcode, enter the food manually, or photograph the label on Android. The code is saved with the food, and the next scan opens it with your values, also offline. Edit any saved food to add, scan, change or remove its code. Codeberg [#237](https://codeberg.org/fitguy/Chompass/issues/237)
 - **Enter a food from its label** (Android + web): in manual entry, choose Per 100 g and type the values as printed. Add the serving or package weight, then log grams, servings or packages. After a scan no database knows, Per 100 g is already selected. Codeberg [#236](https://codeberg.org/fitguy/Chompass/issues/236)
 
 ## [6.7.0] - 2026-12-29

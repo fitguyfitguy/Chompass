@@ -1,0 +1,62 @@
+# Device-pass flow: add and scan a barcode on a saved food (Codeberg #237).
+# Runs after own-barcode-label, which leaves an "Etikett..." entry without a code
+# on today; it removes the code again at the end, so both can rerun.
+# Selectors use the German strings (values-de/strings.xml).
+appId: app.chompass.debug
+name: Barcode on a saved food
+---
+- launchApp:
+    permissions:
+      camera: allow
+- extendedWaitUntil:
+    visible: "Heute"
+    timeout: 90000
+- scrollUntilVisible:
+    element: ".*Etikett.*"
+    direction: down
+    timeout: 45000
+    speed: 90
+    centerElement: true
+- tapOn: ".*Etikett.*"
+- scrollUntilVisible:
+    element: "Barcode"
+    direction: down
+    timeout: 45000
+    centerElement: true
+- tapOn: "Barcode"
+- tapOn: "Barcode scannen"                  # the scanner opens over the sheet and closes back to it
+- assertVisible: "Richte die Kamera auf den Barcode"
+- tapOn: "Schließen"
+- tapOn: "Barcode-Nummer"
+- inputText: "4099999123453"                # wrong check digit
+- hideKeyboard                              # the dialog moves with the keyboard; let it settle
+- tapOn: "Fertig"
+- assertVisible: "Das ist kein gültiger Barcode.*"
+- tapOn: "4099999123453"
+- eraseText
+- inputText: "4099999123452"
+- hideKeyboard
+- tapOn: "Fertig"
+- assertVisible: "4099999123452"
+- tapOn: "Speichern"
+- launchApp:
+    arguments:
+      debug_barcode: "4099999123452"
+- extendedWaitUntil:
+    visible: "Lebensmittel überprüfen"
+    timeout: 60000
+- tapOn: "Abbrechen"
+- scrollUntilVisible:
+    element: ".*Etikett.*"
+    direction: down
+    timeout: 45000
+    speed: 90
+    centerElement: true
+- tapOn: ".*Etikett.*"
+- scrollUntilVisible:
+    element: "Barcode entfernen"
+    direction: down
+    timeout: 45000
+    centerElement: true
+- tapOn: "Barcode entfernen"
+- tapOn: "Speichern"

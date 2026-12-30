@@ -2,7 +2,7 @@
 // Codeberg #237: a scan opens the user's own food for that code.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ownFoodFrom, toPrefill } from "../saved-meals.js";
+import { outdatedBarcodeRows, ownFoodFrom, toPrefill } from "../saved-meals.js";
 import { sameProductCode } from "../chompass-core/barcode-code.js";
 import { foodEntryFromSyncWire, foodEntryToSyncWire, keepLocalBarcode } from "../chompass-core/sync-format.js";
 
@@ -38,6 +38,13 @@ test("a database product is not an own food", () => {
 
 test("reviewing the food again keeps the code", () => {
   assert.equal(toPrefill(food("Rice")).barcode, CODE);
+});
+
+test("a new code replaces the old one and leaves the food that had it", () => {
+  const rows = [food("Rice"), food("rice", { barcode: "96385074" }), food("Beans", { barcode: "96385074" }), food("Soup", { barcode: null })];
+  const names = (/** @type {any[]} */ list) => list.map((r) => `${r.name} ${r.barcode}`);
+  assert.deepEqual(names(outdatedBarcodeRows(rows, ["rice"], "96385074")), [`Rice ${CODE}`, "Beans 96385074"]);
+  assert.deepEqual(names(outdatedBarcodeRows(rows, ["rice"], null)), [`Rice ${CODE}`, "rice 96385074"]);
 });
 
 test("UPC-A and its EAN-13 form are one product", () => {

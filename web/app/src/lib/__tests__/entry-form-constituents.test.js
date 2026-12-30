@@ -106,7 +106,8 @@ test("barcode_isKeptRemovedOrLeftOffAChangedMeal", () => {
   assert.match(form.renderBarcodeRow(), /data-barcode-remove/);
   form.barcode = null;
   assert.equal(form.buildEntryFromForm().barcode, null);
-  assert.equal(form.renderBarcodeRow(), "");
+  assert.match(form.renderBarcodeRow(), /data-barcode-input/);
+  assert.doesNotMatch(form.renderBarcodeRow(), /data-barcode-remove/);
 
   const review = mountForm(source, { fresh: true }).form;
   assert.match(review.renderBarcodeRow(), /4006381333931/);

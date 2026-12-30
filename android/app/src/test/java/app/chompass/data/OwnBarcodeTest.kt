@@ -96,6 +96,42 @@ class OwnBarcodeTest {
     }
 
     @Test
+    fun `changing the code retires the old one on every log`() = runBlocking {
+        val second = food("Rice", day = 2)
+        prefs.replaceAllFoodEntries(listOf(food("Rice", day = 1), second))
+        prefs.setFavoriteFoodEntries(listOf(food("Rice")))
+
+        repo.updateEntry(second, second.copy(barcode = "96385074"))
+
+        assertNull(repo.ownFoodForBarcode(code))
+        assertEquals("Rice", repo.ownFoodForBarcode("96385074")?.name)
+    }
+
+    @Test
+    fun `a code moves from the food that had it`() = runBlocking {
+        val beans = food("Beans", barcode = null, day = 1)
+        prefs.replaceAllFoodEntries(listOf(beans, food("Rice", day = 2)))
+        prefs.setFavoriteFoodEntries(listOf(food("Rice", day = 3)))
+
+        repo.updateEntry(beans, beans.copy(barcode = code))
+
+        assertEquals("Beans", repo.ownFoodForBarcode(code)?.name)
+        assertEquals(listOf("Beans"), prefs.foodEntries.first().filter { it.barcode != null }.map { it.name })
+        assertNull(prefs.favoriteFoodEntries.first().single().barcode)
+    }
+
+    @Test
+    fun `a favorite can get a code too`() = runBlocking {
+        val favorite = food("Beans", barcode = null)
+        prefs.replaceAllFoodEntries(listOf(food("Rice", day = 2)))
+        prefs.setFavoriteFoodEntries(listOf(favorite))
+
+        repo.updateFavorite(favorite, favorite.copy(barcode = code))
+
+        assertEquals("Beans", repo.ownFoodForBarcode(code)?.name)
+    }
+
+    @Test
     fun `logging again keeps the code`() {
         assertEquals(code, food("Rice").duplicatedForLogging(Instant.now()).barcode)
     }

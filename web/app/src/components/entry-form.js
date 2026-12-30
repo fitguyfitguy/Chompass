@@ -8,7 +8,7 @@ import { foodAsConstituent, freeVariantName, seedBaseRow, toppingSuggestions, va
 import { changedTotals, markOriginals } from "../lib/meal-change.js";
 import { listRecipes, recipeAsFood } from "../lib/recipes.js";
 import { guessMealTypeFromPrefs } from "../lib/meal-schedule.js";
-import { duplicatedForLogging, recentTemplatesFrom, toggleFavorite, isFavorite, listFavorites, updateFavorite, upsertFavorite, favoriteNameTaken, clearFoodBarcode } from "../lib/saved-meals.js";
+import { duplicatedForLogging, recentTemplatesFrom, toggleFavorite, isFavorite, listFavorites, updateFavorite, upsertFavorite, favoriteNameTaken, favoriteKey, moveBarcode, ownFoodForBarcode } from "../lib/saved-meals.js";
 import { normalizeBarcodeCode } from "../lib/chompass-core/barcode-code.js";
 import {
   withLabelWeights,
@@ -305,14 +305,89 @@ export class EntryForm extends HTMLElement {
 
   renderBarcodeRow() {
     const code = this.ownBarcode;
-    if (!code) return "";
-    // A review logs a copy: removing the code there would leave the saved food tied to it.
-    const removable = this.existing || !this.draft?.barcode;
-    return `
+    // A review logs a copy: changing the code there would leave the saved food as it was.
+    const editable = !this.variant && (this.existing || this.barcode !== undefined);
+    if (!editable) {
+      if (!code) return "";
+      return `
       <div class="entry-off-row" data-barcode-row>
-        <span>${escapeHtml(t("product.barcode"))} <strong>${escapeHtml(code)}</strong></span>
-        ${removable ? `<button type="button" class="btn btn--ghost btn--sm" data-barcode-remove>${escapeHtml(t("entry.barcode_remove"))}</button>` : ""}
+        <span>${escapeHtml(t("product.barcode"))}</span> <strong>${escapeHtml(code)}</strong>
       </div>`;
+    }
+    // A product from Open Food Facts shows its code on the product card.
+    if (!code && this.existing?.productMetadata?.barcode) return "";
+    return `
+      <div class="field" data-barcode-row>
+        <label for="ownBarcode">${escapeHtml(t("product.barcode"))}</label>
+        <input id="ownBarcode" type="text" inputmode="numeric" autocomplete="off" value="${escapeAttr(code ?? "")}" data-barcode-input />
+        <p class="entry-photo-estimate" data-barcode-note hidden></p>
+        <div class="btn-row">
+          <button type="button" class="btn btn--ghost btn--sm" data-barcode-scan>${escapeHtml(t("entry.barcode_scan"))}</button>
+          ${code ? `<button type="button" class="btn btn--ghost btn--sm" data-barcode-remove>${escapeHtml(t("entry.barcode_remove"))}</button>` : ""}
+        </div>
+      </div>`;
+  }
+
+  /** Redraw only the barcode row, so typed values elsewhere stay. */
+  replaceBarcodeRow() {
+    const row = this.querySelector("[data-barcode-row]");
+    if (!row) return;
+    row.outerHTML = this.renderBarcodeRow();
+    this.bindBarcodeHandlers();
+  }
+
+  bindBarcodeHandlers() {
+    const input = /** @type {HTMLInputElement|null} */ (this.querySelector("[data-barcode-input]"));
+    if (!input) return;
+    input.addEventListener("change", () => {
+      const text = input.value.trim();
+      const code = text ? normalizeBarcodeCode(text) : null;
+      // Saving checks the form's validity, so a wrong code cannot get lost silently.
+      input.setCustomValidity(text && !code ? t("entry.barcode_invalid") : "");
+      if (text && !code) {
+        input.reportValidity();
+        return;
+      }
+      this.barcode = code;
+      this.replaceBarcodeRow();
+    });
+    this.querySelector("[data-barcode-remove]")?.addEventListener("click", () => {
+      this.barcode = null;
+      this.replaceBarcodeRow();
+    });
+    this.querySelector("[data-barcode-scan]")?.addEventListener("click", () => void this.scanBarcode());
+    void this.showBarcodeOwner();
+  }
+
+  /** Says which other food has the code now; saving moves it (see moveBarcode). */
+  async showBarcodeOwner() {
+    const code = this.ownBarcode;
+    if (!code) return;
+    const owner = await ownFoodForBarcode(code);
+    const note = /** @type {HTMLElement|null} */ (this.querySelector("[data-barcode-note]"));
+    if (!note || !owner || code !== this.ownBarcode) return;
+    if (this.existing && (owner.id === this.existing.id || favoriteKey(owner) === favoriteKey(this.existing))) return;
+    note.textContent = t("entry.barcode_moves", { name: owner.name });
+    note.hidden = false;
+  }
+
+  /** The scanner in a dialog on top of the form, so nothing typed is lost. */
+  async scanBarcode() {
+    await import("./barcode-scanner.js");
+    const dialog = document.createElement("dialog");
+    dialog.className = "barcode-dialog";
+    const scanner = /** @type {any} */ (document.createElement("barcode-scanner"));
+    scanner.onPick = (/** @type {string|null} */ code) => {
+      dialog.close();
+      if (!code) return;
+      this.barcode = code;
+      this.replaceBarcodeRow();
+    };
+    dialog.addEventListener("close", () => dialog.remove());
+    dialog.append(scanner);
+    // Not inside this form: the scanner has a form of its own.
+    this.append(dialog);
+    dialog.showModal();
   }
 
   /** @param {Record<string, any>} next */
@@ -1709,10 +1784,7 @@ export class EntryForm extends HTMLElement {
         if (hadRows && !this.constituents.length) this.replaceConstituentsSection();
       });
     }
-    this.querySelector("[data-barcode-remove]")?.addEventListener("click", () => {
-      this.barcode = null;
-      this.querySelector("[data-barcode-row]")?.remove();
-    });
+    this.bindBarcodeHandlers();
     this.querySelectorAll("[data-portion]").forEach((btn) => {
       btn.addEventListener("click", () => this.setPortion(Number(btn.getAttribute("data-portion"))));
     });
@@ -1960,12 +2032,12 @@ export class EntryForm extends HTMLElement {
         this.render();
         return;
       }
-      if (this.existing?.barcode && !entry.barcode) await clearFoodBarcode(entry.id);
+      if ((this.existing?.barcode ?? null) !== (entry.barcode ?? null)) await moveBarcode(entry);
       await updateFavorite(entry);
       location.hash = "#/home";
       return;
     }
-    if (this.existing?.barcode && !entry.barcode) await clearFoodBarcode(entry.id);
+    if ((this.existing?.barcode ?? null) !== (entry.barcode ?? null)) await moveBarcode(entry);
     await foodEntries.put(entry);
     location.hash = "#/home";
   }

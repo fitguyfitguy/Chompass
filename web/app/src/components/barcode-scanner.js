@@ -45,6 +45,13 @@ const DEMO_PRODUCT = Object.freeze({
  * and an optional switch-camera control when multiple devices exist.
  */
 export class BarcodeScanner extends HTMLElement {
+  /**
+   * Set before the element is added to the page: hands the code over instead
+   * of looking the product up; null means cancelled.
+   * @type {((code: string|null) => void)|null}
+   */
+  onPick = null;
+
   connectedCallback() {
     const params = new URLSearchParams(location.hash.split("?")[1] ?? "");
     this.date = params.get("date") ?? todayIso();
@@ -68,7 +75,7 @@ export class BarcodeScanner extends HTMLElement {
   render() {
     const desktopClass = this.mobileUx ? "" : " scanner-frame--desktop";
     this.innerHTML = `
-      ${subpageBar("Scan barcode", { backHref: "#/home" })}
+      ${this.onPick ? "" : subpageBar("Scan barcode", { backHref: "#/home" })}
       ${
         DEMO
           ? this.demoMockFeed()
@@ -94,13 +101,15 @@ export class BarcodeScanner extends HTMLElement {
           <input id="barcode" name="barcode" inputmode="numeric" pattern="[0-9]*" placeholder="e.g. 0049000028911" />
         </div>
         <div class="subpage-cta btn-row">
-          <button type="submit" class="btn btn--primary">Look up</button>
+          <button type="submit" class="btn btn--primary">${this.onPick ? t("action.done") : "Look up"}</button>
+          ${this.onPick ? `<button type="button" class="btn btn--ghost" data-pick-cancel>${t("action.cancel")}</button>` : ""}
         </div>
       </form>
       <p id="lookup-status" style="color:var(--muted);font-size:0.85rem;margin-top:0.5rem;"></p>
     `;
 
     bindSubpageBack(this, "#/home");
+    this.querySelector("[data-pick-cancel]")?.addEventListener("click", () => this.onPick?.(null));
     this.querySelector("#manual-barcode-form")?.addEventListener("submit", (ev) => this.onManualLookup(ev));
     this.querySelector("[data-switch]")?.addEventListener("click", () => this.switchCamera());
   }
@@ -334,6 +343,12 @@ export class BarcodeScanner extends HTMLElement {
 
   async lookupAndPrefill(barcode) {
     const status = this.querySelector("#lookup-status");
+    if (this.onPick) {
+      const code = normalizeBarcodeCode(barcode);
+      if (code) this.onPick(code);
+      else if (status) status.textContent = t("entry.barcode_invalid");
+      return;
+    }
     if (status) status.textContent = "Looking up…";
     try {
       if (!DEMO) {

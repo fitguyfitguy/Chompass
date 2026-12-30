@@ -404,7 +404,7 @@ class FoodRepository(
         }
         PerfLog.event("op=editEntry phase=updateEntryDone id=${updated.id.toString().take(8)}")
         sync?.touch(updated.id, "food")
-        if (original.barcode != null && updated.barcode == null) clearBarcode(original.favoriteKey)
+        if (original.barcode != updated.barcode) moveBarcode(setOf(original.favoriteKey, updated.favoriteKey), updated.barcode)
         if (updated.planned) {
             // Planned prep is not eaten: keep it out of Health Connect and
             // drop any record an earlier eaten state wrote.
@@ -640,7 +640,7 @@ class FoodRepository(
         if (stored.imageFilename != original.imageFilename) {
             deleteImageIfUnreferenced(original.imageFilename)
         }
-        if (original.barcode != null && stored.barcode == null) clearBarcode(original.favoriteKey)
+        if (original.barcode != stored.barcode) moveBarcode(setOf(original.favoriteKey, stored.favoriteKey), stored.barcode)
         return stored
     }
 
@@ -651,20 +651,21 @@ class FoodRepository(
     }
 
     /**
-     * Drops the barcode from every row of one food. Each log carries the code,
-     * so removing it from a single row would leave the next scan unchanged.
+     * After an edit changed a barcode to [code]: removes the old code from the
+     * other rows of the food, and [code] from any other food that had it. Each
+     * log carries the code, so one row alone would leave the next scan unchanged.
      */
-    private suspend fun clearBarcode(favoriteKey: String) {
-        val rows = prefs.foodEntries.first()
-            .filter { it.favoriteKey == favoriteKey && it.barcode != null }
-            .map { it.copy(barcode = null) }
+    private suspend fun moveBarcode(foodKeys: Set<String>, code: String?) {
+        fun outdated(row: FoodEntry): Boolean = row.barcode != null &&
+            (row.favoriteKey in foodKeys) != (code != null && row.hasOwnBarcode(code))
+        val rows = prefs.foodEntries.first().filter(::outdated).map { it.copy(barcode = null) }
         if (rows.isNotEmpty()) {
             // Not updateEntries: Health Connect does not carry the code.
             prefs.applyFoodEntryBucketChanges(upsertsByMonth = rows.groupBy { it.month() })
             sync?.touchMany(rows.map { it.id to "food" })
         }
         val favorites = prefs.favoriteFoodEntries.first()
-        val cleared = favorites.filter { it.favoriteKey == favoriteKey && it.barcode != null }
+        val cleared = favorites.filter(::outdated)
         if (cleared.isNotEmpty()) {
             prefs.setFavoritesAtomic(favorites.map { if (it in cleared) it.copy(barcode = null) else it })
             cleared.forEach { sync?.touch(it.id, "favorite") }

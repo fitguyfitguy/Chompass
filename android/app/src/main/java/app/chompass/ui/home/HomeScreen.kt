@@ -2642,6 +2642,7 @@ fun HomeScreen(
             mealTimesEnabled = ui.mealTimesEnabled,
             planningMode = ui.mealPlanningEnabled,
             focusServingAmountOnOpen = focusServingOnEdit,
+            findBarcodeOwner = container.foodRepository::ownFoodForBarcode,
             onReprocess = { updatedNote, request, onProgress ->
                 vm.reprocessFoodEntry(request, updatedNote, onProgress)
             },

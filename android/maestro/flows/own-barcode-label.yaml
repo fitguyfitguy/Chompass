@@ -61,7 +61,7 @@ name: Own barcode and label entry
     direction: down
 - tapOn: "Speichern"
 - extendedWaitUntil:
-    visible: "Heute"
+    visible: "Fortschritt"                  # back on Home, which may scroll to the new entry
     timeout: 20000
 # Second scan, offline: opens the food without a lookup.
 - setAirplaneMode: enabled

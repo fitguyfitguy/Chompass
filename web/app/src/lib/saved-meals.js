@@ -430,18 +430,31 @@ export async function ownFoodForBarcode(raw) {
 }
 
 /**
- * Drops the barcode from every row of the food stored under [id]. Each log
+ * Rows that lose their barcode when a food (all its [foodKeys]) gets [code]:
+ * its own rows with an older code, and other foods that had [code]. Each log
  * carries the code, so one row alone would leave the next scan unchanged.
- * @param {string} id
+ * Mirrors Android `FoodRepository.moveBarcode`.
+ * @param {import('./chompass-core/models.js').FoodEntry[]} rows
+ * @param {string[]} foodKeys
+ * @param {string|null} code
  */
-export async function clearFoodBarcode(id) {
+export function outdatedBarcodeRows(rows, foodKeys, code) {
+  return rows.filter(
+    (r) => r.barcode && foodKeys.includes(favoriteKey(r)) !== Boolean(code && sameProductCode(r.barcode, code)),
+  );
+}
+
+/**
+ * Call before saving [entry] with a changed barcode; [entry] itself is saved by the caller.
+ * @param {import('./chompass-core/models.js').FoodEntry} entry
+ */
+export async function moveBarcode(entry) {
   const [entries, favorites] = await Promise.all([foodEntries.all(), favoritesStore.all()]);
-  const stored = [...entries, ...favorites].find((e) => e.id === id);
-  if (!stored) return;
-  const tied = (/** @type {import('./chompass-core/models.js').FoodEntry} */ e) =>
-    e.barcode && favoriteKey(e) === favoriteKey(stored);
-  for (const e of entries.filter(tied)) await foodEntries.put({ ...e, barcode: null });
-  for (const f of favorites.filter(tied)) await favoritesStore.put({ ...f, barcode: null });
+  const stored = [...entries, ...favorites].find((e) => e.id === entry.id);
+  const keys = [favoriteKey(entry), favoriteKey(stored ?? entry)];
+  const code = entry.barcode ?? null;
+  for (const e of outdatedBarcodeRows(entries, keys, code)) await foodEntries.put({ ...e, barcode: null });
+  for (const f of outdatedBarcodeRows(favorites, keys, code)) await favoritesStore.put({ ...f, barcode: null });
 }
 
 /**
