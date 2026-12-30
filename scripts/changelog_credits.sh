@@ -14,19 +14,16 @@
 # Credit forms accepted on a line that links a pull request:
 #   ... Follows Codeberg [#177](https://codeberg.org/fitguy/Chompass/pulls/177) by [@friskchen](https://codeberg.org/friskchen).
 #   ... Closes Codeberg [#140](https://codeberg.org/fitguy/Chompass/pulls/140) by @PhilipWhiteside
-#   ... By fitguy. Closes Codeberg [#214](https://codeberg.org/fitguy/Chompass/pulls/214)
 #
 # Env:
 #   REPO        default fitguy/Chompass
 #   API_BASE    default https://codeberg.org/api/v1
-#   MAINTAINER        default fitguy (the maintainer's changelog byline)
 #   MAINTAINER_LOGIN  default fitguy (their forge login; own PRs need no credit)
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 REPO="${REPO:-fitguy/Chompass}"
 API_BASE="${API_BASE:-https://codeberg.org/api/v1}"
-MAINTAINER="${MAINTAINER:-fitguy}"
 MAINTAINER_LOGIN="${MAINTAINER_LOGIN:-fitguy}"
 GRADLE_FILE="$ROOT/android/app/build.gradle.kts"
 CHANGELOG="$ROOT/docs/CHANGELOG.md"
@@ -38,7 +35,7 @@ while [ $# -gt 0 ]; do
   case "$1" in
     --check) MODE="check" ;;
     --since) SINCE="${2:?--since needs a tag}"; shift ;;
-    -h|--help) sed -n '2,24p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,21p' "$0"; exit 0 ;;
     *) echo "Unknown arg: $1 (try --help)" >&2; exit 2 ;;
   esac
   shift
@@ -61,8 +58,8 @@ if [ -z "$SECTION" ]; then
   exit 1
 fi
 
-# A credit is a linked handle, a bare handle, or the maintainer's byline.
-CREDIT_RE='by \[@[A-Za-z0-9_.-]+\]\(https://codeberg\.org/[A-Za-z0-9_.-]+\)|by @[A-Za-z0-9_.-]+|By '"${MAINTAINER}"'\.'
+# A credit is a linked handle or a bare handle.
+CREDIT_RE='by \[@[A-Za-z0-9_.-]+\]\(https://codeberg\.org/[A-Za-z0-9_.-]+\)|by @[A-Za-z0-9_.-]+'
 
 if [ "$MODE" = "check" ]; then
   missing=0
