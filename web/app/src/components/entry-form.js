@@ -11,6 +11,7 @@ import { guessMealTypeFromPrefs } from "../lib/meal-schedule.js";
 import { duplicatedForLogging, recentTemplatesFrom, toggleFavorite, isFavorite, listFavorites, updateFavorite, upsertFavorite, favoriteNameTaken, clearFoodBarcode } from "../lib/saved-meals.js";
 import { normalizeBarcodeCode } from "../lib/chompass-core/barcode-code.js";
 import {
+  withLabelWeights,
   ensureServingUnits,
   pickerOptions,
   optionMatching,
@@ -259,6 +260,8 @@ export class EntryForm extends HTMLElement {
       }
     }
     this.blankStart = !this.prefill && (!this.entryId || this.entryId === "new") && !this.favoriteMode;
+    /** Label entry (#236): the nutrition fields hold values per 100 g, whatever the amount. */
+    this.per100g = this.blankStart && this.barcode !== undefined;
     if (this.prefill && params.get("change") === "1") this.startVariant();
     this.render();
   }
@@ -486,6 +489,83 @@ export class EntryForm extends HTMLElement {
     return this.baseGrams > 0 ? this.currentServingGrams() / this.baseGrams : 1;
   }
 
+  /** Factor from the stored base to the values the nutrition fields show. */
+  nutritionScale() {
+    return this.per100g ? 100 / this.baseGrams : this.currentScale();
+  }
+
+  /** Changes what the typed values stand for; the values themselves stay. @param {boolean} on */
+  setPer100g(on) {
+    if (this.per100g === on) return;
+    const before = this.nutritionScale();
+    this.per100g = on;
+    const factor = before / this.nutritionScale();
+    for (const [key, value] of Object.entries(this.baseNutrition ?? {})) {
+      if (value != null) /** @type {any} */ (this.baseNutrition)[key] = value * factor;
+    }
+  }
+
+  /**
+   * Weight of a serving or package from the label. @param {"serving"|"package"} unit
+   * @param {string} text
+   */
+  setLabelWeight(unit, text) {
+    const weight = parseQuantity(text);
+    const grams = this.currentServingGrams();
+    const rest = this.servingUnitOptions.filter((o) => optionId(o) !== unit);
+    const other = (/** @type {string} */ id) => rest.find((o) => optionId(o) === id)?.gramsPerUnit ?? null;
+    this.servingUnitOptions = withLabelWeights(
+      rest,
+      unit === "serving" ? weight : other("serving"),
+      unit === "package" ? weight : other("package"),
+    );
+    if (this.selectedServingUnit !== unit) return;
+    const qty = parseQuantity(this.quantityText);
+    if (weight != null && weight > 0 && qty != null) {
+      this.servingGrams = qty * weight;
+    } else {
+      this.selectedServingUnit = "g";
+      this.quantityText = this.amountText(grams);
+    }
+  }
+
+  renderLabelMode() {
+    if (!this.blankStart) return "";
+    const segment = (/** @type {boolean} */ on, /** @type {string} */ key) =>
+      `<button type="button" class="metric-toggle__segment${this.per100g === on ? " is-active" : ""}" data-per-100g="${on}" aria-pressed="${this.per100g === on}">${escapeHtml(t(key))}</button>`;
+    return `
+          <div class="metric-toggle" role="group" aria-label="${escapeAttr(t("entry.nutrition"))}">
+            ${segment(false, "entry.values_amount")}
+            ${segment(true, "entry.values_per_100g")}
+          </div>`;
+  }
+
+  renderLabelWeights() {
+    if (!this.per100g) return "";
+    const field = (/** @type {string} */ unit, /** @type {string} */ key) => {
+      const grams = this.servingUnitOptions.find((o) => optionId(o) === unit)?.gramsPerUnit;
+      return `
+            <div class="field">
+              <label for="weight-${unit}">${escapeHtml(t(key))}</label>
+              <input id="weight-${unit}" type="text" inputmode="decimal" autocomplete="off" data-label-weight="${unit}" value="${grams ? escapeAttr(formatQuantity(grams)) : ""}" />
+            </div>`;
+    };
+    return `
+          <div class="field-row">${field("serving", "entry.serving_weight")}${field("package", "entry.package_weight")}
+          </div>`;
+  }
+
+  /** What gets logged, since the fields show values per 100 g. */
+  labelResultText() {
+    if (!this.per100g) return "";
+    const unit = energyUnitFromPrefs(this._appPrefs);
+    const { calories } = scaleNutrition(this.baseNutrition ?? {}, this.currentScale());
+    return t("entry.label_result", {
+      energy: `${formatNumber(energyQuantity(calories ?? 0, unit))} ${energyUnitLabel(unit)}`,
+      grams: formatGramsDisplay(this.currentServingGrams()),
+    });
+  }
+
   async render() {
     const rr = captureRerender(this);
     if (this.entryId && this.entryId !== "new" && !this.existing) {
@@ -517,8 +597,7 @@ export class EntryForm extends HTMLElement {
         ? t("progressive_meal.add_to_meal")
         : t("action.log");
     const fav = this.existing ? await isFavorite(this.existing) : false;
-    const scale = this.currentScale();
-    const scaled = scaleNutrition(/** @type {Record<string, unknown>} */ (this.baseNutrition ?? {}), scale);
+    const scaled = scaleNutrition(/** @type {Record<string, unknown>} */ (this.baseNutrition ?? {}), this.nutritionScale());
     const lockAttr = this.nutritionLocked ? "readonly" : "";
     const lockClass = this.nutritionLocked ? "is-locked" : "";
     const picker = pickerOptions(this.servingUnitOptions);
@@ -572,6 +651,7 @@ export class EntryForm extends HTMLElement {
         <section class="entry-section entry-section--serving">
           <h2 class="entry-section__title">${escapeHtml(t("entry.serving"))}</h2>
           ${e.photoEstimate && isNew ? this.renderPortions() : ""}
+          ${this.renderLabelWeights()}
           <div class="serving-quantity-card" data-serving-card>
             <div class="serving-quantity-card__row">
               <span class="serving-quantity-card__label">${escapeHtml(t("entry.constituents.quantity"))}</span>
@@ -625,6 +705,7 @@ export class EntryForm extends HTMLElement {
               `<button type="button" class="btn btn--ghost btn--sm" data-toggle-lock>${escapeHtml(this.nutritionLocked ? t("entry.unlock") : t("entry.lock"))}</button>`
             }
           </div>
+          ${this.renderLabelMode()}
           <div class="field-row">
             <div class="field">
               <label for="calories">${escapeHtml(t("diary.calories"))} (${escapeHtml(energyUnitLabel(energyUnit))})</label>
@@ -649,6 +730,7 @@ export class EntryForm extends HTMLElement {
               <input id="fiberG" name="fiberG" type="number" min="0" step="any" value="${shown("fiberG")}" ${lockAttr} data-nutrition />
             </div>
           </div>
+          ${this.per100g ? `<p class="entry-photo-estimate" data-label-result>${escapeHtml(this.labelResultText())}</p>` : ""}
         </section>
 
         ${this.variant ? "" : constituentsHtml}
@@ -1570,13 +1652,38 @@ export class EntryForm extends HTMLElement {
 
     unitSelect?.addEventListener("change", () => {
       const grams = this.currentServingGrams();
+      const wasGrams = this.selectedServingUnit === "g";
       this.selectedServingUnit = unitSelect.value;
-      this.quantityText = this.amountText(grams);
+      if (this.per100g && wasGrams) {
+        // From "100 g" to servings means one serving, not eight.
+        this.quantityText = "1";
+        this.servingGrams = optionMatching(this.selectedServingUnit, this.servingUnitOptions).gramsPerUnit;
+      } else {
+        this.quantityText = this.amountText(grams);
+      }
       if (qtyInput) qtyInput.value = this.quantityText;
       // Re-render so unit labels / total row update
       this.captureFormIntoSource();
       this.render();
     });
+
+    for (const btn of this.querySelectorAll("[data-per-100g]")) {
+      btn.addEventListener("click", () => {
+        this.setPer100g(btn.getAttribute("data-per-100g") === "true");
+        this.captureFormIntoSource();
+        this.render();
+      });
+    }
+    for (const input of this.querySelectorAll("[data-label-weight]")) {
+      input.addEventListener("change", () => {
+        this.setLabelWeight(
+          /** @type {"serving"|"package"} */ (input.getAttribute("data-label-weight")),
+          /** @type {HTMLInputElement} */ (input).value,
+        );
+        this.captureFormIntoSource();
+        this.render();
+      });
+    }
 
     nameInput?.addEventListener("blur", () => {
       const name = nameInput.value.trim();
@@ -1597,6 +1704,8 @@ export class EntryForm extends HTMLElement {
       input.addEventListener("change", () => {
         const hadRows = this.constituents.length > 0;
         this.onNutritionEdit(/** @type {HTMLInputElement} */ (input));
+        const resultEl = this.querySelector("[data-label-result]");
+        if (resultEl) resultEl.textContent = this.labelResultText();
         if (hadRows && !this.constituents.length) this.replaceConstituentsSection();
       });
     }
@@ -1629,7 +1738,7 @@ export class EntryForm extends HTMLElement {
     const raw = input.value.trim();
     const current = nutritionText(
       key,
-      scaleNutrition(this.baseNutrition, this.currentScale())[key],
+      scaleNutrition(this.baseNutrition, this.nutritionScale())[key],
       energyUnitFromPrefs(this._appPrefs),
     );
     if (raw === current || (raw !== "" && current !== "" && Number(raw) === Number(current))) return;
@@ -1637,7 +1746,7 @@ export class EntryForm extends HTMLElement {
       // Manual top-level edits invalidate the constituent breakdown.
       this.constituents = [];
     }
-    const scale = Math.max(this.currentScale(), 0.0001);
+    const scale = Math.max(this.nutritionScale(), 0.0001);
     if (raw === "") {
       this.baseNutrition[key] = null;
       return;
@@ -1655,12 +1764,14 @@ export class EntryForm extends HTMLElement {
   applyScaleToNutritionFields() {
     const unit = energyUnitFromPrefs(this._appPrefs);
     const scale = this.currentScale();
-    const scaled = scaleNutrition(this.baseNutrition, scale);
+    const scaled = scaleNutrition(this.baseNutrition, this.nutritionScale());
     const grams = this.currentServingGrams();
     const hidden = /** @type {HTMLInputElement|null} */ (this.querySelector("#quantityG"));
     if (hidden) hidden.value = this.gramsAssumed ? "" : String(grams);
     const totalEl = this.querySelector("[data-serving-total]");
     if (totalEl) totalEl.textContent = `~${formatGramsDisplay(grams)} g`;
+    const resultEl = this.querySelector("[data-label-result]");
+    if (resultEl) resultEl.textContent = this.labelResultText();
 
     for (const key of ["calories", "proteinG", "carbsG", "fatG", "fiberG", ...MICRO_FIELDS.map(([k]) => k)]) {
       const el = /** @type {HTMLInputElement|null} */ (this.querySelector(`[name="${key}"]`));

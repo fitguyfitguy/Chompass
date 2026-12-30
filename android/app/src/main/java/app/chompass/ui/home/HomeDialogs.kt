@@ -47,6 +47,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -56,6 +57,7 @@ import androidx.compose.ui.unit.sp
 import app.chompass.R
 import app.chompass.models.CurrentMealCatalog
 import app.chompass.models.EnergyFormat
+import app.chompass.models.LabelEntry
 import app.chompass.models.LocaleFormat
 import app.chompass.models.MacroValueFormatter
 import app.chompass.models.MealType
@@ -69,18 +71,21 @@ import app.chompass.services.ai.PartialFoodAnalysis
 import app.chompass.ui.components.ChompassDialog
 import app.chompass.ui.components.ChompassDialogActions
 import app.chompass.ui.components.ChompassPrimaryButton
+import app.chompass.ui.components.ChompassSegmentedTabs
 import app.chompass.ui.components.ChompassSurface
 import app.chompass.ui.components.ChompassTextField
 import app.chompass.ui.components.MagnitudeDrafts
 import app.chompass.ui.components.rememberDecodedBitmap
 import app.chompass.ui.components.ExpandableMacroPicker
 import app.chompass.ui.components.ExpandableDecimalMacroPicker
+import app.chompass.ui.components.energyText
 import app.chompass.ui.components.energyUnitLabel
 import app.chompass.ui.navigation.LocalEnergyUnit
 import app.chompass.ui.util.clockTimePattern
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlin.math.roundToInt
 
 // ── Dialogs (unchanged styling polish) ──────────────────────────────
 
@@ -599,12 +604,43 @@ internal fun ManualEntryDialog(
     // info is stamped on the entry so the edit sheet later shows the right
     // quantity/grams and any subsequent quantity change scales from the logged
     // base serving (app-wide convention: stored macros == the logged serving).
-    var servingQuantityText by rememberSaveable { mutableStateOf("1") }
+    var servingQuantityText by rememberSaveable { mutableStateOf(if (barcode != null) "100" else "1") }
     var servingUnitOptions by rememberSaveable { mutableStateOf(emptyList<ServingUnitOption>()) }
     var selectedServingUnitId by rememberSaveable { mutableStateOf(ServingUnitOption.grams.id) }
     var servingMenuExpanded by remember { mutableStateOf(false) }
     var moreNutritionExpanded by remember { mutableStateOf(false) }
     var servingCustomized by rememberSaveable { mutableStateOf(false) }
+
+    // #236: values typed as on the label. A scanned product comes with its label at hand.
+    var per100g by rememberSaveable { mutableStateOf(barcode != null) }
+    var servingWeightText by rememberSaveable { mutableStateOf("") }
+    var packageWeightText by rememberSaveable { mutableStateOf("") }
+    // Read from state on every call: Save commits a typed draft first and needs the result.
+    fun unitOptions(): List<ServingUnitOption> = LabelEntry.withWeights(
+        servingUnitOptions,
+        ServingUnitOption.parseQuantity(servingWeightText),
+        ServingUnitOption.parseQuantity(packageWeightText),
+    )
+    fun unitOption() = ServingUnitOption.optionMatching(selectedServingUnitId, unitOptions())
+    fun quantity(): Double? = ServingUnitOption.parseQuantity(servingQuantityText)?.takeIf { it > 0 }
+    fun grams(): Double = quantity()?.let { it * unitOption().gramsPerUnit } ?: 0.0
+
+    /** Runs [change]; when it removes the selected unit, the amount stays as grams. */
+    fun changeUnits(change: () -> Unit) {
+        val gramsBefore = grams()
+        change()
+        if (selectedServingUnitId != unitOption().id) {
+            selectedServingUnitId = ServingUnitOption.grams.id
+            servingQuantityText = ServingUnitOption.formatQuantity(gramsBefore)
+        }
+    }
+
+    fun selectPer100g(on: Boolean) {
+        per100g = on
+        // The untouched "1" would mean one gram.
+        if (on && unitOption().isGramUnit && servingQuantityText.trim() == "1") servingQuantityText = "100"
+    }
+
     val suggestServingUnit: (String) -> Unit = { foodName ->
         // A pencil-customized serving (name/weight) wins over heuristics: name
         // changes no longer override the user's choice.
@@ -613,9 +649,16 @@ internal fun ManualEntryDialog(
             if (rule != null) {
                 val suggested = ServingUnitOption(unit = rule.unit, gramsPerUnit = rule.defaultGramsPerUnit)
                 if (servingUnitOptions.none { it.id == suggested.id }) {
-                    servingUnitOptions = listOf(suggested)
-                    selectedServingUnitId = suggested.id
+                    if (per100g) {
+                        // Offered only: selecting it would turn 100 g into 100 slices.
+                        changeUnits { servingUnitOptions = listOf(suggested) }
+                    } else {
+                        servingUnitOptions = listOf(suggested)
+                        selectedServingUnitId = suggested.id
+                    }
                 }
+            } else if (servingUnitOptions.isNotEmpty() && per100g) {
+                changeUnits { servingUnitOptions = emptyList() }
             } else if (servingUnitOptions.isNotEmpty()) {
                 // Name no longer matches any rule -> back to plain grams.
                 servingUnitOptions = emptyList()
@@ -623,16 +666,12 @@ internal fun ManualEntryDialog(
             }
         }
     }
-    val selectedServingOption = ServingUnitOption.optionMatching(selectedServingUnitId, servingUnitOptions)
-    val parsedServingQuantity = ServingUnitOption.parseQuantity(servingQuantityText)?.takeIf { it > 0 }
-    val servingGrams = if (parsedServingQuantity != null) {
-        parsedServingQuantity * selectedServingOption.gramsPerUnit
-    } else 0.0
+    val servingGrams = grams()
     // Stamp serving info only when the user engaged with it (unit suggestion
     // or a non-default quantity) — untouched manual entries keep today's shape.
-    val servingEngaged = servingUnitOptions.isNotEmpty() || servingQuantityText.trim() != "1"
+    fun servingEngaged() = per100g || unitOptions().isNotEmpty() || servingQuantityText.trim() != "1"
 
-    val canSave = name.isNotBlank() && calories > 0 && !isSaving
+    val canSave = name.isNotBlank() && calories > 0 && !isSaving && (!per100g || servingGrams > 0)
 
     ChompassDialog(
         onDismissRequest = onDismiss,
@@ -729,6 +768,13 @@ internal fun ManualEntryDialog(
                 if (planningMode) {
                     MealPrepToggleRow(checked = mealPrep, onCheckedChange = { mealPrep = it })
                 }
+
+                ChompassSegmentedTabs(
+                    options = listOf(false, true),
+                    selected = per100g,
+                    onSelect = { selectPer100g(it) },
+                    label = { stringResource(if (it) R.string.manual_values_per_100g else R.string.manual_values_amount) },
+                )
 
                 // Expandable macro pickers — tap to open wheel
                 var caloriesExpanded by remember { mutableStateOf(false) }
@@ -828,19 +874,50 @@ internal fun ManualEntryDialog(
                 // Serving — quantity + unit suggested from the name (heuristics),
                 // same card the result/edit sheets use (incl. +/−/×/÷ calc row).
                 SheetSectionHeader(stringResource(R.string.sheet_serving))
+                if (per100g) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        LabelWeightField(
+                            stringResource(R.string.manual_serving_weight),
+                            servingWeightText,
+                            { changeUnits { servingWeightText = filterDecimalInput(it) } },
+                            Modifier.weight(1f),
+                        )
+                        LabelWeightField(
+                            stringResource(R.string.manual_package_weight),
+                            packageWeightText,
+                            { changeUnits { packageWeightText = filterDecimalInput(it) } },
+                            Modifier.weight(1f),
+                        )
+                    }
+                }
                 ServingQuantityCard(
                     quantityText = servingQuantityText,
                     onQuantityChange = { servingQuantityText = it },
                     selectedUnitId = selectedServingUnitId,
-                    onSelectedUnitChange = { selectedServingUnitId = it },
+                    onSelectedUnitChange = { id ->
+                        // From "100 g" to servings means one serving, not 100.
+                        if (per100g && id != selectedServingUnitId) {
+                            if (unitOption().isGramUnit) {
+                                servingQuantityText = "1"
+                            } else if (id == ServingUnitOption.grams.id) {
+                                servingQuantityText = ServingUnitOption.formatQuantity(grams())
+                            }
+                        }
+                        selectedServingUnitId = id
+                    },
                     servingSizeGrams = servingGrams,
-                    unitOptions = servingUnitOptions,
+                    unitOptions = unitOptions(),
                     menuExpanded = servingMenuExpanded,
                     onMenuExpandedChange = { servingMenuExpanded = it },
                     gramUnit = stringResource(R.string.unit_g),
                     onUnitOptionsChange = { options, newId ->
                         val gramsBefore = servingGrams
-                        servingUnitOptions = options
+                        // The weight fields own their units, so an edit here goes back into them.
+                        fun weight(unit: String) = options.firstOrNull { it.id == unit }
+                            ?.let { ServingUnitOption.formatQuantity(it.gramsPerUnit) }.orEmpty()
+                        servingWeightText = weight(LabelEntry.SERVING)
+                        packageWeightText = weight(LabelEntry.PACKAGE)
+                        servingUnitOptions = options.filter { it.id != LabelEntry.SERVING && it.id != LabelEntry.PACKAGE }
                         selectedServingUnitId = newId
                         servingCustomized = true
                         val option = ServingUnitOption.optionMatching(newId, options)
@@ -853,6 +930,18 @@ internal fun ManualEntryDialog(
                     },
                 )
 
+                if (per100g && servingGrams > 0) {
+                    Text(
+                        stringResource(
+                            R.string.manual_label_result,
+                            energyText((calories * LabelEntry.scale(true, servingGrams)).roundToInt()),
+                            ServingUnitOption.formatQuantity(servingGrams),
+                        ),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+
                 ChompassPrimaryButton(
                     text = if (isSaving) {
                         stringResource(R.string.action_logging)
@@ -864,18 +953,20 @@ internal fun ManualEntryDialog(
                             // Typed mode keeps the wheel draft until Done / flip-to-wheel;
                             // Save must flush it before reading host state (#63 family).
                             MagnitudeDrafts.commitAll()
+                            val engaged = servingEngaged()
+                            val scale = LabelEntry.scale(per100g, grams())
                             onSave(
                                 name.trim(),
-                                calories,
-                                protein,
-                                carbs,
-                                fat,
-                                micros,
+                                if (per100g) (calories * scale).roundToInt() else calories,
+                                protein * scale,
+                                carbs * scale,
+                                fat * scale,
+                                if (per100g) micros.scaled(scale, round1 = false) else micros,
                                 mealType,
-                                if (servingEngaged) servingGrams else 0.0,
-                                if (servingEngaged) servingUnitOptions else emptyList(),
-                                if (servingEngaged) selectedServingOption.unit else null,
-                                if (servingEngaged) parsedServingQuantity else null,
+                                if (engaged) grams() else 0.0,
+                                if (engaged) unitOptions() else emptyList(),
+                                if (engaged) unitOption().unit else null,
+                                if (engaged) quantity() else null,
                                 logTime,
                                 mealPrep,
                             )
@@ -902,6 +993,15 @@ internal fun ManualEntryDialog(
             },
             onDismiss = { showTimePicker = false },
         )
+    }
+}
+
+/** Decimal field with a label that stays visible while the value is filled in. */
+@Composable
+private fun LabelWeightField(label: String, value: String, onValueChange: (String) -> Unit, modifier: Modifier) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        NumberField("", value, onValueChange, Modifier.fillMaxWidth().semantics { contentDescription = label }, decimal = true)
     }
 }
 

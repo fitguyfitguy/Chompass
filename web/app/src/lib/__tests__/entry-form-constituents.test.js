@@ -21,6 +21,9 @@ const { EntryForm } = await import("../../components/entry-form.js");
 const { ALL_MICRO_KEYS } = await import("../home-nutrients.js");
 const { toPrefill } = await import("../saved-meals.js");
 
+const { readFileSync } = await import("node:fs");
+const LABEL = JSON.parse(readFileSync(new URL("../../../../../testdata/parity/label-entry.json", import.meta.url), "utf8"));
+
 const NUTRITION = ["calories", "proteinG", "carbsG", "fatG", ...ALL_MICRO_KEYS];
 
 function row(name, grams, calories, extra = {}) {
@@ -110,6 +113,59 @@ test("barcode_isKeptRemovedOrLeftOffAChangedMeal", () => {
   assert.doesNotMatch(review.renderBarcodeRow(), /data-barcode-remove/);
 
   assert.equal(mountForm(source, { fresh: true, change: true }).form.ownBarcode, null);
+});
+
+/** Empty new-entry form in label mode, with the fixture's values typed in. */
+function mountLabel() {
+  const { form, inputs } = mountForm({ name: "Spread" }, { fresh: true });
+  form.blankStart = true;
+  form.per100g = true;
+  form.servingReady = false;
+  form.initServingState({ name: "Spread" });
+  form.applyScaleToNutritionFields();
+  for (const [key, wire] of [["calories", "calories"], ["proteinG", "protein_g"], ["sugarG", "sugar_g"]]) {
+    inputs[key].value = String(LABEL.per_100g[wire]);
+    form.onNutritionEdit(inputs[key]);
+  }
+  form.setLabelWeight("serving", String(LABEL.serving_weight_g));
+  form.setLabelWeight("package", String(LABEL.package_weight_g));
+  return { form, inputs };
+}
+
+test("labelEntry_savesTheAmountEaten", () => {
+  for (const c of LABEL.cases) {
+    const { form, inputs } = mountLabel();
+    form.selectedServingUnit = c.unit;
+    form.applyQuantityText(String(c.quantity));
+    assert.equal(Number(inputs.calories.value), LABEL.per_100g.calories, "the fields keep the label values");
+    const saved = form.buildEntryFromForm();
+    assert.equal(saved.quantityG, c.grams, c.unit);
+    assert.equal(saved.calories, c.calories, c.unit);
+    assert.ok(Math.abs(saved.proteinG - c.protein_g) < 1e-9, c.unit);
+    assert.ok(Math.abs(saved.sugarG - c.sugar_g) < 1e-9, c.unit);
+    assert.deepEqual(saved.servingUnitOptions.map((o) => [o.unit, o.gramsPerUnit]), [["serving", 12.5], ["package", 200]]);
+  }
+});
+
+test("labelEntry_switchingTheModeKeepsTheTypedValues", () => {
+  const { form, inputs } = mountLabel();
+  form.selectedServingUnit = "serving";
+  form.applyQuantityText("1");
+  form.setPer100g(false);
+  form.applyScaleToNutritionFields();
+  assert.equal(Number(inputs.calories.value), 552);
+  assert.equal(form.buildEntryFromForm().calories, 552);
+  form.setPer100g(true);
+  assert.equal(form.buildEntryFromForm().calories, 69);
+});
+
+test("labelEntry_clearingTheSelectedWeightKeepsTheAmountInGrams", () => {
+  const { form } = mountLabel();
+  form.selectedServingUnit = "serving";
+  form.applyQuantityText("2");
+  form.setLabelWeight("serving", "");
+  assert.equal(form.selectedServingUnit, "g");
+  assert.equal(form.quantityText, "25");
 });
 
 test("savingAfterAPortionChange_keepsIngredients", () => {

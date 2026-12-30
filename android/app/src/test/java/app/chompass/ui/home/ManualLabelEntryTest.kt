@@ -1,0 +1,142 @@
+package app.chompass.ui.home
+
+import android.app.Application
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.StateRestorationTester
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTextReplacement
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/** Codeberg #236: a label typed per 100 g is saved as the amount eaten. */
+@RunWith(AndroidJUnit4::class)
+@Config(sdk = [34], application = Application::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class ManualLabelEntryTest {
+    @get:Rule
+    val composeRule = createComposeRule()
+
+    private data class Saved(
+        val calories: Int,
+        val fiber: Double?,
+        val grams: Double,
+        val units: List<String>,
+        val unit: String?,
+        val quantity: Double?,
+    )
+
+    private var saved: Saved? = null
+
+    private fun show(barcode: String?) = StateRestorationTester(composeRule).apply {
+        setContent {
+            ManualEntryDialog(
+                barcode = barcode,
+                onDismiss = {},
+                onSave = { _, kcal, _, _, _, micros, _, grams, options, unit, quantity, _, _ ->
+                    saved = Saved(kcal, micros.fiber, grams, options.map { it.id }, unit, quantity)
+                },
+            )
+        }
+    }
+
+    private fun type(text: String, into: SemanticsMatcher) {
+        composeRule.onNode(into and hasSetTextAction()).performScrollTo().performTextReplacement(text)
+        composeRule.waitForIdle()
+    }
+
+    private fun typeCalories(kcal: String) {
+        composeRule.onNodeWithText("Calories").performScrollTo().performClick()
+        composeRule.waitForIdle()
+        // Tapping the centre row of the wheel switches it to typing.
+        composeRule.onNode(hasContentDescription("wheel value", substring = true)).performScrollTo()
+        composeRule.onNode(hasContentDescription(", selected", substring = true) and hasClickAction())
+            .performSemanticsAction(SemanticsActions.OnClick)
+        composeRule.waitForIdle()
+        val field = hasSetTextAction() and
+            (hasAnyAncestor(hasContentDescription("Type value")) or hasContentDescription("Type value"))
+        type(kcal, field)
+        composeRule.onNode(field).performImeAction()
+        composeRule.waitForIdle()
+    }
+
+    private fun save() {
+        composeRule.onNodeWithText("Save").performScrollTo().performClick()
+        composeRule.waitForIdle()
+    }
+
+    @Test
+    fun scannedProduct_startsPer100gAndSavesTheAmountEaten() {
+        val restoration = show(barcode = "4006381333931")
+        composeRule.onNodeWithText("Per 100 g").assertIsSelected()
+        type("Spread", hasText("e.g. Homemade salad"))
+        typeCalories("552")
+        type("6", hasText("Fiber (g)"))
+        type("12.5", hasContentDescription("Serving weight (g)"))
+        type("200", hasContentDescription("Package weight (g)"))
+        restoration.emulateSavedInstanceStateRestore()
+        composeRule.onNodeWithText("Per 100 g").assertIsSelected()
+        composeRule.onNodeWithText("552 kcal for 100 g").assertExists()
+        save()
+        assertEquals(Saved(552, 6.0, 100.0, listOf("serving", "package"), "g", 100.0), saved)
+    }
+
+    @Test
+    fun choosingServing_savesOneServing() {
+        show(barcode = "4006381333931")
+        type("Spread", hasText("e.g. Homemade salad"))
+        typeCalories("552")
+        type("12.5", hasContentDescription("Serving weight (g)"))
+        composeRule.onNodeWithText("Quantity").performScrollTo().performClick()
+        composeRule.waitForIdle()
+        composeRule.onNode(hasScrollToIndexAction() and hasAnyAncestor(hasContentDescription("wheel value: g")))
+            .performScrollToIndex(1)
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("69 kcal for 12.5 g").assertExists()
+        save()
+        assertEquals(Saved(69, null, 12.5, listOf("serving"), "serving", 1.0), saved)
+    }
+
+    @Test
+    fun suggestedUnit_doesNotTurn100GramsInto100Slices() {
+        show(barcode = "4006381333931")
+        type("Bread", hasText("e.g. Homemade salad"))
+        typeCalories("250")
+        composeRule.onNodeWithText("250 kcal for 100 g").assertExists()
+        save()
+        assertEquals(100.0, saved?.grams)
+    }
+
+    @Test
+    fun plainManualEntry_staysTheAmountEaten() {
+        show(barcode = null)
+        composeRule.onNodeWithText("Per 100 g").assertIsNotSelected()
+        type("Spread", hasText("e.g. Homemade salad"))
+        typeCalories("300")
+        save()
+        assertEquals(Saved(300, null, 0.0, emptyList(), null, null), saved)
+
+        composeRule.onNodeWithText("Per 100 g").performScrollTo().performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("300 kcal for 100 g").assertExists()
+    }
+}

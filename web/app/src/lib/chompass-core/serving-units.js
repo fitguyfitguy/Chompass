@@ -140,6 +140,22 @@ export function normalizedOptions(options, totalGrams) {
 }
 
 /**
+ * [options] with a serving and a package unit of the given weights in front
+ * (label entry, Codeberg #236). Mirrors Android LabelEntry.withWeights.
+ * @param {ServingUnitOption[]} options
+ * @param {number|null} servingGrams
+ * @param {number|null} packageGrams
+ * @returns {ServingUnitOption[]}
+ */
+export function withLabelWeights(options, servingGrams, packageGrams) {
+  const label = [
+    { unit: "serving", gramsPerUnit: servingGrams ?? 0 },
+    { unit: "package", gramsPerUnit: packageGrams ?? 0 },
+  ].filter((o) => o.gramsPerUnit > 0);
+  return [...label, ...options.filter((o) => !label.some((l) => l.unit === optionId(o)))];
+}
+
+/**
  * @param {ServingUnitOption[]} options
  * @returns {ServingUnitOption[]}
  */

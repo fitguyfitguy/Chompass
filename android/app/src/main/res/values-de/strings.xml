@@ -3292,6 +3292,11 @@ für dich ein</string>
     <string name="barcode_enter_manually">Manuell eingeben</string>
     <string name="barcode_saved_with_food">Barcode %1$s wird mit diesem Lebensmittel gespeichert. Der nächste Scan öffnet es.</string>
     <string name="cd_remove_barcode">Barcode entfernen</string>
+    <string name="manual_values_amount">Gegessene Menge</string>
+    <string name="manual_values_per_100g">Pro 100 g</string>
+    <string name="manual_serving_weight">Portionsgewicht (g)</string>
+    <string name="manual_package_weight">Packungsgewicht (g)</string>
+    <string name="manual_label_result">%1$s für %2$s g</string>
 
     <string name="error_search_food_failed">Dieses Lebensmittel konnte nicht geladen werden. Bitte versuche es erneut.</string>
 

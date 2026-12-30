@@ -1,0 +1,10 @@
+{
+  "per_100g": { "calories": 552, "protein_g": 6.4, "sugar_g": 52.8 },
+  "serving_weight_g": 12.5,
+  "package_weight_g": 200,
+  "cases": [
+    { "unit": "serving", "quantity": 1, "grams": 12.5, "calories": 69, "protein_g": 0.8, "sugar_g": 6.6 },
+    { "unit": "package", "quantity": 1, "grams": 200, "calories": 1104, "protein_g": 12.8, "sugar_g": 105.6 },
+    { "unit": "g", "quantity": 100, "grams": 100, "calories": 552, "protein_g": 6.4, "sugar_g": 52.8 }
+  ]
+}

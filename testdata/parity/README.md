@@ -13,6 +13,7 @@ Committed golden inputs/expected outputs for Android and PWA drift checks.
 | `sync-sample.json` | User-hosted sync `format_version` 1.1 (serving units + constituents) |
 | `sync-composition-sample.json` | User-hosted sync `format_version` 1.5 with scale composition rows |
 | `barcode-codes.json` | Barcode normalization cases (`BarcodeCodeNormalizerTest`, PWA `barcode-code`) |
+| `label-entry.json` | Manual entry per 100 g with serving and package weights (`LabelEntryTest`, PWA `entry-form-constituents`) |
 | `ai-provider-defaults.json` | BYOK defaults for Gemini / Anthropic / OpenAI (PWA `openai_compatible`) |
 | `goal-formula-prompt-fragments.json` | AI goal-prompt formula line strings |
 | `pref-defaults.json` | Shared semantic preference defaults (not a portable prefs export). `caffeineDailyLimitMg` is a **legacy alias** of `optionalNutrientGoals.caffeine` since WS5 (one-time migration, no longer written); the goal is the single daily-max knob |
