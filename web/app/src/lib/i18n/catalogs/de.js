@@ -742,7 +742,7 @@ export const de = Object.freeze({
   "entry.remove_from_favorites": "Aus Favoriten entfernen",
   "scanner.enter_manually": "Manuell eingeben",
   "entry.barcode_remove": "Barcode entfernen",
-  "entry.values_amount": "Gegessene Menge",
+  "entry.values_amount": "Gegessen",
   "entry.values_per_100g": "Pro 100 g",
   "entry.serving_weight": "Portionsgewicht (g)",
   "entry.package_weight": "Packungsgewicht (g)",

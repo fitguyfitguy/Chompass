@@ -1,0 +1,98 @@
+# Device-pass flow: own barcodes and label entry (Codeberg #237 / #236).
+# An unknown scan leads to manual entry per 100 g; the next scan opens that
+# food; removing the code makes the scan unknown again, so the flow can rerun.
+# Selectors use the German strings (values-de/strings.xml). The code is in a
+# GTIN range Open Food Facts does not hold; `debug_barcode` stands in for the camera.
+appId: app.chompass.debug
+name: Own barcode and label entry
+---
+- evalScript: ${output.food = "Etikett" + Date.now()}   # new food on every run
+- launchApp:
+    arguments:
+      debug_barcode: "4099999123452"
+- extendedWaitUntil:
+    visible: "Produkt nicht gefunden"
+    timeout: 90000
+- tapOn: "Manuell eingeben"
+- assertVisible: "Barcode 4099999123452 wird mit diesem Lebensmittel gespeichert.*"
+- tapOn: "z. B. Selbstgemachter Salat"
+- inputText: "${output.food}"
+- hideKeyboard
+- scrollUntilVisible:
+    element: "Kalorien"
+    direction: down
+- tapOn: "Kalorien"
+- runFlow:                                  # wheel mode: the centre row switches to typing
+    when:
+      visible: "0, selected"
+    commands:
+      - tapOn: "0, selected"
+- eraseText
+- inputText: "552"
+- pressKey: Enter
+- scrollUntilVisible:                       # the weight fields exist only per 100 g, preselected after a scan
+    element: "Packungsgewicht (g)"
+    direction: down
+    centerElement: true
+- tapOn:
+    text: "Portionsgewicht (g)"
+    index: 1
+- inputText: "12,5"
+- tapOn:
+    text: "Packungsgewicht (g)"
+    index: 1
+- inputText: "200"
+- hideKeyboard
+- scrollUntilVisible:
+    element: "552 kcal für 100 g"
+    direction: down
+- tapOn: "Menge"
+- hideKeyboard
+- scrollUntilVisible:
+    element: "g, selected"
+    direction: down
+    centerElement: true
+- swipe:                                    # unit wheel, one row: g -> Portion
+    start: "70%, 60%"
+    end: "70%, 55%"
+    duration: 800
+- scrollUntilVisible:
+    element: "69 kcal für 12.5 g"           # one serving, not 100
+    direction: down
+- tapOn: "Speichern"
+- extendedWaitUntil:
+    visible: "Heute"
+    timeout: 20000
+# Second scan, offline: opens the food without a lookup.
+- setAirplaneMode: enabled
+- launchApp:
+    arguments:
+      debug_barcode: "4099999123452"
+- extendedWaitUntil:
+    visible: "Lebensmittel überprüfen"
+    timeout: 60000
+- assertVisible: "${output.food}"
+- assertVisible: "1 Portion"
+- tapOn: "Erfassen"
+- setAirplaneMode: disabled
+- scrollUntilVisible:
+    element: ".*${output.food}.*"
+    direction: down
+    timeout: 45000
+    speed: 90
+    centerElement: true
+- tapOn: ".*${output.food}.*"
+- scrollUntilVisible:                       # two logs carry the code; removing it from one clears both
+    element: "Barcode entfernen"
+    direction: down
+    timeout: 45000
+    centerElement: true
+- tapOn: "Barcode entfernen"
+- assertNotVisible: "4099999123452"
+- tapOn: "Speichern"
+- launchApp:
+    arguments:
+      debug_barcode: "4099999123452"
+- extendedWaitUntil:
+    visible: "Produkt nicht gefunden"
+    timeout: 60000
