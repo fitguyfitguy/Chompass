@@ -7,6 +7,9 @@ import androidx.annotation.StringRes
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
@@ -235,8 +238,10 @@ fun AppThemeColor.widgetAccentColors(context: Context): Pair<Color, Color> =
 fun heroGradientEnd(primary: Color): Color = lerp(primary, Color.White, 0.2f)
 
 object AppColors {
-    private var activeThemeColor: AppThemeColor = AppThemeColor.SYSTEM
-    private var primaryOverride: Color? = null
+    // Observable, so a new accent redraws the screens in place. MainActivity used
+    // to rebuild them all, which threw away the open screen and its input.
+    private var activeThemeColor: AppThemeColor by mutableStateOf(AppThemeColor.SYSTEM)
+    private var primaryOverride: Color? by mutableStateOf(null)
 
     /**
      * Sets the active theme and the scheme primary (UI-audit 2.4): [Calorie]/[CalorieStart]

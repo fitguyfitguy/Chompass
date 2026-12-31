@@ -29,7 +29,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -369,9 +368,6 @@ open class MainActivity : ComponentActivity() {
                 val primaryArgb = themeColor.widgetAccentColors(this@MainActivity).first.toArgb()
                 val primaryChanged = lastSystemPrimaryArgb != null && lastSystemPrimaryArgb != primaryArgb
                 lastSystemPrimaryArgb = primaryArgb
-                // Only remount the Compose tree when Material You primary actually
-                // changed. Bumping on every onResume was wiping Home sheet state
-                // (Voice / Camera / Barcode shortcuts) right after delivery.
                 if (primaryChanged) {
                     systemPaletteEpoch++
                     container.widgetSnapshotWriter.refresh()
@@ -533,64 +529,62 @@ open class MainActivity : ComponentActivity() {
                     isAppearanceLightNavigationBars = !darkTheme
                 }
             }
-            val paletteEpoch = systemPaletteEpoch
-            key(themeColorKey, paletteEpoch) {
-                ChompassTheme(
-                    darkTheme = darkTheme,
-                    oledTheme = oledTheme,
-                    themeColor = themeColor,
-                    glassBlur = glassBlur,
-                    ambientMotion = ambientMotion,
-                    glassStrength = GlassStrength.fromStorage(glassStrength),
-                    ambientIntensity = AmbientIntensity.fromStorage(ambientIntensity),
-                    ambientContrast = AmbientContrast.fromStorage(ambientContrast),
-                    ambientSaturation = AmbientSaturation.fromStorage(ambientSaturation),
-                    ambientSpeed = AmbientSpeed.fromStorage(ambientSpeed),
-                    ambientPalette = AmbientPalette.fromStorage(ambientPalette),
-                    ambientTilt = ambientTiltEnabled,
+            ChompassTheme(
+                darkTheme = darkTheme,
+                oledTheme = oledTheme,
+                themeColor = themeColor,
+                glassBlur = glassBlur,
+                ambientMotion = ambientMotion,
+                glassStrength = GlassStrength.fromStorage(glassStrength),
+                ambientIntensity = AmbientIntensity.fromStorage(ambientIntensity),
+                ambientContrast = AmbientContrast.fromStorage(ambientContrast),
+                ambientSaturation = AmbientSaturation.fromStorage(ambientSaturation),
+                ambientSpeed = AmbientSpeed.fromStorage(ambientSpeed),
+                ambientPalette = AmbientPalette.fromStorage(ambientPalette),
+                ambientTilt = ambientTiltEnabled,
+                systemPaletteEpoch = systemPaletteEpoch,
+            ) {
+                Surface(
+                    // Device passes (Maestro/uiautomator): expose Compose
+                    // testTags as resource-ids so flows can select by id
+                    // across locales. Debug builds only.
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .then(
+                            if (BuildConfig.DEBUG) {
+                                Modifier.semantics { testTagsAsResourceId = true }
+                            } else {
+                                Modifier
+                            }
+                        ),
+                    color = MaterialTheme.colorScheme.background
                 ) {
-                    Surface(
-                        // Device passes (Maestro/uiautomator): expose Compose
-                        // testTags as resource-ids so flows can select by id
-                        // across locales. Debug builds only.
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .then(
-                                if (BuildConfig.DEBUG) {
-                                    Modifier.semantics { testTagsAsResourceId = true }
-                                } else {
-                                    Modifier
-                                }
-                            ),
-                        color = MaterialTheme.colorScheme.background
-                    ) {
-                        ChompassNavHost(container = container, startOnboarding = resolvedStartOnboarding)
+                    ChompassNavHost(container = container, startOnboarding = resolvedStartOnboarding)
 
-                        if (pendingSharedMeals.isNotEmpty()) {
-                            ImportSharedMealSheet(
-                                meals = pendingSharedMeals,
-                                onAdd = { meals ->
-                                    lifecycleScope.launch {
-                                        meals.forEach { container.foodRepository.addEntry(it) }
-                                    }
-                                    pendingSharedMeals = emptyList()
-                                },
-                                onDismiss = { pendingSharedMeals = emptyList() }
-                            )
-                        }
-                        if (pendingRestoredBackupNotice) {
-                            AlertDialog(
-                                onDismissRequest = { dismissRestoredBackupNotice(container) },
-                                containerColor = glassDialogColor(MaterialTheme.colorScheme.surfaceContainerHigh),
-                                title = { Text(stringResource(R.string.restore_notice_title)) },
-                                text = { Text(stringResource(R.string.restore_notice_message)) },
-                                confirmButton = {
-                                    TextButton(onClick = { dismissRestoredBackupNotice(container) }) {
-                                        Text(stringResource(R.string.action_ok))
-                                    }
-                                },
-                            )
-                        }
+                    if (pendingSharedMeals.isNotEmpty()) {
+                        ImportSharedMealSheet(
+                            meals = pendingSharedMeals,
+                            onAdd = { meals ->
+                                lifecycleScope.launch {
+                                    meals.forEach { container.foodRepository.addEntry(it) }
+                                }
+                                pendingSharedMeals = emptyList()
+                            },
+                            onDismiss = { pendingSharedMeals = emptyList() }
+                        )
+                    }
+                    if (pendingRestoredBackupNotice) {
+                        AlertDialog(
+                            onDismissRequest = { dismissRestoredBackupNotice(container) },
+                            containerColor = glassDialogColor(MaterialTheme.colorScheme.surfaceContainerHigh),
+                            title = { Text(stringResource(R.string.restore_notice_title)) },
+                            text = { Text(stringResource(R.string.restore_notice_message)) },
+                            confirmButton = {
+                                TextButton(onClick = { dismissRestoredBackupNotice(container) }) {
+                                    Text(stringResource(R.string.action_ok))
+                                }
+                            },
+                        )
                     }
                 }
             }

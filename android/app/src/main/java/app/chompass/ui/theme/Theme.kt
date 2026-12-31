@@ -9,6 +9,7 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.key
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.lerp
@@ -156,6 +157,8 @@ fun ChompassTheme(
     ambientSpeed: AmbientSpeed = AmbientSpeed.DEFAULT,
     ambientPalette: AmbientPalette = AmbientPalette.DEFAULT,
     ambientTilt: Boolean = true,
+    /** Changes when the wallpaper colors do, so that the system palette is read again. */
+    systemPaletteEpoch: Int = 0,
     content: @Composable () -> Unit
 ) {
     val context = LocalContext.current
@@ -168,7 +171,9 @@ fun ChompassTheme(
 
     val colorScheme = when {
         usesSystemPalette -> {
-            val scheme = if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+            val scheme = key(systemPaletteEpoch) {
+                if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+            }
             if (oledTheme) scheme.withOledNeutrals() else scheme
         }
         else -> {
