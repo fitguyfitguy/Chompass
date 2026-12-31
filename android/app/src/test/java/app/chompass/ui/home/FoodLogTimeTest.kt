@@ -260,4 +260,10 @@ class FoodLogTimeTest {
         org.junit.Assert.assertEquals(picked, selectedDayAfterMidnight(picked, yesterday, today))
         org.junit.Assert.assertEquals(today, selectedDayAfterMidnight(today, today, today))
     }
+
+    @Test
+    fun copyDays_reachIntoTheNextYear() {
+        assertEquals(2027, copyDayYears(LocalDate.of(2026, 12, 31)).last)
+        assertEquals(2026, copyDayYears(LocalDate.of(2026, 6, 1)).last)
+    }
 }

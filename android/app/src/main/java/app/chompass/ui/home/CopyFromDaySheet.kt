@@ -254,54 +254,50 @@ internal fun CopyFromDaySheet(
     }
 
     if (showDatePicker) {
-        var pickedDate by remember(sourceDate) { mutableStateOf(sourceDate) }
-        var typedDateDigits by remember { mutableStateOf<String?>(null) }
-        ChompassDialog(onDismissRequest = { showDatePicker = false }) {
-            Text(stringResource(R.string.copy_from), fontSize = 20.sp, fontWeight = FontWeight.Bold)
-            DateWheelPicker(
-                selected = pickedDate,
-                onSelect = { pickedDate = it },
-                minYear = LocalDate.now().year - 10,
-                maxYear = LocalDate.now().year,
-                onTypedDraftChange = { typedDateDigits = it },
-                modifier = Modifier.fillMaxWidth()
-            )
-            ChompassDialogActions(
-                primaryText = stringResource(R.string.action_done),
-                onPrimary = {
-                    sourceDate = parseTypedDate(typedDateDigits, LocalDate.now().year - 10, LocalDate.now().year)
-                        ?: pickedDate
-                    showDatePicker = false
-                },
-                dismissText = stringResource(R.string.action_cancel),
-                onDismiss = { showDatePicker = false }
-            )
-        }
+        CopyDayDialog(
+            title = stringResource(R.string.copy_from),
+            day = sourceDate,
+            onPick = { sourceDate = it; showDatePicker = false },
+            onDismiss = { showDatePicker = false },
+        )
     }
 
     if (showTargetPicker) {
-        var pickedTarget by remember(targetDate) { mutableStateOf(targetDate) }
-        var typedTargetDigits by remember { mutableStateOf<String?>(null) }
-        ChompassDialog(onDismissRequest = { showTargetPicker = false }) {
-            Text(stringResource(R.string.copy_to), fontSize = 20.sp, fontWeight = FontWeight.Bold)
-            DateWheelPicker(
-                selected = pickedTarget,
-                onSelect = { pickedTarget = it },
-                minYear = LocalDate.now().year - 10,
-                maxYear = LocalDate.now().year,
-                onTypedDraftChange = { typedTargetDigits = it },
-                modifier = Modifier.fillMaxWidth()
-            )
-            ChompassDialogActions(
-                primaryText = stringResource(R.string.action_done),
-                onPrimary = {
-                    targetDate = parseTypedDate(typedTargetDigits, LocalDate.now().year - 10, LocalDate.now().year)
-                        ?: pickedTarget
-                    showTargetPicker = false
-                },
-                dismissText = stringResource(R.string.action_cancel),
-                onDismiss = { showTargetPicker = false }
-            )
-        }
+        CopyDayDialog(
+            title = stringResource(R.string.copy_to),
+            day = targetDate,
+            onPick = { targetDate = it; showTargetPicker = false },
+            onDismiss = { showTargetPicker = false },
+        )
     }
 }
+
+@Composable
+private fun CopyDayDialog(title: String, day: LocalDate, onPick: (LocalDate) -> Unit, onDismiss: () -> Unit) {
+    val today = LocalDate.now()
+    var picked by remember(day) { mutableStateOf(day) }
+    var typedDigits by remember { mutableStateOf<String?>(null) }
+    ChompassDialog(onDismissRequest = onDismiss) {
+        Text(title, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+        DateWheelPicker(
+            selected = picked,
+            onSelect = { picked = it },
+            minYear = copyDayYears(today).first,
+            maxYear = copyDayYears(today).last,
+            onTypedDraftChange = { typedDigits = it },
+            modifier = Modifier.fillMaxWidth()
+        )
+        ChompassDialogActions(
+            primaryText = stringResource(R.string.action_done),
+            onPrimary = {
+                val years = copyDayYears(today)
+                onPick((parseTypedDate(typedDigits, years.first, years.last) ?: picked).coerceAtMost(maxDiaryNavDate(today)))
+            },
+            dismissText = stringResource(R.string.action_cancel),
+            onDismiss = onDismiss
+        )
+    }
+}
+
+/** Years on the copy wheels: up to the last day Home can open, which may be next year. */
+internal fun copyDayYears(today: LocalDate): IntRange = (today.year - 10)..maxDiaryNavDate(today).year
