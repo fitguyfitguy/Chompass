@@ -22,6 +22,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -41,6 +42,7 @@ import app.chompass.models.EnergyFormat
 import app.chompass.ui.components.ChompassBottomSheet
 import app.chompass.ui.components.ChompassTextField
 import app.chompass.ui.components.NumericWheelPicker
+import app.chompass.ui.components.SheetSnackbarBox
 import app.chompass.ui.components.energyUnitLabel
 import app.chompass.ui.navigation.LocalEnergyUnit
 import java.time.LocalDate
@@ -58,6 +60,7 @@ fun ManualActiveSheet(
     day: LocalDate = LocalDate.now(),
     onEdit: ((ManualActiveEntry) -> Unit)? = null,
     onDelete: ((ManualActiveEntry) -> Unit)? = null,
+    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
 ) {
     var name by remember(initial?.id) { mutableStateOf(initial?.name.orEmpty()) }
     var calories by remember(initial?.id) { mutableStateOf(initial?.calories?.takeIf { it > 0 } ?: 100) }
@@ -66,6 +69,7 @@ fun ManualActiveSheet(
     val editing = initial != null
 
     ChompassBottomSheet(onDismiss = onDismiss) {
+        SheetSnackbarBox(snackbarHostState) {
         Column(
             Modifier
                 .fillMaxWidth()
@@ -139,6 +143,7 @@ fun ManualActiveSheet(
                 }
                 Spacer(Modifier.height(16.dp))
             }
+        }
         }
     }
 }

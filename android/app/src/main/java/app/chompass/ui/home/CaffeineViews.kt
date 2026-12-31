@@ -31,6 +31,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.size
@@ -56,6 +57,7 @@ import app.chompass.models.HabitPresetDomain
 import app.chompass.models.MilkKind
 import app.chompass.models.builtinCaffeineDefaultMg
 import app.chompass.ui.components.ChompassBottomSheet
+import app.chompass.ui.components.SheetSnackbarBox
 import app.chompass.ui.components.ChompassPinnedFooterSheet
 import app.chompass.ui.components.LocalPinnedToolbarHeight
 import app.chompass.ui.components.NumericWheelPicker
@@ -260,6 +262,7 @@ fun CaffeineHistorySheet(
     onDelete: (CaffeineEntry) -> Unit,
     /** Custom-amount log: with every preset deleted this is the only path left (5.0.0 MUST 2). */
     onCustom: () -> Unit = {},
+    snackbarHostState: SnackbarHostState,
 ) {
     val sheetState = rememberChompassSheetState()
     val ctx = LocalContext.current
@@ -274,6 +277,7 @@ fun CaffeineHistorySheet(
         onDismiss = onDismiss,
         sheetState = sheetState,
     ) {
+        SheetSnackbarBox(snackbarHostState) {
         Column(
             Modifier
                 .fillMaxWidth()
@@ -307,7 +311,7 @@ fun CaffeineHistorySheet(
                 )
             } else {
                 Column(
-                    Modifier.verticalScroll(rememberScrollState()),
+                    Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     sorted.forEach { entry ->
@@ -333,6 +337,7 @@ fun CaffeineHistorySheet(
                 Spacer(Modifier.width(8.dp))
                 Text(stringResource(R.string.caffeine_custom_short))
             }
+        }
         }
     }
 }

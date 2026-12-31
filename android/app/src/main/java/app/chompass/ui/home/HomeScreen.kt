@@ -614,7 +614,7 @@ fun HomeScreen(
     val dayTypeSwitchedMessage = stringResource(R.string.home_day_type_switched)
     val entryDuplicatedMessage = stringResource(R.string.entry_duplicated)
     val recipeDeletedMessage = stringResource(R.string.recipe_deleted)
-    val waterDeletedMessage = stringResource(R.string.history_entry_deleted)
+    val trackerDeletedMessage = stringResource(R.string.history_entry_deleted)
     val waterLoggedPattern = stringResource(R.string.water_logged)
     val waterAmountPattern = stringResource(
         if (ui.weightMetric) R.string.water_amount_ml else R.string.water_amount_fl_oz,
@@ -733,8 +733,10 @@ fun HomeScreen(
             // the delete-undo action's tap zone sat under the FAB, so an Undo
             // tap opened the hub). BottomFabScrollClearance is the same FAB
             // footprint the food-log list already scrolls past (#156).
-            // These two sheets draw the same snackbar over themselves.
-            if (!showWaterHistory && savedMealsTab == null) {
+            // These sheets draw the same snackbar over themselves.
+            val sheetHasSnackbar = showWaterHistory || showNicotineHistory || showCaffeineHistory ||
+                showManualActive || savedMealsTab != null
+            if (!sheetHasSnackbar) {
                 ChompassSnackbarHost(
                     hostState = snackbarHostState,
                     modifier = Modifier.padding(bottom = BottomOverlayPadding + BottomFabScrollClearance + homeRowsHeight),
@@ -1961,7 +1963,7 @@ fun HomeScreen(
             onEdit = { editingWaterEntry = it },
             onDelete = { sip ->
                 vm.deleteWater(sip.id)
-                offerUndo(waterDeletedMessage) { vm.restoreWater(sip) }
+                offerUndo(trackerDeletedMessage) { vm.restoreWater(sip) }
             },
             quickAmountMl = WaterQuickPresets(ui.waterQuickPresetsMl).defaultAmountMl,
             onLog = ::logWaterWithUndo,
@@ -2008,7 +2010,11 @@ fun HomeScreen(
             presets = ui.nicotinePresets,
             onDismiss = { showNicotineHistory = false },
             onEdit = { editingNicotineEntry = it },
-            onDelete = { vm.deleteNicotine(it.id) },
+            onDelete = { entry ->
+                vm.deleteNicotine(entry.id)
+                offerUndo(trackerDeletedMessage) { vm.restoreNicotine(entry) }
+            },
+            snackbarHostState = snackbarHostState,
             // Dismiss-then-open keeps one sheet on screen (AddFoodSheet custom path).
             onCustom = {
                 showNicotineHistory = false
@@ -2041,7 +2047,12 @@ fun HomeScreen(
             presets = ui.caffeinePresets,
             onDismiss = { showCaffeineHistory = false },
             onEdit = { editingCaffeineEntry = it },
-            onDelete = { vm.deleteCaffeine(it.id) },
+            onDelete = { entry ->
+                vm.deleteCaffeine(entry) { milk ->
+                    offerUndo(trackerDeletedMessage) { vm.restoreCaffeine(entry, milk) }
+                }
+            },
+            snackbarHostState = snackbarHostState,
             // Dismiss-then-open keeps one sheet on screen (AddFoodSheet custom path).
             onCustom = {
                 showCaffeineHistory = false
@@ -2072,7 +2083,11 @@ fun HomeScreen(
             todayEntries = ui.manualActiveTodayEntries,
             day = ui.date,
             onEdit = { editingManualActive = it },
-            onDelete = { vm.deleteManualActive(it.id) },
+            onDelete = { entry ->
+                vm.deleteManualActive(entry.id)
+                offerUndo(trackerDeletedMessage) { vm.restoreManualActive(entry) }
+            },
+            snackbarHostState = snackbarHostState,
         )
     }
 

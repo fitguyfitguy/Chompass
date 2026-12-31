@@ -1958,15 +1958,23 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
         viewModelScope.launch { container.caffeineRepository.update(id, kind, mg) }
     }
 
-    fun deleteCaffeine(id: UUID) {
-        viewModelScope.launch {
-            val existing = container.caffeineRepository.entries.first().firstOrNull { it.id == id }
-            val linked = existing?.linkedFoodEntryId
-            if (linked != null) {
-                val food = container.foodRepository.entries.first().firstOrNull { it.id == linked }
-                if (food != null) container.foodRepository.deleteEntry(food)
+    /** Removes a caffeine log and its milk. [onDeleted] gets that milk row, for [restoreCaffeine]. */
+    fun deleteCaffeine(entry: CaffeineEntry, onDeleted: (milk: FoodEntry?) -> Unit = {}) {
+        launchSafe {
+            val milk = entry.linkedFoodEntryId?.let { linked ->
+                container.foodRepository.entries.first().firstOrNull { it.id == linked }
             }
-            container.caffeineRepository.delete(id)
+            if (milk != null) container.foodRepository.deleteEntry(milk)
+            container.caffeineRepository.delete(entry.id)
+            onDeleted(milk)
+        }
+    }
+
+    /** Puts a deleted caffeine log and its milk back (Undo). */
+    fun restoreCaffeine(entry: CaffeineEntry, milk: FoodEntry?) {
+        launchSafe {
+            if (milk != null) container.foodRepository.addEntries(listOf(milk))
+            container.caffeineRepository.add(entry)
         }
     }
 
@@ -2061,7 +2069,12 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
 
     /** Removes an individual log (history sheet delete). */
     fun deleteNicotine(id: UUID) {
-        viewModelScope.launch { container.nicotineRepository.delete(id) }
+        launchSafe { container.nicotineRepository.delete(id) }
+    }
+
+    /** Puts a deleted nicotine log back (Undo). */
+    fun restoreNicotine(entry: NicotineEntry) {
+        launchSafe { container.nicotineRepository.add(entry) }
     }
 
     /**
@@ -2097,6 +2110,14 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
     fun deleteManualActive(id: String) {
         viewModelScope.launch {
             container.manualActiveRepository.delete(id)
+            container.widgetSnapshotWriter.refresh()
+        }
+    }
+
+    /** Puts a deleted active burn entry back (Undo). */
+    fun restoreManualActive(entry: ManualActiveEntry) {
+        launchSafe {
+            container.manualActiveRepository.add(entry)
             container.widgetSnapshotWriter.refresh()
         }
     }

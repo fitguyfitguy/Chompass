@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import app.chompass.AppContainer
 import app.chompass.ChompassApp
 import app.chompass.data.FreshDataStoreRule
+import app.chompass.models.FoodEntry
 import app.chompass.models.MilkKind
 import java.time.Instant
 import java.time.LocalDate
@@ -26,7 +27,7 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.util.ReflectionHelpers
 
-/** Caffeine and nicotine go to the day open on Home, like water and food. */
+/** Caffeine and nicotine go to the day open on Home, like water and food, and Undo brings them back. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = android.app.Application::class)
 class TrackerLogDayTest {
@@ -48,8 +49,8 @@ class TrackerLogDayTest {
         return runBlocking { work.await() }
     }
 
-    /** Days of the nicotine log, the caffeine log and its milk, all logged with [day] open. */
-    private fun loggedDays(day: LocalDate): List<LocalDate> {
+    /** Runs [block] with a Home on an empty log. */
+    private fun <T> withHome(block: (HomeViewModel, AppContainer) -> T): T {
         val app = ChompassApp()
         ReflectionHelpers.callInstanceMethod<Unit>(
             app,
@@ -60,25 +61,30 @@ class TrackerLogDayTest {
         offMain { container.prefs.fastingSession.first() }
         val vm = HomeViewModel(container)
         try {
-            vm.setSelectedDate(day)
-            vm.addNicotine("cigarette")
-            vm.addCaffeine("coffee", mg = 95.0, milkKind = MilkKind.entries.first(), milkMl = 30)
-            // Moving on right after the tap must not move the log.
-            vm.setSelectedDate(LocalDate.now())
-            val prefs = container.prefs
-            waitUntil("logs") {
-                offMain { prefs.nicotineEntries.first().isNotEmpty() && prefs.caffeineEntries.first().isNotEmpty() }
-            }
-            val times: List<Instant> = offMain {
-                prefs.nicotineEntries.first().map { it.date } +
-                    prefs.caffeineEntries.first().map { it.date } +
-                    prefs.foodEntries.first().map { it.timestamp }
-            }
-            return times.map { it.atZone(ZoneId.systemDefault()).toLocalDate() }
+            return block(vm, container)
         } finally {
             vm.viewModelScope.cancel()
             shadowOf(Looper.getMainLooper()).idle()
         }
+    }
+
+    /** Days of the nicotine log, the caffeine log and its milk, all logged with [day] open. */
+    private fun loggedDays(day: LocalDate): List<LocalDate> = withHome { vm, container ->
+        vm.setSelectedDate(day)
+        vm.addNicotine("cigarette")
+        vm.addCaffeine("coffee", mg = 95.0, milkKind = MilkKind.entries.first(), milkMl = 30)
+        // Moving on right after the tap must not move the log.
+        vm.setSelectedDate(LocalDate.now())
+        val prefs = container.prefs
+        waitUntil("logs") {
+            offMain { prefs.nicotineEntries.first().isNotEmpty() && prefs.caffeineEntries.first().isNotEmpty() }
+        }
+        val times: List<Instant> = offMain {
+            prefs.nicotineEntries.first().map { it.date } +
+                prefs.caffeineEntries.first().map { it.date } +
+                prefs.foodEntries.first().map { it.timestamp }
+        }
+        times.map { it.atZone(ZoneId.systemDefault()).toLocalDate() }
     }
 
     @Test
@@ -91,5 +97,36 @@ class TrackerLogDayTest {
     fun `today stays today`() {
         val today = LocalDate.now()
         assertEquals(listOf(today, today, today), loggedDays(today))
+    }
+
+    @Test
+    fun `undo brings back caffeine with its milk, nicotine and active burn`() = withHome { vm, container ->
+        val prefs = container.prefs
+        vm.addNicotine("cigarette")
+        vm.addCaffeine("coffee", mg = 95.0, milkKind = MilkKind.entries.first(), milkMl = 30)
+        vm.addManualActive("Run", 200)
+        fun logs() = offMain {
+            listOf(
+                prefs.caffeineEntries.first(), prefs.foodEntries.first(),
+                prefs.nicotineEntries.first(), prefs.manualActiveEntries.first(),
+            )
+        }
+        waitUntil("logs") { logs().all { it.size == 1 } }
+        val before = logs()
+        val caffeine = offMain { prefs.caffeineEntries.first().single() }
+        val nicotine = offMain { prefs.nicotineEntries.first().single() }
+        val burn = offMain { prefs.manualActiveEntries.first().single() }
+
+        var milk: FoodEntry? = null
+        vm.deleteCaffeine(caffeine) { milk = it }
+        vm.deleteNicotine(nicotine.id)
+        vm.deleteManualActive(burn.id)
+        waitUntil("deletes") { milk != null && logs().all { it.isEmpty() } }
+
+        vm.restoreCaffeine(caffeine, milk)
+        vm.restoreNicotine(nicotine)
+        vm.restoreManualActive(burn)
+        waitUntil("undo") { logs().all { it.size == 1 } }
+        assertEquals(before, logs())
     }
 }

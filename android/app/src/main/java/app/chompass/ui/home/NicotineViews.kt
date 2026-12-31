@@ -38,6 +38,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -54,6 +55,7 @@ import app.chompass.models.HabitPresetDomain
 import app.chompass.models.NicotineEntry
 import app.chompass.models.NicotineKind
 import app.chompass.ui.components.ChompassBottomSheet
+import app.chompass.ui.components.SheetSnackbarBox
 import app.chompass.ui.components.ChompassPinnedFooterSheet
 import app.chompass.ui.components.LocalPinnedToolbarHeight
 import app.chompass.ui.components.NumericWheelPicker
@@ -253,6 +255,7 @@ fun NicotineHistorySheet(
     onDelete: (NicotineEntry) -> Unit,
     /** Custom-amount log: with every preset deleted this is the only path left (5.0.0 MUST 2). */
     onCustom: () -> Unit = {},
+    snackbarHostState: SnackbarHostState,
 ) {
     val sheetState = rememberChompassSheetState()
     val ctx = LocalContext.current
@@ -267,6 +270,7 @@ fun NicotineHistorySheet(
         onDismiss = onDismiss,
         sheetState = sheetState,
     ) {
+        SheetSnackbarBox(snackbarHostState) {
         Column(
             Modifier
                 .fillMaxWidth()
@@ -300,7 +304,7 @@ fun NicotineHistorySheet(
                 )
             } else {
                 Column(
-                    Modifier.verticalScroll(rememberScrollState()),
+                    Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     sorted.forEach { entry ->
@@ -326,6 +330,7 @@ fun NicotineHistorySheet(
                 Spacer(Modifier.width(8.dp))
                 Text(stringResource(R.string.nicotine_custom_short))
             }
+        }
         }
     }
 }
