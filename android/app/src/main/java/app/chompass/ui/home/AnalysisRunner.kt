@@ -236,7 +236,7 @@ internal class AnalysisRunner(
         if (state.showFoodResultSheet) state
         else state.copy(
             error = container.appContext.getString(R.string.analysis_not_saved),
-            errorNotFoundBarcode = null,
+            barcodeFailure = null,
             errorDetail = null,
             pendingQueueEntryId = id,
         )
@@ -626,7 +626,7 @@ internal class AnalysisRunner(
             }
             done.withoutForegroundEntry().copy(
                 error = message,
-                errorNotFoundBarcode = null,
+                barcodeFailure = null,
                 errorDetail = detail,
                 pendingQueueEntryId = run.id,
             )
@@ -674,7 +674,7 @@ internal class AnalysisRunner(
         pendingInputConfirmedPortionGrams = item.confirmedPortionGrams,
         pendingPortionPreConfirmed = images.isNotEmpty() && (item.confirmedPortionGrams ?: 0.0) > 0,
         error = null,
-        errorNotFoundBarcode = null,
+        barcodeFailure = null,
         errorDetail = null,
     )
 
@@ -714,7 +714,7 @@ internal fun HomeUiState.withoutForegroundEntry(): HomeUiState = copy(
     analysisPartial = null,
     inferringUnits = false,
     error = null,
-    errorNotFoundBarcode = null,
+    barcodeFailure = null,
     errorDetail = null,
 )
 

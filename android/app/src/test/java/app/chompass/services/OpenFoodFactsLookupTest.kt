@@ -245,6 +245,8 @@ class OpenFoodFactsLookupTest {
             fail("expected LookupException")
         } catch (e: LookupException) {
             assertTrue(e.message!!.startsWith("Barcode lookup failed:"))
+            assertEquals(OpenFoodFactsService.LookupFailure.OFFLINE, e.reason)
+            assertEquals("9339687206605", e.barcode)
         }
         assertEquals(3, server.requestCount)
     }

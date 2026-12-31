@@ -3294,6 +3294,13 @@ für dich ein</string>
     <string name="barcode_add_to_off">Zu Open Food Facts hinzufügen</string>
     <string name="barcode_not_found_title">Produkt nicht gefunden</string>
     <string name="barcode_not_found_body">Open Food Facts kennt diesen Barcode noch nicht. So kannst du das Produkt trotzdem eintragen:</string>
+    <string name="barcode_unreadable_title">Barcode nicht lesbar</string>
+    <string name="barcode_unreadable_body">Das ist kein Produkt-Barcode. Scanne erneut oder trage das Produkt anders ein:</string>
+    <string name="barcode_incomplete_title">Nährwerte fehlen</string>
+    <string name="barcode_incomplete_body">Open Food Facts kennt dieses Produkt, aber nicht seine Nährwerte. So kannst du es trotzdem eintragen:</string>
+    <string name="barcode_offline_body">Open Food Facts ist nicht erreichbar. Prüfe deine Verbindung und versuche es erneut, oder trage das Produkt jetzt ein:</string>
+    <string name="barcode_trouble_body">Open Food Facts hat gerade ein Problem. Versuche es gleich noch einmal, oder trage das Produkt jetzt ein:</string>
+    <string name="barcode_try_again">Erneut versuchen</string>
     <string name="barcode_scan_again">Erneut scannen</string>
     <string name="barcode_photograph_label">Etikett fotografieren</string>
     <string name="barcode_enter_manually">Manuell eingeben</string>

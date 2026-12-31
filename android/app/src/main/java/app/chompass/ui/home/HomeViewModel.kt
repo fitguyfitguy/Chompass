@@ -323,8 +323,8 @@ data class HomeUiState(
     val inferringUnits: Boolean = false,
     val saving: Boolean = false,
     val error: String? = null,
-    /** OFF product code when [error] is a barcode not-found; drives the add-to-OFF action. */
-    val errorNotFoundBarcode: String? = null,
+    /** Set when [error] is a failed barcode lookup; Home then offers ways to go on. */
+    val barcodeFailure: BarcodeFailure? = null,
     /** Secondary technical detail (HTTP status · provider message) shown under [error]. */
     val errorDetail: String? = null,
     val waterTrackingEnabled: Boolean = false,
@@ -788,7 +788,7 @@ data class HomeUiState(
             inferringUnits == other.inferringUnits &&
             saving == other.saving &&
             error == other.error &&
-            errorNotFoundBarcode == other.errorNotFoundBarcode &&
+            barcodeFailure == other.barcodeFailure &&
             errorDetail == other.errorDetail &&
             waterTrackingEnabled == other.waterTrackingEnabled &&
             waterDailyGoalMl == other.waterDailyGoalMl &&
@@ -899,7 +899,7 @@ data class HomeUiState(
         result = 31 * result + inferringUnits.hashCode()
         result = 31 * result + saving.hashCode()
         result = 31 * result + (error?.hashCode() ?: 0)
-        result = 31 * result + (errorNotFoundBarcode?.hashCode() ?: 0)
+        result = 31 * result + (barcodeFailure?.hashCode() ?: 0)
         result = 31 * result + (errorDetail?.hashCode() ?: 0)
         result = 31 * result + waterTrackingEnabled.hashCode()
         result = 31 * result + waterDailyGoalMl
@@ -1221,7 +1221,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
         _ui.value = configure(
             _ui.value.copy(
                 error = null,
-                errorNotFoundBarcode = null,
+                barcodeFailure = null,
                 errorDetail = null,
                 pendingAnalysis = null,
                 pendingIdentityName = null,
@@ -1288,7 +1288,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
         }
     }
 
-    private fun failAnalysis(gen: Int, message: String?, notFoundBarcode: String? = null, detail: String? = null) {
+    private fun failAnalysis(gen: Int, message: String?, barcodeFailure: BarcodeFailure? = null, detail: String? = null) {
         if (!analysisRunGate.isCurrent(gen)) return
         _ui.update { it.copy(
             analyzing = false,
@@ -1297,7 +1297,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
             analysisPartial = null,
             inferringUnits = false,
             error = message,
-            errorNotFoundBarcode = notFoundBarcode,
+            barcodeFailure = barcodeFailure,
             errorDetail = detail,
         ) }
     }
@@ -1349,14 +1349,8 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
         } catch (e: AiError) {
             failAnalysis(start.generation, e.userMessage(container.appContext), detail = errorDetail(e))
         } catch (e: OpenFoodFactsService.LookupException) {
-            // LookupException messages are the barcode surface's user copy
-            // (not-found / trouble / unreadable), so they render verbatim;
-            // every other throwable maps to the localized default.
-            failAnalysis(
-                start.generation,
-                e.message ?: container.appContext.getString(defaultErrorRes),
-                notFoundBarcode = (e as? OpenFoodFactsService.LookupException.NotFound)?.code,
-            )
+            val failure = BarcodeFailure(e.reason, e.barcode)
+            failAnalysis(start.generation, container.appContext.getString(failure.titleRes), barcodeFailure = failure)
         } catch (e: Throwable) {
             failAnalysis(start.generation, container.appContext.getString(defaultErrorRes), detail = errorDetail(e))
         } finally {
@@ -2566,10 +2560,11 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
     fun pickSuggestion(
         suggestion: FoodSuggestion,
         onSavedFoodLogged: ((FoodEntry) -> Unit)? = null,
+        onRecipeLogged: ((List<FoodEntry>) -> Unit)? = null,
     ) {
         when (suggestion) {
             is FoodSuggestion.SavedFood -> relogMeal(suggestion.template, onSavedFoodLogged)
-            is FoodSuggestion.SavedRecipe -> logRecipe(suggestion.recipe)
+            is FoodSuggestion.SavedRecipe -> logRecipe(suggestion.recipe, onRecipeLogged)
             is FoodSuggestion.DatabaseHit -> selectFoodSearchResult(suggestion.result)
         }
     }
@@ -3493,7 +3488,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
             inferringUnits = false,
             analyzing = false,
             error = null,
-            errorNotFoundBarcode = null,
+            barcodeFailure = null,
             errorDetail = null,
         ) }
         container.analyzingFood.value = false
@@ -3592,7 +3587,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
 
     fun retryFailedInput() {
         val id = _ui.value.pendingQueueEntryId
-        _ui.update { it.copy(error = null, errorNotFoundBarcode = null, errorDetail = null, pendingQueueEntryId = null) }
+        _ui.update { it.copy(error = null, barcodeFailure = null, errorDetail = null, pendingQueueEntryId = null) }
         if (id != null) analysisRunner.runStored(id)
     }
 
@@ -3603,7 +3598,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
         _ui.update {
             it.copy(
                 error = null,
-                errorNotFoundBarcode = null,
+                barcodeFailure = null,
                 errorDetail = null,
                 pendingQueueEntryId = if (failedId != null) null else it.pendingQueueEntryId,
             )
@@ -3780,7 +3775,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
                 // and any strip left over from a previous analysis is stale.
                 pendingIdentityName = template.name,
                 error = null,
-                errorNotFoundBarcode = null,
+                barcodeFailure = null,
                 errorDetail = null,
             ) }
         }
@@ -3959,8 +3954,11 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
         }
     }
 
-    /** Log a Recipe as one named diary row (constituents inside), timestamped to the selected day. */
-    fun logRecipe(recipe: app.chompass.models.Recipe) {
+    /**
+     * Log a Recipe as one named diary row (constituents inside), timestamped to the
+     * selected day. [onLogged] gets the stored rows, so its Undo deletes exactly those.
+     */
+    fun logRecipe(recipe: app.chompass.models.Recipe, onLogged: ((List<FoodEntry>) -> Unit)? = null) {
         viewModelScope.launch {
             val entryTimestamp = timestampForFoodLog()
             val entries = container.recipeRepository.logRecipe(
@@ -3973,6 +3971,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
                     now = Instant.now(),
                 ),
             )
+            onLogged?.invoke(entries)
             // Health Connect mirrors in the background so the log path dismisses
             // at once (same contract as saveAnalysis).
             mirrorToHealthBackground(entries)
@@ -4402,7 +4401,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
                 pendingQueueEntryId = null,
                 pendingTarget = null,
                 error = null,
-                errorNotFoundBarcode = null,
+                barcodeFailure = null,
                 errorDetail = null,
             ) }
         }

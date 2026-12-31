@@ -640,6 +640,10 @@ fun HomeScreen(
         )
     }
 
+    fun offerRecipeUndo(entries: List<FoodEntry>) {
+        offerUndo(savedMealLoggedMessage) { vm.deleteEntries(entries) }
+    }
+
     fun logWaterWithUndo(ml: Int) {
         val shown = if (ui.weightMetric) ml else WaterAmountFormat.flOzFromMl(ml)
         vm.addWater(ml) { sip ->
@@ -1844,10 +1848,14 @@ fun HomeScreen(
             onOpenFoodSettings = { onOpenFoodSettings?.invoke() },
             onPickSuggestion = {
                 addFoodFlowActive = false
-                vm.pickSuggestion(it) { entry ->
-                    focusServingOnEdit = true
-                    editingEntry = entry
-                }
+                vm.pickSuggestion(
+                    it,
+                    onSavedFoodLogged = { entry ->
+                        focusServingOnEdit = true
+                        editingEntry = entry
+                    },
+                    onRecipeLogged = ::offerRecipeUndo,
+                )
                 vm.clearAddFoodQuery()
             },
             onReviewSuggestion = { suggestion ->
@@ -2279,7 +2287,7 @@ fun HomeScreen(
             },
             onLogRecipe = { recipe ->
                 addFoodFlowActive = false
-                vm.logRecipe(recipe)
+                vm.logRecipe(recipe, ::offerRecipeUndo)
             },
             onChangeEntry = { entry ->
                 savedMealsTab = null
@@ -2362,7 +2370,7 @@ fun HomeScreen(
             onLogNow = { updated ->
                 dropDraft()
                 vm.saveRecipe(updated)
-                vm.logRecipe(updated)
+                vm.logRecipe(updated, ::offerRecipeUndo)
                 editingRecipe = null
             }
         )
@@ -2819,25 +2827,27 @@ fun HomeScreen(
     ui.error?.let { err ->
         val hasRetryableInput = ui.pendingQueueEntryId != null
         val uriHandler = LocalUriHandler.current
-        val notFoundBarcode = ui.errorNotFoundBarcode
-        if (notFoundBarcode != null && !hasRetryableInput) {
-            BarcodeNotFoundDialog(
-                barcode = notFoundBarcode,
+        val barcodeFailure = ui.barcodeFailure
+        if (barcodeFailure != null && !hasRetryableInput) {
+            val code = barcodeFailure.barcode
+            BarcodeFailureDialog(
+                failure = barcodeFailure,
+                onTryAgain = { vm.clearError(); code?.let(vm::lookupBarcode) },
                 onScanAgain = { vm.clearError(); openBarcodeScanner() },
                 onPhotographLabel = if (aiFeaturesEnabled) {
                     {
                         vm.clearError()
                         initialPhotoNote = ""
-                        labelBarcode = notFoundBarcode
+                        labelBarcode = code
                         openCamera()
                     }
                 } else {
                     null
                 },
-                onEnterManually = { vm.clearError(); manualBarcode = notFoundBarcode; showManual = true },
+                onEnterManually = { vm.clearError(); manualBarcode = code; showManual = true },
                 // The user types or scans the code into OFF's form (the URL
                 // param does not prefill it). No account needed.
-                onAddToOpenFoodFacts = { uriHandler.openUri(OpenFoodFactsService.addProductUrl(notFoundBarcode)) },
+                onAddToOpenFoodFacts = { code?.let { uriHandler.openUri(OpenFoodFactsService.addProductUrl(it)) } },
                 onDismiss = { vm.clearError() },
             )
         } else ChompassDialog(onDismissRequest = { vm.clearError() }) {
@@ -2853,7 +2863,7 @@ fun HomeScreen(
                     )
                 }
             }
-            ui.errorNotFoundBarcode?.let { barcode ->
+            ui.barcodeFailure?.notFoundCode?.let { barcode ->
                 SelectionContainer {
                     Text(
                         barcode,
@@ -2877,7 +2887,7 @@ fun HomeScreen(
                     onPrimary = { vm.clearError() }
                 )
             }
-            ui.errorNotFoundBarcode?.let { barcode ->
+            ui.barcodeFailure?.notFoundCode?.let { barcode ->
                 // The barcode is not in OFF yet: offer to add the product
                 // there. No account needed; the user types or scans the code
                 // into OFF's form (the URL param does not prefill it).

@@ -120,13 +120,22 @@ object OpenFoodFactsService {
     private const val UNKNOWN_WEIGHT_NOTE =
         "Open Food Facts has no package weight or serving size for this product, so the amount is a 100 g placeholder. Set it from the label."
 
-    open class LookupException(message: String) : Exception(message) {
+    enum class LookupFailure { UNREADABLE, NOT_FOUND, INCOMPLETE, OFFLINE, TROUBLE }
+
+    /**
+     * [message] is English and for logs. The UI words [reason] itself and
+     * offers the next steps for [barcode] (null when the scan held no code).
+     */
+    open class LookupException(
+        message: String,
+        val reason: LookupFailure,
+        val barcode: String? = null,
+    ) : Exception(message) {
         /**
-         * The barcode is not in OFF (HTTP 404 or status 0). Typed so the UI
-         * can offer the "Add to Open Food Facts" action with [code]; the
-         * message stays the plain not-found copy.
+         * The barcode is not in OFF (HTTP 404 or status 0). Typed because the
+         * offline packs treat it differently from a failed request.
          */
-        class NotFound(val code: String) : LookupException(NOT_FOUND_MESSAGE)
+        class NotFound(val code: String) : LookupException(NOT_FOUND_MESSAGE, LookupFailure.NOT_FOUND, code)
     }
 
     /**
@@ -199,7 +208,7 @@ object OpenFoodFactsService {
         // entry, grounded-entry tools) resolve 2D codes the same way. null = not
         // a product code (internal factory codes, brand URLs) — no network call.
         val code = BarcodeCodeNormalizer.normalize(barcode)
-            ?: throw LookupException("That barcode could not be read. Try scanning it again.")
+            ?: throw LookupException("That barcode could not be read. Try scanning it again.", LookupFailure.UNREADABLE)
 
         lookupByCode(code, prefs, client, baseUrl, retryDelay = retryDelay)
     }
@@ -233,7 +242,7 @@ object OpenFoodFactsService {
         // the analysis cache uses, so a stored photo is only ever served with
         // the analysis it was downloaded alongside.
         val code = BarcodeCodeNormalizer.normalize(barcode)
-            ?: throw LookupException("That barcode could not be read. Try scanning it again.")
+            ?: throw LookupException("That barcode could not be read. Try scanning it again.", LookupFailure.UNREADABLE)
         val analysis = lookupByCode(code, prefs, client, baseUrl, photoStore, packs, retryDelay)
         val stored = photoStore?.get(code)
         if (stored != null) return@withContext LookupResult(analysis, stored)
@@ -757,7 +766,7 @@ object OpenFoodFactsService {
         maxAttempts: Int = LOOKUP_MAX_ATTEMPTS,
         retryDelay: suspend (Long) -> Unit = { delay(it) },
     ): FoodAnalysis = run {
-        if (rateLimitActive()) throw LookupException(TROUBLE_MESSAGE)
+        if (rateLimitActive()) throw LookupException(TROUBLE_MESSAGE, LookupFailure.TROUBLE, code)
         val encodedCode = URLEncoder.encode(code, "UTF-8")
         val url = "$baseUrl/api/v2/product/$encodedCode.json?fields=$FIELDS"
         val request = Request.Builder()
@@ -780,7 +789,7 @@ object OpenFoodFactsService {
                         // Rate limited: trip the shared breaker and stop instead
                         // of burning the retry budget against a 429 backend.
                         tripRateLimit(response.header("Retry-After")?.trim()?.toLongOrNull())
-                        throw LookupException(TROUBLE_MESSAGE)
+                        throw LookupException(TROUBLE_MESSAGE, LookupFailure.TROUBLE, code)
                     }
                     val parsed = parseLookupResponse(response, code)
                     if (parsed != null) return@run parsed
@@ -793,10 +802,11 @@ object OpenFoodFactsService {
                 retryDelay(LOOKUP_RETRY_BASE_DELAY_MS * (1 shl attempt))
             }
         }
-        throw LookupException(
-            if (lastNetworkError != null) "Barcode lookup failed: $lastNetworkError"
-            else TROUBLE_MESSAGE
-        )
+        throw if (lastNetworkError != null) {
+            LookupException("Barcode lookup failed: $lastNetworkError", LookupFailure.OFFLINE, code)
+        } else {
+            LookupException(TROUBLE_MESSAGE, LookupFailure.TROUBLE, code)
+        }
     }
 
     /**
@@ -808,11 +818,11 @@ object OpenFoodFactsService {
         when {
             response.code == 404 -> throw LookupException.NotFound(code)
             response.code == 429 || response.code >= 500 -> return null
-            !response.isSuccessful -> throw LookupException(UNEXPECTED_RESPONSE_MESSAGE)
+            !response.isSuccessful -> throw LookupException(UNEXPECTED_RESPONSE_MESSAGE, LookupFailure.TROUBLE, code)
         }
         val raw = response.body?.string().orEmpty()
         val json = runCatching { JSONObject(raw) }.getOrNull()
-            ?: throw LookupException(UNEXPECTED_RESPONSE_MESSAGE)
+            ?: throw LookupException(UNEXPECTED_RESPONSE_MESSAGE, LookupFailure.TROUBLE, code)
         val product = json.optJSONObject("product")
         if (json.optInt("status", 0) == 0 || product == null) {
             throw LookupException.NotFound(code)
@@ -832,7 +842,7 @@ object OpenFoodFactsService {
     /** Maps an Open Food Facts `product` object to [FoodAnalysis] (serving-scaled). */
     internal fun analysis(product: JSONObject, barcode: String): FoodAnalysis {
         val nutriments = product.optJSONObject("nutriments")
-            ?: throw LookupException("This barcode was found, but nutrition data is incomplete. Scan the nutrition label instead.")
+            ?: throw LookupException("This barcode was found, but nutrition data is incomplete. Scan the nutrition label instead.", LookupFailure.INCOMPLETE, barcode)
 
         // Some labels give prepared values only; OFF then stores the product's
         // nutrition under `<nutrient>_prepared*` keys alone (Codeberg #176).
@@ -873,7 +883,7 @@ object OpenFoodFactsService {
         val fat = servingValue("fat")
 
         if (calories == null && protein == null && carbs == null && fat == null) {
-            throw LookupException("This barcode was found, but nutrition data is incomplete. Scan the nutrition label instead.")
+            throw LookupException("This barcode was found, but nutrition data is incomplete. Scan the nutrition label instead.", LookupFailure.INCOMPLETE, barcode)
         }
 
         val servingOption = labeledGrams?.let {

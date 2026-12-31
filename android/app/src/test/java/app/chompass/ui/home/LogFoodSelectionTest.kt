@@ -8,6 +8,8 @@ import app.chompass.ChompassApp
 import app.chompass.data.FreshDataStoreRule
 import app.chompass.models.FoodEntry
 import app.chompass.models.FoodSource
+import app.chompass.models.Recipe
+import app.chompass.models.RecipeIngredient
 import app.chompass.services.grounding.FoodSuggestion
 import app.chompass.services.grounding.SuggestionKind
 import java.time.Instant
@@ -59,15 +61,19 @@ class LogFoodSelectionTest {
         return runBlocking { work.await() }
     }
 
-    @Test
-    fun `a double tap logs once and undo removes only those entries`() {
+    private fun container(): AppContainer {
         val app = ChompassApp()
         ReflectionHelpers.callInstanceMethod<Unit>(
             app,
             "attachBaseContext",
             ReflectionHelpers.ClassParameter.from(Context::class.java, RuntimeEnvironment.getApplication()),
         )
-        val container = AppContainer(app)
+        return AppContainer(app)
+    }
+
+    @Test
+    fun `a double tap logs once and undo removes only those entries`() {
+        val container = container()
         val porridge = food("Porridge", 240)
         val banana = food("Banana", 90)
         offMain {
@@ -89,6 +95,32 @@ class LogFoodSelectionTest {
             vm.deleteEntries(acks.single())
             waitUntil("undo") { diary().size == 2 }
             assertEquals(setOf(porridge.id, banana.id), diary().map { it.id }.toSet())
+        } finally {
+            vm.viewModelScope.cancel()
+            shadowOf(Looper.getMainLooper()).idle()
+        }
+    }
+
+    @Test
+    fun `a logged recipe is reported and undo removes it`() {
+        val container = container()
+        offMain { container.prefs.fastingSession.first() }
+        fun diary() = offMain { container.prefs.foodEntries.first() }
+        val vm = HomeViewModel(container)
+        try {
+            val acks = mutableListOf<List<FoodEntry>>()
+            val recipe = Recipe(
+                name = "Tofu soba",
+                ingredients = listOf(
+                    RecipeIngredient(name = "Tofu", baseCalories = 200, baseProtein = 20.0, baseCarbs = 4.0, baseFat = 12.0),
+                ),
+            )
+            vm.logRecipe(recipe) { acks += it }
+            waitUntil("log") { acks.isNotEmpty() }
+            assertEquals(listOf("Tofu soba"), diary().map { it.name })
+
+            vm.deleteEntries(acks.single())
+            waitUntil("undo") { diary().isEmpty() }
         } finally {
             vm.viewModelScope.cancel()
             shadowOf(Looper.getMainLooper()).idle()

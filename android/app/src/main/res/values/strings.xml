@@ -2878,6 +2878,13 @@
     <string name="barcode_add_to_off">Add to Open Food Facts</string>
     <string name="barcode_not_found_title">Product not found</string>
     <string name="barcode_not_found_body">Open Food Facts does not have this barcode yet. You can still log the food:</string>
+    <string name="barcode_unreadable_title">Barcode could not be read</string>
+    <string name="barcode_unreadable_body">This is not a product barcode. Scan again, or log the food another way:</string>
+    <string name="barcode_incomplete_title">Nutrition values missing</string>
+    <string name="barcode_incomplete_body">Open Food Facts knows this product, but not its nutrition values. You can still log the food:</string>
+    <string name="barcode_offline_body">Open Food Facts could not be reached. Check your connection and try again, or log the food now:</string>
+    <string name="barcode_trouble_body">Open Food Facts has a problem right now. Try again in a moment, or log the food now:</string>
+    <string name="barcode_try_again">Try again</string>
     <string name="barcode_scan_again">Scan again</string>
     <string name="barcode_photograph_label">Photograph the label</string>
     <string name="barcode_enter_manually">Enter manually</string>
