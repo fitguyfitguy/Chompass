@@ -648,18 +648,32 @@ internal fun ManualEntryDialog(
     fun quantity(): Double? = ServingUnitOption.parseQuantity(servingQuantityText)?.takeIf { it > 0 }
     fun grams(): Double = quantity()?.let { it * unitOption().gramsPerUnit } ?: 0.0
 
-    /** Runs [change]; when it removes the selected unit, the amount stays as grams. */
+    // Unit and amount that a change below took away, until the user sets either one.
+    var droppedServing by rememberSaveable { mutableStateOf<Pair<String, String>?>(null) }
+
+    /**
+     * Runs [change]; when it removes the selected unit, the amount stays as grams.
+     * Clearing a weight to type a new one removes its unit only for a moment, so
+     * the unit comes back selected with the next digit.
+     */
     fun changeUnits(change: () -> Unit) {
         val gramsBefore = grams()
         change()
+        val dropped = droppedServing
         if (selectedServingUnitId != unitOption().id) {
+            droppedServing = selectedServingUnitId to servingQuantityText
             selectedServingUnitId = ServingUnitOption.grams.id
             servingQuantityText = ServingUnitOption.formatQuantity(gramsBefore)
+        } else if (dropped != null && unitOptions().any { it.id == dropped.first }) {
+            selectedServingUnitId = dropped.first
+            servingQuantityText = dropped.second
+            droppedServing = null
         }
     }
 
     fun selectPer100g(on: Boolean) {
         per100g = on
+        droppedServing = null
         // The untouched "1" would mean one gram.
         if (on && unitOption().isGramUnit && servingQuantityText.trim() == "1") {
             servingQuantityText = "100"
@@ -929,6 +943,7 @@ internal fun ManualEntryDialog(
                     onQuantityChange = {
                         servingQuantityText = it
                         amountPrefilled = false
+                        droppedServing = null
                     },
                     selectedUnitId = selectedServingUnitId,
                     onSelectedUnitChange = { id ->
@@ -942,6 +957,7 @@ internal fun ManualEntryDialog(
                             }
                         }
                         selectedServingUnitId = id
+                        droppedServing = null
                     },
                     servingSizeGrams = servingGrams,
                     unitOptions = unitOptions(),
@@ -959,6 +975,7 @@ internal fun ManualEntryDialog(
                         selectedServingUnitId = newId
                         servingCustomized = true
                         amountPrefilled = false
+                        droppedServing = null
                         val option = ServingUnitOption.optionMatching(newId, options)
                         val quantity = if (option.gramsPerUnit > 0) {
                             gramsBefore / option.gramsPerUnit

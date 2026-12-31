@@ -134,6 +134,24 @@ class ManualLabelEntryTest {
     }
 
     @Test
+    fun retypingTheServingWeight_keepsOneServing() {
+        show(barcode = "4006381333931")
+        type("Spread", hasText("e.g. Homemade salad"))
+        typeCalories("500")
+        type("12.5", hasContentDescription("Serving weight (g)"))
+        composeRule.onNodeWithText("Quantity").performScrollTo().performClick()
+        composeRule.waitForIdle()
+        composeRule.onNode(hasScrollToIndexAction() and hasAnyAncestor(hasContentDescription("wheel value: g")))
+            .performScrollToIndex(1)
+        composeRule.waitForIdle()
+        // Deleting the old weight and typing the new one, digit by digit.
+        listOf("1", "", "2", "20").forEach { type(it, hasContentDescription("Serving weight (g)")) }
+        composeRule.onNodeWithText("100 kcal for 20 g").assertExists()
+        save()
+        assertEquals(Saved(100, null, 20.0, listOf("serving"), "serving", 1.0), saved)
+    }
+
+    @Test
     fun suggestedUnit_doesNotTurn100GramsInto100Slices() {
         show(barcode = "4006381333931")
         type("Bread", hasText("e.g. Homemade salad"))
