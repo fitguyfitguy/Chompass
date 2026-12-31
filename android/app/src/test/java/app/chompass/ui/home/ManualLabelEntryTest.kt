@@ -2,6 +2,7 @@ package app.chompass.ui.home
 
 import android.app.Application
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
@@ -19,8 +20,14 @@ import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.runtime.setValue
+import java.time.LocalTime
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -200,5 +207,74 @@ class ManualLabelEntryTest {
         } finally {
             Locale.setDefault(before)
         }
+    }
+
+    /** A keyboard sends one character at a time, so the field must keep "2." until the next digit. */
+    private fun typeKeys(keys: String, into: SemanticsMatcher) {
+        composeRule.onNode(into and hasSetTextAction()).performScrollTo().performClick()
+        keys.forEach { key ->
+            composeRule.onNode(hasSetTextAction() and SemanticsMatcher.expectValue(SemanticsProperties.Focused, true))
+                .performTextInput(key.toString())
+            composeRule.waitForIdle()
+        }
+    }
+
+    @Test
+    fun fiberDecimals_typedKeyByKey_areKept() {
+        show(barcode = null)
+        type("Spread", hasText("e.g. Homemade salad"))
+        typeCalories("300")
+        typeKeys("2.5", hasText("Fiber (g)"))
+        save()
+        assertEquals(2.5, saved?.fiber)
+    }
+
+    @Test
+    fun fiberDecimals_withALeadingZeroAndComma_areKept() {
+        show(barcode = "4006381333931")
+        type("Spread", hasText("e.g. Homemade salad"))
+        typeCalories("300")
+        typeKeys("0,5", hasText("Fiber (g)"))
+        save()
+        assertEquals(0.5, saved?.fiber)
+    }
+
+    @Test
+    fun entryLeftWithBack_isKeptWithTheCurrentTime() {
+        var open by mutableStateOf(true)
+        var opening by mutableStateOf(0)
+        var time = LocalTime.of(8, 5)
+        var savedTime: LocalTime? = null
+        var savedMeal: String? = null
+        composeRule.setContent {
+            val holder = rememberSaveableStateHolder()
+            if (open) {
+                holder.SaveableStateProvider("manual:") {
+                    ManualEntryDialog(
+                        initialMealType = if (opening == 0) "breakfast" else "lunch",
+                        initialTime = time,
+                        opening = opening,
+                        onDismiss = {},
+                        onSave = { _, _, _, _, _, _, meal, _, _, _, _, at, _ ->
+                            savedMeal = meal
+                            savedTime = at
+                        },
+                    )
+                }
+            }
+        }
+        type("Spread", hasText("e.g. Homemade salad"))
+        typeCalories("300")
+        open = false
+        composeRule.waitForIdle()
+
+        time = LocalTime.of(13, 10)
+        opening = 1
+        open = true
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Spread").assertExists()
+        save()
+        assertEquals(LocalTime.of(13, 10), savedTime)
+        assertEquals("lunch", savedMeal)
     }
 }

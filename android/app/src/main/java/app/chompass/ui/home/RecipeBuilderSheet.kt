@@ -79,6 +79,9 @@ fun RecipeBuilderSheet(
     container: AppContainer,
     recipe: Recipe,
     aiFeaturesEnabled: Boolean = true,
+    isNew: Boolean = recipe.name.isBlank(),
+    /** Back or a swipe hands over the unfinished recipe; Cancel does not. */
+    onKeepDraft: ((Recipe) -> Unit)? = null,
     onDismiss: () -> Unit,
     onSave: (Recipe) -> Unit,
     onLogNow: (Recipe) -> Unit
@@ -101,7 +104,6 @@ fun RecipeBuilderSheet(
 
     val canSave = name.isNotBlank()
     val canLog = canSave && ingredients.isNotEmpty()
-    val isNew = recipe.name.isBlank()
 
     // WP2 fill-missing: ingredients whose base (1x) macro values are gapped
     // (Mealie-style zeros — the manual-entry dialog refuses 0 kcal, so gaps
@@ -148,7 +150,10 @@ fun RecipeBuilderSheet(
     }
 
     ChompassBottomSheet(
-        onDismiss = onDismiss,
+        onDismiss = {
+            onKeepDraft?.invoke(current())
+            onDismiss()
+        },
         sheetState = state,
     ) {
         SheetReviewToolbar(

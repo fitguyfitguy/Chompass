@@ -63,12 +63,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -248,6 +250,9 @@ fun HomeScreen(
     /** #159: only a saved-food tap focuses the amount when its edit sheet opens. */
     var focusServingOnEdit by remember { mutableStateOf(false) }
     var editingRecipe by remember { mutableStateOf<app.chompass.models.Recipe?>(null) }
+    var editingRecipeIsNew by remember { mutableStateOf(false) }
+    /** A new recipe left with Back, as JSON. "Create recipe" continues it until saved or cancelled. */
+    var newRecipeDraft by rememberSaveable { mutableStateOf<String?>(null) }
     // Saved food or recipe open in the Change sheet; logged only from there.
     var changingMeal by remember { mutableStateOf<FoodEntry?>(null) }
     // Codeberg #66: favorite currently open in the saved-food editor.
@@ -271,6 +276,9 @@ fun HomeScreen(
     /** Scanned code no database knew, kept for the label photo or the manual entry that follows. */
     var labelBarcode by rememberSaveable { mutableStateOf<String?>(null) }
     var manualBarcode by rememberSaveable { mutableStateOf<String?>(null) }
+    // Back keeps what was typed, per scanned code; Cancel and Save clear it.
+    val manualDrafts = rememberSaveableStateHolder()
+    var manualOpening by rememberSaveable { mutableIntStateOf(0) }
     var cameraDeniedFor by rememberSaveable { mutableStateOf<CameraUse?>(null) }
     /** Tip and grams of the Log sheet while its "Add photo" chooser is open. */
     var appendReanalyzeNote by rememberSaveable { mutableStateOf<String?>(null) }
@@ -1286,6 +1294,7 @@ fun HomeScreen(
                 FloatingActionButton(
                     onClick = {
                         editingRecipe = app.chompass.models.Recipe.fromDiaryEntries(selectedEntries)
+                        editingRecipeIsNew = true
                         selectedEntryIds = emptySet()
                     },
                 ) {
@@ -1846,7 +1855,10 @@ fun HomeScreen(
                 // Long-press reviews, never logs: a recipe opens its builder
                 // instead of silently adding the whole recipe to the diary.
                 when (suggestion) {
-                    is FoodSuggestion.SavedRecipe -> editingRecipe = suggestion.recipe
+                    is FoodSuggestion.SavedRecipe -> {
+                        editingRecipe = suggestion.recipe
+                        editingRecipeIsNew = false
+                    }
                     else -> vm.reviewSuggestion(suggestion)
                 }
                 vm.clearAddFoodQuery()
@@ -2109,39 +2121,52 @@ fun HomeScreen(
         // Pinned with the dialog's log time: Home can move to the next day
         // while it is open.
         val manualDay = rememberSaveable { ui.date }
-        ManualEntryDialog(
-            isSaving = ui.saving,
-            initialMealType = suggestedSlotFor(
-                ui.mealTimesEnabled,
-                CurrentMealCatalog.value,
-                ui.logTimeOverride ?: LocalTime.now(),
-            ),
-            initialTime = ui.logTimeOverride ?: LocalTime.now(),
-            useSystemDateTimePickers = useSystemDateTimePickers,
-            mealTimesEnabled = ui.mealTimesEnabled,
-            planningMode = ui.mealPlanningEnabled,
-            barcode = manualBarcode,
-            onDismiss = {
-                showManual = false
-                manualBarcode = null
-                returnToAddFoodGrid()
-            },
-            onSave = { name, kcal, p, c, f, micros, meal, servingGrams, unitOptions, selUnit, selQty, logTime, mealPrep ->
-                if (!ui.saving) {
-                    showManual = false
-                    addFoodFlowActive = false
-                    vm.saveManualEntry(
-                        name, kcal, p, c, f, micros, meal,
-                        servingGrams, unitOptions, selUnit, selQty,
-                        logTime,
-                        mealPrep = mealPrep,
-                        day = manualDay,
-                        barcode = manualBarcode,
-                    )
-                    manualBarcode = null
+        val draftKey = "manual:${manualBarcode.orEmpty()}"
+        fun closeManual() {
+            showManual = false
+            manualBarcode = null
+            manualOpening++
+        }
+        manualDrafts.SaveableStateProvider(draftKey) {
+            ManualEntryDialog(
+                isSaving = ui.saving,
+                initialMealType = suggestedSlotFor(
+                    ui.mealTimesEnabled,
+                    CurrentMealCatalog.value,
+                    ui.logTimeOverride ?: LocalTime.now(),
+                ),
+                initialTime = ui.logTimeOverride ?: LocalTime.now(),
+                useSystemDateTimePickers = useSystemDateTimePickers,
+                mealTimesEnabled = ui.mealTimesEnabled,
+                planningMode = ui.mealPlanningEnabled,
+                barcode = manualBarcode,
+                opening = manualOpening,
+                onCancel = {
+                    closeManual()
+                    manualDrafts.removeState(draftKey)
+                    returnToAddFoodGrid()
+                },
+                onDismiss = {
+                    closeManual()
+                    returnToAddFoodGrid()
+                },
+                onSave = { name, kcal, p, c, f, micros, meal, servingGrams, unitOptions, selUnit, selQty, logTime, mealPrep ->
+                    if (!ui.saving) {
+                        addFoodFlowActive = false
+                        vm.saveManualEntry(
+                            name, kcal, p, c, f, micros, meal,
+                            servingGrams, unitOptions, selUnit, selQty,
+                            logTime,
+                            mealPrep = mealPrep,
+                            day = manualDay,
+                            barcode = manualBarcode,
+                        )
+                        closeManual()
+                        manualDrafts.removeState(draftKey)
+                    }
                 }
-            }
-        )
+            )
+        }
     }
 
     if (showQuickPaste) {
@@ -2268,11 +2293,13 @@ fun HomeScreen(
                 savedMealsTab = null
                 addFoodFlowActive = false
                 editingRecipe = recipe
+                editingRecipeIsNew = false
             },
             onCreateRecipe = {
                 savedMealsTab = null
                 addFoodFlowActive = false
-                editingRecipe = app.chompass.models.Recipe(name = "")
+                editingRecipe = newRecipeDraft?.let(::decodeRecipeDraft) ?: app.chompass.models.Recipe(name = "")
+                editingRecipeIsNew = true
             },
             // Codeberg #66: close the sheet first (same pattern as recipe
             // editing) so the favorite editor renders as its own modal.
@@ -2307,16 +2334,33 @@ fun HomeScreen(
     }
 
     editingRecipe?.let { recipe ->
+        // Set only by Back or a swipe, so Cancel leaves no draft.
+        var keptRecipe by remember(recipe.id) { mutableStateOf<app.chompass.models.Recipe?>(null) }
+        fun dropDraft() {
+            if (newRecipeDraft?.let(::decodeRecipeDraft)?.id == recipe.id) newRecipeDraft = null
+        }
         RecipeBuilderSheet(
             container = container,
             recipe = recipe,
             aiFeaturesEnabled = aiFeaturesEnabled,
-            onDismiss = { editingRecipe = null },
+            isNew = editingRecipeIsNew,
+            onKeepDraft = if (editingRecipeIsNew) {
+                { draft -> keptRecipe = draft }
+            } else {
+                null
+            },
+            onDismiss = {
+                dropDraft()
+                keptRecipe?.let(::encodeRecipeDraft)?.let { newRecipeDraft = it }
+                editingRecipe = null
+            },
             onSave = { updated ->
+                dropDraft()
                 vm.saveRecipe(updated)
                 editingRecipe = null
             },
             onLogNow = { updated ->
+                dropDraft()
                 vm.saveRecipe(updated)
                 vm.logRecipe(updated)
                 editingRecipe = null
@@ -3347,3 +3391,11 @@ private fun DaySwipeChevron(backward: Boolean, visible: Boolean) {
             .alpha(alpha),
     )
 }
+
+private fun encodeRecipeDraft(recipe: app.chompass.models.Recipe): String? =
+    recipe.takeIf { it.name.isNotBlank() || it.notes != null || it.ingredients.isNotEmpty() }
+        ?.let { kotlinx.serialization.json.Json.encodeToString(app.chompass.models.Recipe.serializer(), it) }
+
+private fun decodeRecipeDraft(json: String): app.chompass.models.Recipe? = runCatching {
+    kotlinx.serialization.json.Json.decodeFromString(app.chompass.models.Recipe.serializer(), json)
+}.getOrNull()

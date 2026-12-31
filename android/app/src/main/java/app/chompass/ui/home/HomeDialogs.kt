@@ -554,6 +554,13 @@ internal fun ManualEntryDialog(
     planningMode: Boolean = false,
     /** Scanned code the caller stores with the food; shown so the user knows. */
     barcode: String? = null,
+    /**
+     * Counts the openings of a host that keeps an unfinished entry. A kept entry
+     * takes the current time and meal again, unless the user picked them.
+     */
+    opening: Int = 0,
+    /** Cancel, as opposed to Back or a tap outside: the host drops the entry. */
+    onCancel: (() -> Unit)? = null,
     onDismiss: () -> Unit,
     onSave: (
         name: String,
@@ -580,6 +587,8 @@ internal fun ManualEntryDialog(
     var carbs by rememberSaveable { mutableStateOf(0.0) }
     var fat by rememberSaveable { mutableStateOf(0.0) }
     var micros by rememberSaveable { mutableStateOf(MicronutrientValues()) }
+    // The text as typed: rebuilt from the number, "2." turned into "2" and "2.5" into 25.
+    var fiberText by rememberSaveable { mutableStateOf("") }
     var mealType by rememberSaveable {
         mutableStateOf(
             initialMealType.ifBlank {
@@ -594,6 +603,17 @@ internal fun ManualEntryDialog(
     var logTime by rememberSaveable { mutableStateOf(initialTime) }
     var mealPrep by rememberSaveable { mutableStateOf(false) }
     var mealTypeTouched by rememberSaveable { mutableStateOf(false) }
+    var logTimeTouched by rememberSaveable { mutableStateOf(false) }
+    var seenOpening by rememberSaveable { mutableStateOf(opening) }
+    LaunchedEffect(opening) {
+        if (seenOpening != opening) {
+            seenOpening = opening
+            if (!logTimeTouched) {
+                logTime = initialTime
+                if (!mealTypeTouched && initialMealType.isNotBlank()) mealType = initialMealType
+            }
+        }
+    }
     var showTimePicker by remember { mutableStateOf(false) }
     val pickerContext = LocalContext.current
     val timeFormatter = remember(pickerContext) {
@@ -847,8 +867,11 @@ internal fun ManualEntryDialog(
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     NumberField(
                         stringResource(R.string.manual_fiber),
-                        micros.fiber?.let { ServingUnitOption.formatQuantity(it) } ?: "",
-                        { micros = micros.with(MicronutrientField.FIBER, parseDecimalValue(it)) },
+                        fiberText,
+                        {
+                            fiberText = filterDecimalInput(it)
+                            micros = micros.with(MicronutrientField.FIBER, parseDecimalValue(fiberText))
+                        },
                         Modifier.weight(1f), decimal = true, accentColor = AppColors.Fiber,
                     )
                 }
@@ -995,7 +1018,7 @@ internal fun ManualEntryDialog(
                     enabled = canSave,
                     modifier = Modifier.fillMaxWidth()
                 )
-                TextButton(onClick = onDismiss, modifier = Modifier.fillMaxWidth()) {
+                TextButton(onClick = onCancel ?: onDismiss, modifier = Modifier.fillMaxWidth()) {
                     Text(stringResource(R.string.action_cancel), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
     }
@@ -1006,6 +1029,7 @@ internal fun ManualEntryDialog(
             useSystem = useSystemDateTimePickers,
             onConfirm = { time ->
                 logTime = time
+                logTimeTouched = true
                 showTimePicker = false
                 if (mealTimesEnabled && !mealTypeTouched) {
                     mealType = CurrentMealCatalog.value.mealIdAt(time)
