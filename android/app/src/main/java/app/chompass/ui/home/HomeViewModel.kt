@@ -1917,9 +1917,10 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
 
     fun addNicotine(kind: String, count: Int = 1, mg: Double? = null) {
         if (count <= 0) return
+        val at = timestampForSelectedDay()
         viewModelScope.launch {
             container.nicotineRepository.add(
-                NicotineEntry.forNow(kind = kind, count = count, mg = mg),
+                NicotineEntry.forNow(kind = kind, count = count, mg = mg).copy(date = at),
             )
         }
     }
@@ -1934,8 +1935,8 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
             ?: _ui.value.caffeinePresets.firstOrNull { it.id == kind }?.defaultMg
             ?: builtinCaffeineDefaultMg(kind)
         if (effective == null || effective <= 0) return
+        val at = timestampForSelectedDay()
         viewModelScope.launch {
-            val at = Instant.now()
             val linkedId = if (milkKind != null && milkMl > 0) {
                 val food = milkKind.toFoodEntry(
                     ml = milkMl,
