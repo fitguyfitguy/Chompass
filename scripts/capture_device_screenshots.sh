@@ -11,6 +11,8 @@
 #   - per-app locale forced to en-US for the capture, restored afterwards
 #   - appearance + brand plum pinned via the `screenshot_appearance` debug extra
 #   - system animation scales set to 0 for the capture, restored afterwards
+#   - Do Not Disturb on and notification pop-ups off, restored afterwards: a
+#     pop-up covers the frame and would publish somebody's private message
 #   - scripted AI response (`demo_ai` + `demo_ai_hold_ms`) for the overlay frame
 #
 # Device reachability: works with WSL adb OR the Windows adb.exe (auto-detected
@@ -76,7 +78,7 @@ SCREEN_TABLE=(
   "scale-metrics|dark|17-scale-metrics-dark.png|scale-metrics.png"
 )
 
-usage() { sed -n '2,38p' "$0"; exit "${1:-0}"; }
+usage() { sed -n '2,34p' "$0"; exit "${1:-0}"; }
 
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -159,6 +161,9 @@ PREV_TRANSITION=""
 PREV_WINDOW=""
 PREV_STAYON=""
 STAYON_SAVED=0
+PREV_ZEN=""
+PREV_HEADS_UP=""
+QUIET_SAVED=0
 KEEP_AWAKE_PID=""
 
 restore_device() {
@@ -182,6 +187,20 @@ restore_device() {
     device shell settings put global transition_animation_scale "${PREV_TRANSITION}" >/dev/null 2>&1
   [ -n "${PREV_WINDOW}" ] &&
     device shell settings put global window_animation_scale "${PREV_WINDOW}" >/dev/null 2>&1
+  if [ "${QUIET_SAVED}" -eq 1 ]; then
+    if [ "${PREV_HEADS_UP}" = "null" ]; then
+      device shell settings delete global heads_up_notifications_enabled >/dev/null 2>&1
+    else
+      device shell settings put global heads_up_notifications_enabled "${PREV_HEADS_UP}" >/dev/null 2>&1
+    fi
+    # settings zen_mode values -> `cmd notification set_dnd` names.
+    case "${PREV_ZEN}" in
+      1) device shell cmd notification set_dnd priority >/dev/null 2>&1 ;;
+      2) device shell cmd notification set_dnd none >/dev/null 2>&1 ;;
+      3) device shell cmd notification set_dnd alarms >/dev/null 2>&1 ;;
+      *) device shell cmd notification set_dnd off >/dev/null 2>&1 ;;
+    esac
+  fi
   if [ "${STAYON_SAVED}" -eq 1 ]; then
     device shell settings put global stay_on_while_plugged_in "${PREV_STAYON}" >/dev/null 2>&1
   fi
@@ -223,6 +242,21 @@ PREV_WINDOW="$(device shell settings get global window_animation_scale | tr -d '
 device shell settings put global animator_duration_scale 0 >/dev/null
 device shell settings put global transition_animation_scale 0 >/dev/null
 device shell settings put global window_animation_scale 0 >/dev/null
+
+# Notification pop-ups draw over the app, below the cropped status bar. Block
+# them two ways, and refuse to capture when the device ignores either.
+PREV_ZEN="$(device shell settings get global zen_mode | tr -d '\r')"
+PREV_HEADS_UP="$(device shell settings get global heads_up_notifications_enabled | tr -d '\r')"
+QUIET_SAVED=1
+device shell cmd notification set_dnd none >/dev/null 2>&1 || true
+device shell settings put global heads_up_notifications_enabled 0 >/dev/null 2>&1 || true
+sleep 1
+if [ "$(device shell settings get global zen_mode | tr -d '\r')" != "2" ] \
+  || [ "$(device shell settings get global heads_up_notifications_enabled | tr -d '\r')" != "0" ]; then
+  echo "Could not silence notifications; a private message could end up in a published image." >&2
+  exit 1
+fi
+echo "==> notifications: silenced (restored on exit)"
 
 # ── UI helpers (uiautomator-driven, no coordinate hardcoding) ────────────────
 UI_XML="$(mktemp)"
