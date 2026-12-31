@@ -193,10 +193,13 @@ internal class PlanWeekViewModel(private val container: AppContainer) : ViewMode
         _removedAck.value = null
     }
 
-    /** Undo: re-insert the deleted chip (same id and timestamp, so the same slot). */
+    /**
+     * Undo: put the row back as it was. The week lists eaten meals too; those
+     * stay eaten and return to Health Connect, which the delete cleared.
+     */
     fun undoRemove(entry: FoodEntry) {
         viewModelScope.launch {
-            container.foodRepository.addEntry(entry.copy(planned = true), writeHealth = false)
+            container.foodRepository.addEntry(entry, writeHealth = !entry.planned)
             refresh()
         }
     }
