@@ -531,7 +531,9 @@ fun NumericWheelPicker(
     max: Int,
     unit: String? = null,
     modifier: Modifier = Modifier,
-    step: Int = 1
+    step: Int = 1,
+    /** Reports a typed value on every key press instead of on Done; an empty field is [min]. */
+    liveTyping: Boolean = false,
 ) {
     val clamped = value.coerceIn(min, max)
     val (typed, setTyped) = rememberMagnitudePickerMode()
@@ -552,6 +554,11 @@ fun NumericWheelPicker(
             unit = unit,
             contentDescription = typeCd,
             modifier = modifier,
+            onTyping = if (liveTyping) {
+                { raw -> onValueChange(if (raw.isBlank()) min else parseMagnitudeInt(raw, min, max, step, sep) ?: clamped) }
+            } else {
+                null
+            },
         )
         return
     }
@@ -640,6 +647,8 @@ fun SplitDecimalWheelPicker(
     initialTyped: Boolean = false,
     /** Runs after a typed value was committed; wheel moves only report [onValueChange]. */
     onTyped: (() -> Unit)? = null,
+    /** Reports a typed value on every key press instead of on Done; an empty field is [min]. */
+    liveTyping: Boolean = false,
 ) {
     val (intPart, tenthsPart) = splitDecimalParts(value, min, max)
     val tenths = remember { (0..9).toList() }
@@ -667,6 +676,14 @@ fun SplitDecimalWheelPicker(
             unit = unit,
             contentDescription = typeCd,
             modifier = modifier,
+            onTyping = if (liveTyping) {
+                { raw ->
+                    val parsed = parseMagnitude(raw, min.toDouble(), max.toDouble(), 0.1, decimalSeparator)
+                    onValueChange(if (raw.isBlank()) min.toDouble() else parsed ?: value)
+                }
+            } else {
+                null
+            },
         )
         return
     }
@@ -1142,6 +1159,7 @@ fun ExpandableMacroPicker(
                 max = max,
                 unit = unit,
                 step = step,
+                liveTyping = true,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 18.dp)
@@ -1226,6 +1244,7 @@ fun ExpandableDecimalMacroPicker(
                 min = min.toInt(),
                 max = max.toInt(),
                 unit = unit,
+                liveTyping = true,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 18.dp)

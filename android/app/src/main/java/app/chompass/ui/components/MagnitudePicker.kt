@@ -28,6 +28,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -141,9 +142,17 @@ internal fun MagnitudeTypeField(
     unit: String?,
     contentDescription: String,
     modifier: Modifier = Modifier,
+    /**
+     * Reports the text on every key press, for hosts whose Save or summary
+     * depends on the value. The field then keeps the text as typed until Done.
+     */
+    onTyping: ((String) -> Unit)? = null,
 ) {
-    var draft by remember(display) {
-        mutableStateOf(TextFieldValue(display, TextRange(display.length)))
+    var commits by remember { mutableIntStateOf(0) }
+    var draft by remember(if (onTyping != null) commits else display) {
+        // With live typing the first key replaces the old value, or "0.0" plus "5" reads 0.05.
+        val selection = if (onTyping != null) TextRange(0, display.length) else TextRange(display.length)
+        mutableStateOf(TextFieldValue(display, selection))
     }
     val focus = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
@@ -153,7 +162,10 @@ internal fun MagnitudeTypeField(
     }
     val commit = {
         val ok = onCommitRaw(draft.text)
-        if (ok) keyboard?.hide()
+        if (ok) {
+            keyboard?.hide()
+            commits++
+        }
         ok
     }
     val latestCommit by rememberUpdatedState(commit)
@@ -192,7 +204,11 @@ internal fun MagnitudeTypeField(
             ) {
                 BasicTextField(
                     value = draft,
-                    onValueChange = { draft = it },
+                    onValueChange = {
+                        val typed = it.text != draft.text
+                        draft = it
+                        if (typed) onTyping?.invoke(it.text)
+                    },
                     singleLine = true,
                     textStyle = MaterialTheme.typography.titleLarge.copy(
                         fontSize = 24.sp,

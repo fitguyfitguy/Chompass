@@ -4,6 +4,8 @@ import android.app.Application
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasAnyAncestor
@@ -14,6 +16,7 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
@@ -51,6 +54,7 @@ class ManualLabelEntryTest {
         val units: List<String>,
         val unit: String?,
         val quantity: Double?,
+        val protein: Double = 0.0,
     )
 
     private var saved: Saved? = null
@@ -60,8 +64,8 @@ class ManualLabelEntryTest {
             ManualEntryDialog(
                 barcode = barcode,
                 onDismiss = {},
-                onSave = { _, kcal, _, _, _, micros, _, grams, options, unit, quantity, _, _ ->
-                    saved = Saved(kcal, micros.fiber, grams, options.map { it.id }, unit, quantity)
+                onSave = { _, kcal, protein, _, _, micros, _, grams, options, unit, quantity, _, _ ->
+                    saved = Saved(kcal, micros.fiber, grams, options.map { it.id }, unit, quantity, protein)
                 },
             )
         }
@@ -73,18 +77,23 @@ class ManualLabelEntryTest {
     }
 
     private fun typeCalories(kcal: String) {
-        composeRule.onNodeWithText("Calories").performScrollTo().performClick()
-        composeRule.waitForIdle()
-        // Tapping the centre row of the wheel switches it to typing.
-        composeRule.onNode(hasContentDescription("wheel value", substring = true)).performScrollTo()
-        composeRule.onNode(hasContentDescription(", selected", substring = true) and hasClickAction())
-            .performSemanticsAction(SemanticsActions.OnClick)
-        composeRule.waitForIdle()
-        val field = hasSetTextAction() and
-            (hasAnyAncestor(hasContentDescription("Type value")) or hasContentDescription("Type value"))
+        val field = openTyping("Calories")
         type(kcal, field)
         composeRule.onNode(field).performImeAction()
         composeRule.waitForIdle()
+    }
+
+    /** Opens the row of [label] and switches its wheel to typing. */
+    private fun openTyping(label: String): SemanticsMatcher {
+        composeRule.onNodeWithText(label).performScrollTo().performClick()
+        composeRule.waitForIdle()
+        // Tapping the centre row of the wheel switches it to typing.
+        composeRule.onAllNodes(hasContentDescription("wheel value", substring = true)).onFirst().performScrollTo()
+        composeRule.onAllNodes(hasContentDescription(", selected", substring = true) and hasClickAction()).onFirst()
+            .performSemanticsAction(SemanticsActions.OnClick)
+        composeRule.waitForIdle()
+        return hasSetTextAction() and
+            (hasAnyAncestor(hasContentDescription("Type value")) or hasContentDescription("Type value"))
     }
 
     private fun save() {
@@ -212,6 +221,11 @@ class ManualLabelEntryTest {
     /** A keyboard sends one character at a time, so the field must keep "2." until the next digit. */
     private fun typeKeys(keys: String, into: SemanticsMatcher) {
         composeRule.onNode(into and hasSetTextAction()).performScrollTo().performClick()
+        typeKeys(keys)
+    }
+
+    /** Types into the field that has the focus. */
+    private fun typeKeys(keys: String) {
         keys.forEach { key ->
             composeRule.onNode(hasSetTextAction() and SemanticsMatcher.expectValue(SemanticsProperties.Focused, true))
                 .performTextInput(key.toString())
@@ -276,5 +290,55 @@ class ManualLabelEntryTest {
         save()
         assertEquals(LocalTime.of(13, 10), savedTime)
         assertEquals("lunch", savedMeal)
+    }
+
+    @Test
+    fun calories_typedWithoutDone_canBeSaved() {
+        show(barcode = null)
+        type("Spread", hasText("e.g. Homemade salad"))
+        openTyping("Calories")
+        typeKeys("552")
+        composeRule.onNodeWithText("Save").assertIsEnabled()
+        save()
+        assertEquals(552, saved?.calories)
+    }
+
+    @Test
+    fun calories_typedThenCollapsed_areKept() {
+        show(barcode = null)
+        type("Spread", hasText("e.g. Homemade salad"))
+        openTyping("Calories")
+        typeKeys("552")
+        composeRule.onNodeWithText("Calories").performScrollTo().performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("552 kcal").assertExists()
+        save()
+        assertEquals(552, saved?.calories)
+    }
+
+    @Test
+    fun clearedCalories_cannotBeSaved() {
+        show(barcode = null)
+        type("Spread", hasText("e.g. Homemade salad"))
+        val field = openTyping("Calories")
+        typeKeys("552")
+        type("", field)
+        composeRule.onNodeWithText("Save").assertIsNotEnabled()
+    }
+
+    @Test
+    fun proteinDecimals_typedKeyByKey_areKept() {
+        show(barcode = null)
+        type("Spread", hasText("e.g. Homemade salad"))
+        typeCalories("300")
+        composeRule.onNodeWithText("Calories").performScrollTo().performClick()
+        composeRule.waitForIdle()
+        openTyping("Protein (g)")
+        typeKeys("12.5")
+        composeRule.onNodeWithText("Protein (g)").performScrollTo().performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("12.5 g").assertExists()
+        save()
+        assertEquals(12.5, saved?.protein)
     }
 }
