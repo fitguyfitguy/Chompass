@@ -235,9 +235,29 @@ class SyncRepository(
         )
     }
 
+    /**
+     * How many entries of [jsonText] this device deleted after the file was
+     * written. A plain import leaves those deleted, so the caller asks first.
+     */
+    suspend fun countDeletedSince(jsonText: String, zone: ZoneId = ZoneId.systemDefault()): Int =
+        withContext(Dispatchers.IO) {
+            val file = (SyncDocument.parse(jsonText, zone) as? SyncDocument.ParseResult.Success)?.parsed
+                ?: return@withContext 0
+            SyncDocument.countRowsDeletedSince(file.raw, deletionTimes())
+        }
+
+    private suspend fun deletionTimes(): Map<String, String> =
+        currentRevisions().filterValues { it.deletedAt != null }.mapValues { (_, revision) -> revision.updatedAt }
+
+    /**
+     * [restoreDeleted] brings back rows this device deleted after the file was
+     * written, e.g. a backup after a diary reset. They count as edited now, so
+     * the next WebDAV sync does not delete them again.
+     */
     suspend fun importDocumentJson(
         jsonText: String,
         zone: ZoneId = ZoneId.systemDefault(),
+        restoreDeleted: Boolean = false,
     ): SyncResult = withContext(Dispatchers.IO) {
         val localJson = exportDocumentJson(zone)
         val remoteParsed = SyncDocument.parse(jsonText, zone)
@@ -252,7 +272,12 @@ class SyncRepository(
         val localParsed = SyncDocument.parse(localJson, zone)
         val localRaw = (localParsed as? SyncDocument.ParseResult.Success)?.parsed?.raw
             ?: remoteParsed.parsed.raw
-        val merged = SyncDocument.mergeRawDocuments(localRaw, remoteParsed.parsed.raw)
+        val fileRaw = if (restoreDeleted) {
+            SyncDocument.reviveDeletedRows(remoteParsed.parsed.raw, deletionTimes(), Instant.now().toString())
+        } else {
+            remoteParsed.parsed.raw
+        }
+        val merged = SyncDocument.mergeRawDocuments(localRaw, fileRaw)
         applyMergedDocument(
             json.encodeToString(JsonObject.serializer(), merged),
             zone,

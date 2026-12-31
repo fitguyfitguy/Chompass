@@ -19,6 +19,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
+import app.chompass.ui.components.ChompassDialog
+import app.chompass.ui.components.ChompassDialogActions
 import app.chompass.AppContainer
 import app.chompass.R
 import app.chompass.sync.LocalBackupFile
@@ -100,6 +107,24 @@ fun SyncSettingsScreen(
         }
     }
 
+    // A picked file with entries deleted on this phone, and how many there are.
+    var pendingRestore by remember { mutableStateOf<Pair<String, Int>?>(null) }
+
+    suspend fun importSync(text: String, restoreDeleted: Boolean) {
+        syncMessage = when (val result = container.syncRepository.importDocumentJson(text, restoreDeleted = restoreDeleted)) {
+            is SyncRepository.SyncResult.Success -> activityContext.getString(R.string.import_sync_success)
+            is SyncRepository.SyncResult.Failed ->
+                activityContext.getString(R.string.import_sync_failed, result.message)
+        }
+    }
+
+    fun showImportFailure(t: Throwable) {
+        syncMessage = activityContext.getString(
+            R.string.import_sync_failed,
+            t.localizedMessage ?: activityContext.getString(R.string.error_unknown),
+        )
+    }
+
     val importSyncLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
     ) { uri ->
@@ -109,18 +134,34 @@ fun SyncSettingsScreen(
                 val text = withContext(Dispatchers.IO) {
                     activityContext.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
                 } ?: ""
-                when (val result = container.syncRepository.importDocumentJson(text)) {
-                    is SyncRepository.SyncResult.Success ->
-                        syncMessage = activityContext.getString(R.string.import_sync_success)
-                    is SyncRepository.SyncResult.Failed ->
-                        syncMessage = activityContext.getString(R.string.import_sync_failed, result.message)
-                }
-            }.onFailure { t ->
-                syncMessage = activityContext.getString(
-                    R.string.import_sync_failed,
-                    t.localizedMessage ?: activityContext.getString(R.string.error_unknown),
-                )
-            }
+                val deleted = container.syncRepository.countDeletedSince(text)
+                if (deleted > 0) pendingRestore = text to deleted else importSync(text, restoreDeleted = false)
+            }.onFailure(::showImportFailure)
+        }
+    }
+
+    pendingRestore?.let { (text, count) ->
+        fun choose(restoreDeleted: Boolean) {
+            pendingRestore = null
+            scope.launch { runCatching { importSync(text, restoreDeleted) }.onFailure(::showImportFailure) }
+        }
+        ChompassDialog(onDismissRequest = { pendingRestore = null }) {
+            Text(
+                stringResource(R.string.import_sync_restore_title),
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold,
+            )
+            Text(
+                pluralStringResource(R.plurals.import_sync_restore_message, count, count),
+                fontSize = 14.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            ChompassDialogActions(
+                primaryText = stringResource(R.string.import_sync_restore_action),
+                onPrimary = { choose(restoreDeleted = true) },
+                dismissText = stringResource(R.string.import_sync_keep_deleted_action),
+                onDismiss = { choose(restoreDeleted = false) },
+            )
         }
     }
 

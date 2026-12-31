@@ -2414,6 +2414,13 @@ für dich ein</string>
     <string name="settings_not_synced">Noch nicht synchronisiert</string>
 
     <string name="import_sync_success">Synchronisierungsdokument importiert.</string>
+    <string name="import_sync_restore_title">Gelöschte Einträge wiederherstellen?</string>
+    <plurals name="import_sync_restore_message">
+        <item quantity="one">Diese Datei enthält %1$d Eintrag, den du auf diesem Handy gelöscht hast. Beim Wiederherstellen kommt er zurück, auch auf synchronisierten Geräten.</item>
+        <item quantity="other">Diese Datei enthält %1$d Einträge, die du auf diesem Handy gelöscht hast. Beim Wiederherstellen kommen sie zurück, auch auf synchronisierten Geräten.</item>
+    </plurals>
+    <string name="import_sync_restore_action">Wiederherstellen</string>
+    <string name="import_sync_keep_deleted_action">Gelöscht lassen</string>
 
     <string name="import_sync_failed">Import der Synchronisierung fehlgeschlagen: %1$s</string>
 

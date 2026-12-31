@@ -2258,6 +2258,13 @@
     <string name="settings_last_sync">Last sync: %1$s</string>
     <string name="settings_not_synced">Not synced yet</string>
     <string name="import_sync_success">Sync document imported.</string>
+    <string name="import_sync_restore_title">Restore deleted entries?</string>
+    <plurals name="import_sync_restore_message">
+        <item quantity="one">This file contains %1$d entry that you deleted on this phone. Restore brings it back, also on devices you sync with.</item>
+        <item quantity="other">This file contains %1$d entries that you deleted on this phone. Restore brings them back, also on devices you sync with.</item>
+    </plurals>
+    <string name="import_sync_restore_action">Restore</string>
+    <string name="import_sync_keep_deleted_action">Keep deleted</string>
     <string name="import_sync_failed">Sync import failed: %1$s</string>
     <string name="export_sync_failed">Could not export sync document: %1$s</string>
     <string name="settings_webdav_saved">WebDAV settings saved.</string>

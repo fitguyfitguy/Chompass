@@ -8,6 +8,7 @@ import app.chompass.models.FoodEntry
 import app.chompass.models.FoodSource
 import app.chompass.models.Recipe
 import app.chompass.models.RecipeIngredient
+import app.chompass.models.WeightEntry
 import java.time.Instant
 import java.time.YearMonth
 import java.time.ZoneId
@@ -100,6 +101,43 @@ class SyncRepositoryApplyTest {
         repo.applyMergedDocument(withoutA, zone, local)
 
         assertTrue(prefs.foodEntries.first().isEmpty())
+    }
+
+    /** Diary, weight and a favorite, exported and then wiped like Settings does it. */
+    private suspend fun backupThenWipe(): String {
+        save(food("A"), food("B"))
+        prefs.setFavoriteFoodEntries(listOf(food("Fav")))
+        prefs.setWeightEntries(listOf(WeightEntry(date = Instant.parse("2026-08-01T07:00:00Z"), weightKg = 74.0)))
+        val backup = repo.exportDocumentJson(zone)
+        val tombstones = repo.tombstonesForWipe()
+        prefs.replaceAllFoodEntries(emptyList())
+        prefs.setFavoriteFoodEntries(emptyList())
+        prefs.setWeightEntries(emptyList())
+        repo.applyWipeTombstones(tombstones)
+        return backup
+    }
+
+    @Test
+    fun `restoring a backup after a wipe brings every row back`() = runBlocking {
+        val backup = backupThenWipe()
+        assertEquals(4, repo.countDeletedSince(backup, zone))
+
+        repo.importDocumentJson(backup, zone, restoreDeleted = true)
+
+        assertEquals(setOf("A", "B"), prefs.foodEntries.first().map { it.name }.toSet())
+        assertEquals(listOf("Fav"), prefs.favoriteFoodEntries.first().map { it.name })
+        assertEquals(listOf(74.0), prefs.weightEntries.first().map { it.weightKg })
+        // Nothing may still count as deleted, or the next sync removes it again.
+        assertEquals(0, repo.countDeletedSince(repo.exportDocumentJson(zone), zone))
+        assertTrue(repo.currentRevisions().values.none { it.deletedAt != null })
+    }
+
+    @Test
+    fun `a plain import leaves rows deleted here deleted`() = runBlocking {
+        val backup = backupThenWipe()
+        repo.importDocumentJson(backup, zone)
+        assertTrue(prefs.foodEntries.first().isEmpty())
+        assertTrue(prefs.weightEntries.first().isEmpty())
     }
 
     private suspend fun save(vararg entries: FoodEntry) =

@@ -538,6 +538,41 @@ object SyncDocument {
         return json.encodeToString(JsonObject.serializer(), withFavTombs)
     }
 
+    /**
+     * Live rows of [file] that a merge would drop, because [deletedAt] (deletion
+     * times by [revisionKey]) holds the same or a newer time for them.
+     */
+    fun countRowsDeletedSince(file: JsonObject, deletedAt: Map<String, String>): Int =
+        file.keys.sumOf { key ->
+            file[key]?.asArrayOrNull().orEmpty().count { isDeletedSince(key, it, deletedAt) }
+        }
+
+    /** [file] with those rows stamped [now], so that they win the merge. */
+    fun reviveDeletedRows(file: JsonObject, deletedAt: Map<String, String>, now: String): JsonObject =
+        JsonObject(
+            file.mapValues { (key, value) ->
+                val rows = value.asArrayOrNull() ?: return@mapValues value
+                JsonArray(
+                    rows.map { row ->
+                        if (row is JsonObject && isDeletedSince(key, row, deletedAt)) {
+                            JsonObject(row + ("updated_at" to JsonPrimitive(now)))
+                        } else {
+                            row
+                        }
+                    },
+                )
+            },
+        )
+
+    private fun isDeletedSince(listKey: String, element: JsonElement, deletedAt: Map<String, String>): Boolean {
+        val row = element.asObjectOrNull() ?: return false
+        if (!row["deleted_at"]?.asString().isNullOrBlank()) return false
+        val id = row["id"]?.asString()?.takeIf { it.isNotBlank() } ?: return false
+        // Only favorites have a key of their own; other ids are unique across lists.
+        val deleted = deletedAt[if (listKey == "favorites") revisionKey(id, "favorite") else id] ?: return false
+        return SyncMerge.compareUpdatedAt(row["updated_at"]?.asString().orEmpty(), deleted) <= 0
+    }
+
     fun mergeRawDocuments(local: JsonObject, remote: JsonObject): JsonObject {
         fun mergeList(key: String): JsonArray {
             val localRows = local[key]?.asArrayOrNull()?.mapNotNull { it.asObjectOrNull() }.orEmpty()
