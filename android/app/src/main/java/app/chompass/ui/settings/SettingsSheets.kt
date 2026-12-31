@@ -889,7 +889,7 @@ internal fun SettingsSheets(
                     onSelect = { g ->
                         // Mirrors iOS ContentView.swift profile.goal onChange, then applies
                         // formula calories/macros for the new goal (UserProfile.withGoal).
-                        vm.updateProfile { it.withGoal(g) }
+                        vm.updateProfile { it.switchedToGoal(g) }
                         onDismiss()
                     }
                 )

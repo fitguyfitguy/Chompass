@@ -605,6 +605,9 @@ data class UserProfile(
         }
     }
 
+    /** A pick in the goal list. The goal already in use keeps manual and locked targets. */
+    fun switchedToGoal(newGoal: WeightGoal): UserProfile = if (newGoal == goal) this else withGoal(newGoal)
+
     /**
      * Switch [goal] the way Settings does: Maintain clears pace and target weight;
      * Lose/Gain seed a 0.5 kg/week pace and drop a target that now points the wrong way.

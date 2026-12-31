@@ -186,6 +186,17 @@ class UserProfileCalculationTest {
   }
 
   @Test
+  fun switchedToGoal_sameGoalKeepsManualAndLockedTargets() {
+    val tuned = profile(goal = WeightGoal.LOSE, weeklyChangeKg = 0.5).copy(
+      customCalories = 2500,
+      caloriesLocked = true,
+      customProtein = 160,
+    )
+    assertEquals(tuned, tuned.switchedToGoal(WeightGoal.LOSE))
+    assertEquals(false, tuned.switchedToGoal(WeightGoal.MAINTAIN).caloriesLocked)
+  }
+
+  @Test
   fun withGoal_clearsMismatchedTargetWeight() {
     val lose = profile(goal = WeightGoal.LOSE, weeklyChangeKg = 0.5).copy(goalWeightKg = 90.0)
     val stillLose = lose.withGoal(WeightGoal.LOSE)
