@@ -57,7 +57,7 @@ name: Own barcode and label entry
     end: "70%, 55%"
     duration: 800
 - scrollUntilVisible:
-    element: "69 kcal für 12.5 g"           # one serving, not 100
+    element: "69 kcal für 12,5 g"           # one serving, not 100
     direction: down
 - tapOn: "Speichern"
 - extendedWaitUntil:

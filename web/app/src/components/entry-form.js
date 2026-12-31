@@ -637,7 +637,7 @@ export class EntryForm extends HTMLElement {
     const { calories } = scaleNutrition(this.baseNutrition ?? {}, this.currentScale());
     return t("entry.label_result", {
       energy: `${formatNumber(energyQuantity(calories ?? 0, unit))} ${energyUnitLabel(unit)}`,
-      grams: formatGramsDisplay(this.currentServingGrams()),
+      grams: formatNumber(Number(formatGramsDisplay(this.currentServingGrams())), { maximumFractionDigits: 2 }),
     });
   }
 

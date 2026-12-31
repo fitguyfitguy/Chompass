@@ -27,6 +27,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.util.Locale
 
 /** Codeberg #236: a label typed per 100 g is saved as the amount eaten. */
 @RunWith(AndroidJUnit4::class)
@@ -138,5 +139,66 @@ class ManualLabelEntryTest {
         composeRule.onNodeWithText("Per 100 g").performScrollTo().performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithText("300 kcal for 100 g").assertExists()
+
+        // Switching back must not leave the prefilled 100 g behind.
+        amountEaten()
+        save()
+        assertEquals(Saved(300, null, 0.0, emptyList(), null, null), saved)
+    }
+
+    private fun amountEaten() {
+        composeRule.onNodeWithText("Amount eaten").performScrollTo().performClick()
+        composeRule.waitForIdle()
+    }
+
+    @Test
+    fun scannedProduct_switchedToAmountEaten_logsNoWeight() {
+        show(barcode = "4006381333931")
+        type("Spread", hasText("e.g. Homemade salad"))
+        typeCalories("300")
+        amountEaten()
+        save()
+        assertEquals(Saved(300, null, 0.0, emptyList(), null, null), saved)
+    }
+
+    @Test
+    fun suggestedUnit_isSelectedWhenSwitchedToAmountEaten() {
+        show(barcode = "4006381333931")
+        type("Bread", hasText("e.g. Homemade salad"))
+        typeCalories("250")
+        amountEaten()
+        save()
+        assertEquals(1.0, saved?.quantity)
+        assertEquals(saved?.units?.single(), saved?.unit)
+    }
+
+    @Test
+    fun typedWeights_keepTheAmountWhenSwitchedToAmountEaten() {
+        show(barcode = "4006381333931")
+        type("Spread", hasText("e.g. Homemade salad"))
+        typeCalories("300")
+        type("12.5", hasContentDescription("Serving weight (g)"))
+        amountEaten()
+        save()
+        assertEquals(Saved(300, null, 100.0, listOf("serving"), "g", 100.0), saved)
+    }
+
+    @Test
+    @Config(qualifiers = "de")
+    fun result_usesTheDecimalCommaInGerman() {
+        val before = Locale.getDefault()
+        Locale.setDefault(Locale.GERMANY)
+        try {
+            show(barcode = "4006381333931")
+            type("12,5", hasContentDescription("Portionsgewicht (g)"))
+            composeRule.onNodeWithText("Menge").performScrollTo().performClick()
+            composeRule.waitForIdle()
+            composeRule.onNode(hasScrollToIndexAction() and hasAnyAncestor(hasContentDescription("wheel value: g")))
+                .performScrollToIndex(1)
+            composeRule.waitForIdle()
+            composeRule.onNodeWithText("für 12,5 g", substring = true).assertExists()
+        } finally {
+            Locale.setDefault(before)
+        }
     }
 }

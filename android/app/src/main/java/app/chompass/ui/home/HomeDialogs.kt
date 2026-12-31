@@ -615,6 +615,8 @@ internal fun ManualEntryDialog(
     var per100g by rememberSaveable { mutableStateOf(barcode != null) }
     var servingWeightText by rememberSaveable { mutableStateOf("") }
     var packageWeightText by rememberSaveable { mutableStateOf("") }
+    // True while the "100" was filled in here and not chosen by the user.
+    var amountPrefilled by rememberSaveable { mutableStateOf(barcode != null) }
     // Read from state on every call: Save commits a typed draft first and needs the result.
     fun unitOptions(): List<ServingUnitOption> = LabelEntry.withWeights(
         servingUnitOptions,
@@ -638,7 +640,15 @@ internal fun ManualEntryDialog(
     fun selectPer100g(on: Boolean) {
         per100g = on
         // The untouched "1" would mean one gram.
-        if (on && unitOption().isGramUnit && servingQuantityText.trim() == "1") servingQuantityText = "100"
+        if (on && unitOption().isGramUnit && servingQuantityText.trim() == "1") {
+            servingQuantityText = "100"
+            amountPrefilled = true
+        } else if (!on && amountPrefilled && servingWeightText.isBlank() && packageWeightText.isBlank()) {
+            // Nobody chose the 100 g, so it must not be logged as the amount eaten.
+            servingQuantityText = "1"
+            amountPrefilled = false
+            servingUnitOptions.firstOrNull()?.let { selectedServingUnitId = it.id }
+        }
     }
 
     val suggestServingUnit: (String) -> Unit = { foodName ->
@@ -892,9 +902,13 @@ internal fun ManualEntryDialog(
                 }
                 ServingQuantityCard(
                     quantityText = servingQuantityText,
-                    onQuantityChange = { servingQuantityText = it },
+                    onQuantityChange = {
+                        servingQuantityText = it
+                        amountPrefilled = false
+                    },
                     selectedUnitId = selectedServingUnitId,
                     onSelectedUnitChange = { id ->
+                        if (id != selectedServingUnitId) amountPrefilled = false
                         // From "100 g" to servings means one serving, not 100.
                         if (per100g && id != selectedServingUnitId) {
                             if (unitOption().isGramUnit) {
@@ -920,6 +934,7 @@ internal fun ManualEntryDialog(
                         servingUnitOptions = options.filter { it.id != LabelEntry.SERVING && it.id != LabelEntry.PACKAGE }
                         selectedServingUnitId = newId
                         servingCustomized = true
+                        amountPrefilled = false
                         val option = ServingUnitOption.optionMatching(newId, options)
                         val quantity = if (option.gramsPerUnit > 0) {
                             gramsBefore / option.gramsPerUnit
@@ -935,7 +950,8 @@ internal fun ManualEntryDialog(
                         stringResource(
                             R.string.manual_label_result,
                             energyText((calories * LabelEntry.scale(true, servingGrams)).roundToInt()),
-                            ServingUnitOption.formatQuantity(servingGrams),
+                            ServingUnitOption.formatQuantity(servingGrams)
+                                .replace('.', LocaleFormat.decimalSeparator()),
                         ),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
