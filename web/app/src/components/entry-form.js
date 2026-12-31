@@ -805,7 +805,7 @@ export class EntryForm extends HTMLElement {
               <input id="fiberG" name="fiberG" type="number" min="0" step="any" value="${shown("fiberG")}" ${lockAttr} data-nutrition />
             </div>
           </div>
-          ${this.per100g ? `<p class="entry-photo-estimate" data-label-result>${escapeHtml(this.labelResultText())}</p>` : ""}
+          ${this.per100g ? `<p class="entry-label-result" data-label-result>${escapeHtml(this.labelResultText())}</p>` : ""}
         </section>
 
         ${this.variant ? "" : constituentsHtml}

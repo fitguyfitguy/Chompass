@@ -5052,6 +5052,15 @@ body.camera-open {
   font-size: 0.85rem;
 }
 
+/* What a label entry logs: must not read as a footnote. */
+.entry-label-result {
+  margin: 0.75rem 0 0.35rem;
+  color: var(--text);
+  font-size: 1.25rem;
+  font-weight: 650;
+  text-align: center;
+}
+
 .entry-portions {
   display: flex;
   gap: 0.45rem;
