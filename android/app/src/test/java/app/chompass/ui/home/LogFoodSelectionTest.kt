@@ -13,6 +13,7 @@ import app.chompass.models.RecipeIngredient
 import app.chompass.services.grounding.FoodSuggestion
 import app.chompass.services.grounding.SuggestionKind
 import java.time.Instant
+import java.time.LocalTime
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -121,6 +122,45 @@ class LogFoodSelectionTest {
 
             vm.deleteEntries(acks.single())
             waitUntil("undo") { diary().isEmpty() }
+        } finally {
+            vm.viewModelScope.cancel()
+            shadowOf(Looper.getMainLooper()).idle()
+        }
+    }
+
+    @Test
+    fun `foods picked for the meal being built stay out of the diary`() {
+        val container = container()
+        val porridge = food("Porridge", 240)
+        val soup = Recipe(
+            name = "Soup",
+            ingredients = listOf(
+                RecipeIngredient(name = "Lentils", baseCalories = 300, baseProtein = 18.0, baseCarbs = 40.0, baseFat = 2.0),
+            ),
+        )
+        offMain { container.prefs.fastingSession.first() }
+        val vm = HomeViewModel(container)
+        try {
+            fun meal() = vm.ui.value.progressiveMeal?.items.orEmpty().map { it.analysis.name to it.analysis.calories }
+
+            vm.addEntriesToMeal(listOf(porridge))
+            waitUntil("saved food") { meal().size == 1 }
+            vm.updateFoodSelection {
+                it.start().toggle(row(porridge)).toggle(FoodSuggestion.SavedRecipe(soup, score = 1.0))
+            }
+            repeat(2) { vm.addFoodSelectionToMeal() }
+            waitUntil("selection") { meal().size >= 3 }
+            vm.saveManualEntry("Bread", 100, 3.0, 20.0, 1.0, logTime = LocalTime.NOON, barcode = "4006381333931", toMeal = true)
+            waitUntil("manual entry") { meal().size >= 4 }
+
+            assertEquals(listOf("Porridge" to 240, "Porridge" to 240, "Soup" to 300, "Bread" to 100), meal())
+            assertEquals("4006381333931", vm.ui.value.progressiveMeal?.items?.last()?.analysis?.barcode)
+            assertTrue(vm.ui.value.showProgressiveMealSheet)
+            assertTrue(offMain { container.prefs.foodEntries.first() }.isEmpty())
+
+            waitUntil("idle") { !vm.ui.value.saving }
+            vm.logProgressiveMeal()
+            waitUntil("log meal") { offMain { container.prefs.foodEntries.first() }.size == 4 }
         } finally {
             vm.viewModelScope.cancel()
             shadowOf(Looper.getMainLooper()).idle()

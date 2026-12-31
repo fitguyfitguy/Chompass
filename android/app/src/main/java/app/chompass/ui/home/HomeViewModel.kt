@@ -3233,6 +3233,45 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
         }
     }
 
+    /**
+     * Puts foods that need no review into the meal being built and shows it. For
+     * what the user picks after Add another, instead of a diary row.
+     */
+    fun addEntriesToMeal(entries: List<FoodEntry>, mealPrep: Boolean = false) {
+        if (entries.isEmpty()) return
+        launchSafe {
+            val items = entries.map { entry ->
+                ProgressiveMealItem(
+                    analysis = entry.toAnalysis(),
+                    imageBytes = storedPhoto(entry),
+                    mealType = entry.mealType,
+                    source = entry.source,
+                    selectedServingUnit = entry.selectedServingUnit,
+                    selectedServingQuantity = entry.selectedServingQuantity,
+                )
+            }
+            _ui.update {
+                val draft = it.progressiveMeal ?: ProgressiveMealDraft()
+                it.copy(
+                    progressiveMeal = draft.copy(items = draft.items + items, mealPrep = draft.mealPrep || mealPrep),
+                    resumeProgressiveCapture = false,
+                    showProgressiveMealSheet = true,
+                )
+            }
+        }
+    }
+
+    /** Select mode's picks into the meal being built. Taken once, so a double tap adds them once. */
+    fun addFoodSelectionToMeal() {
+        addEntriesToMeal(_foodSelection.getAndUpdate { FoodSelection() }.toMeals(Instant.now()))
+    }
+
+    private suspend fun storedPhoto(entry: FoodEntry): ByteArray? = entry.imageFilename?.let {
+        withContext(Dispatchers.IO) {
+            runCatching { container.imageStore.file(it).readBytes() }.getOrNull()
+        }
+    }
+
     fun removeProgressiveMealItem(id: UUID) {
         val draft = _ui.value.progressiveMeal ?: return
         val remaining = draft.items.filterNot { it.id == id }
@@ -3777,11 +3816,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
     fun reviewSavedMeal(template: FoodEntry) {
         viewModelScope.launch {
             val analysis = template.toAnalysis()
-            val bytes = template.imageFilename?.let {
-                withContext(Dispatchers.IO) {
-                    runCatching { container.imageStore.file(it).readBytes() }.getOrNull()
-                }
-            }
+            val bytes = storedPhoto(template)
             _ui.update { it.copy(
                 pendingAnalysis = analysis,
                 pendingImageBytes = bytes,
@@ -4120,6 +4155,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
         mealPrep: Boolean = false,
         day: LocalDate = _selectedDate.value,
         barcode: String? = null,
+        toMeal: Boolean = false,
     ) {
         if (_ui.value.saving) return
         viewModelScope.launch {
@@ -4142,7 +4178,12 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
                     logTime = logTime,
                     mealPrep = mealPrep,
                     barcode = barcode,
+                    store = !toMeal,
                 )
+                if (toMeal) {
+                    addEntriesToMeal(listOf(entry), mealPrep)
+                    return@launch
+                }
                 // Health Connect mirroring is the slowest save step (IPC). Run it
                 // in the background so the sheet can dismiss as soon as the diary
                 // row is on disk (same contract as saveAnalysis).
@@ -4175,6 +4216,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
         logTime: LocalTime,
         mealPrep: Boolean = false,
         barcode: String? = null,
+        store: Boolean = true,
     ): FoodEntry {
         val entry = buildManualEntry(
             day = day,
@@ -4191,9 +4233,9 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
             selectedServingQuantity = selectedServingQuantity,
             logTime = logTime,
             mealPrep = mealPrep,
-            takenNames = container.foodRepository.existingFoodIdentityKeys().toMutableSet(),
+            takenNames = if (store) container.foodRepository.existingFoodIdentityKeys().toMutableSet() else mutableSetOf(),
         ).copy(barcode = barcode)
-        container.foodRepository.addEntry(entry, writeHealth = false)
+        if (store) container.foodRepository.addEntry(entry, writeHealth = false)
         return entry
     }
 
@@ -4273,13 +4315,18 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
         mealType: String = MealType.currentMealId,
         logTime: LocalTime,
         mealPrep: Boolean = false,
+        toMeal: Boolean = false,
     ) {
         if (drafts.isEmpty() || _ui.value.saving) return
         viewModelScope.launch {
             if (_ui.value.saving) return@launch
             _ui.update { it.copy(saving = true) }
             try {
-                val takenNames = container.foodRepository.existingFoodIdentityKeys().toMutableSet()
+                val takenNames = if (toMeal) {
+                    mutableSetOf()
+                } else {
+                    container.foodRepository.existingFoodIdentityKeys().toMutableSet()
+                }
                 val entries = drafts.map { draft ->
                     buildManualEntry(
                         name = draft.name,
@@ -4293,6 +4340,10 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
                         mealPrep = mealPrep,
                         takenNames = takenNames,
                     )
+                }
+                if (toMeal) {
+                    addEntriesToMeal(entries, mealPrep)
+                    return@launch
                 }
                 container.foodRepository.addEntries(entries, writeHealth = false)
                 mirrorToHealthBackground(entries)

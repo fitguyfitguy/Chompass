@@ -268,6 +268,12 @@ fun HomeScreen(
     // restores the last tool was tried and removed on the maintainer device
     // pass 2026-08-18 — "+" always opens the grid.)
     var addFoodFlowActive by rememberSaveable { mutableStateOf(false) }
+    // The flow was opened with Add another: what it picks goes into the meal being
+    // built. Cleared after the flow ends, so the callback that ends it still sees it.
+    var addingToMeal by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(addFoodFlowActive) {
+        if (!addFoodFlowActive) addingToMeal = false
+    }
 
     var showCameraCapture by rememberSaveable { mutableStateOf(false) }
     /** Photo review's initial note, refreshed before adding another image. */
@@ -472,6 +478,7 @@ fun HomeScreen(
             // Add Food hub (barcode, frequent, note, photo), not only camera.
             vm.prefetchAddFoodIndex()
             addFoodFlowActive = true
+            addingToMeal = true
             showAddFoodSheet = true
         }
     }
@@ -1850,14 +1857,19 @@ fun HomeScreen(
             onOpenFoodSettings = { onOpenFoodSettings?.invoke() },
             onPickSuggestion = {
                 addFoodFlowActive = false
-                vm.pickSuggestion(
-                    it,
-                    onSavedFoodLogged = { entry ->
-                        focusServingOnEdit = true
-                        editingEntry = entry
-                    },
-                    onRecipeLogged = ::offerRecipeUndo,
-                )
+                val forMeal = if (addingToMeal) it.toMeal(Instant.now()) else null
+                if (forMeal != null) {
+                    vm.addEntriesToMeal(listOf(forMeal))
+                } else {
+                    vm.pickSuggestion(
+                        it,
+                        onSavedFoodLogged = { entry ->
+                            focusServingOnEdit = true
+                            editingEntry = entry
+                        },
+                        onRecipeLogged = ::offerRecipeUndo,
+                    )
+                }
                 vm.clearAddFoodQuery()
             },
             onReviewSuggestion = { suggestion ->
@@ -1876,11 +1888,7 @@ fun HomeScreen(
             onChangeSuggestion = { suggestion ->
                 // Cancelling Change returns here, so the flow stays active.
                 addFoodFlowActive = true
-                changingMeal = when (suggestion) {
-                    is FoodSuggestion.SavedFood -> suggestion.template
-                    is FoodSuggestion.SavedRecipe -> suggestion.recipe.toNamedMealEntry(Instant.now())
-                    is FoodSuggestion.DatabaseHit -> null
-                }
+                changingMeal = suggestion.toMeal(Instant.now())
             },
             planningMode = ui.mealPlanningEnabled,
             onPlanSuggestion = {
@@ -1897,7 +1905,8 @@ fun HomeScreen(
             },
             selection = foodSelection,
             onSelectionChange = vm::updateFoodSelection,
-            onLogSelection = ::logFoodSelectionWithUndo,
+            addingToMeal = addingToMeal,
+            onLogSelection = { if (addingToMeal) vm.addFoodSelectionToMeal() else logFoodSelectionWithUndo() },
             onCombineSelection = {
                 // Cancelling Change returns here with the picks, so the flow stays active.
                 addFoodFlowActive = true
@@ -2183,6 +2192,7 @@ fun HomeScreen(
                             mealPrep = mealPrep,
                             day = manualDay,
                             barcode = manualBarcode,
+                            toMeal = addingToMeal,
                         )
                         closeManual()
                         manualDrafts.removeState(draftKey)
@@ -2217,6 +2227,7 @@ fun HomeScreen(
                         ),
                         logTime = ui.logTimeOverride ?: LocalTime.now(),
                         mealPrep = mealPrep,
+                        toMeal = addingToMeal,
                     )
                 }
             },
@@ -2224,6 +2235,10 @@ fun HomeScreen(
     }
 
     fun logSavedMeal(entry: FoodEntry) {
+        if (addingToMeal) {
+            vm.addEntriesToMeal(listOf(entry))
+            return
+        }
         vm.relogMeal(entry) { newEntry ->
             scope.launch {
                 val result = snackbarHostState.showSnackbar(
@@ -2302,7 +2317,11 @@ fun HomeScreen(
             },
             onLogRecipe = { recipe ->
                 addFoodFlowActive = false
-                vm.logRecipe(recipe, ::offerRecipeUndo)
+                if (addingToMeal) {
+                    vm.addEntriesToMeal(listOf(recipe.toNamedMealEntry(Instant.now())))
+                } else {
+                    vm.logRecipe(recipe, ::offerRecipeUndo)
+                }
             },
             onChangeEntry = { entry ->
                 savedMealsTab = null
@@ -2859,7 +2878,16 @@ fun HomeScreen(
                 } else {
                     null
                 },
-                onEnterManually = { vm.clearError(); manualBarcode = code; showManual = true },
+                onEnterManually = {
+                    vm.clearError()
+                    manualBarcode = code
+                    showManual = true
+                    // Like a successful scan: with a meal being built, it goes in there.
+                    if (ui.progressiveMeal?.items?.isNotEmpty() == true) {
+                        addFoodFlowActive = true
+                        addingToMeal = true
+                    }
+                },
                 // The user types or scans the code into OFF's form (the URL
                 // param does not prefill it). No account needed.
                 onAddToOpenFoodFacts = { code?.let { uriHandler.openUri(OpenFoodFactsService.addProductUrl(it)) } },

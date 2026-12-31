@@ -30,12 +30,15 @@ import app.chompass.ui.components.energyText
 @Composable
 internal fun FoodSelectionBar(
     selection: FoodSelection,
+    addingToMeal: Boolean = false,
     onLog: () -> Unit,
     onCombine: () -> Unit,
     onLeave: () -> Unit,
 ) {
     SheetStickyPrimaryBar(
-        primaryLabel = stringResource(R.string.action_log),
+        primaryLabel = stringResource(
+            if (addingToMeal) R.string.progressive_meal_add_to_meal else R.string.action_log,
+        ),
         onPrimary = onLog,
         primaryEnabled = selection.canLog,
         secondaryLabel = stringResource(R.string.add_food_select_combine),

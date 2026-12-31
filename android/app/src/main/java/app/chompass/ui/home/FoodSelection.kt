@@ -48,13 +48,14 @@ data class FoodSelection(
         }
 
     /** The picks as whole meals, base first, for the Change sheet. */
-    fun toMeals(now: Instant): List<FoodEntry> = items.mapNotNull { food ->
-        when (food) {
-            is FoodSuggestion.SavedFood -> food.template
-            is FoodSuggestion.SavedRecipe -> food.recipe.toNamedMealEntry(now)
-            is FoodSuggestion.DatabaseHit -> null
-        }
-    }
+    fun toMeals(now: Instant): List<FoodEntry> = items.mapNotNull { it.toMeal(now) }
+}
+
+/** A saved food or recipe as one meal. Null for a database hit, which needs a review first. */
+internal fun FoodSuggestion.toMeal(now: Instant): FoodEntry? = when (this) {
+    is FoodSuggestion.SavedFood -> template
+    is FoodSuggestion.SavedRecipe -> recipe.toNamedMealEntry(now)
+    is FoodSuggestion.DatabaseHit -> null
 }
 
 /**

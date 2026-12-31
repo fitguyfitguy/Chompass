@@ -425,9 +425,10 @@ private fun ProgressiveIngredientRow(
                     stringResource(R.string.unit_package_plural),
                     culinaryUnitLabels(),
                 )
-            } ?: gramsText((analysis.servingSizeGrams ?: 0.0).roundToIntSafe().toDouble())
+            } ?: analysis.servingSizeGrams?.takeIf { it > 0 }?.let { gramsText(it.roundToIntSafe().toDouble()) }
             Text(
-                "${energyText(analysis.calories)} · $servingText",
+                // Many saved foods have no recorded weight; "0 g" would be wrong.
+                listOfNotNull(energyText(analysis.calories), servingText).joinToString(" · "),
                 fontSize = 13.sp,
                 color = MaterialTheme.colorScheme.primary,
             )

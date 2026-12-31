@@ -161,6 +161,7 @@ fun AddFoodSheet(
     /** Select mode: several saved foods logged in one go. */
     selection: FoodSelection = FoodSelection(),
     onSelectionChange: ((FoodSelection) -> FoodSelection) -> Unit = {},
+    addingToMeal: Boolean = false,
     onLogSelection: () -> Unit = {},
     onCombineSelection: () -> Unit = {},
 ) {
@@ -270,6 +271,7 @@ fun AddFoodSheet(
             selection = selection,
             onSelectionChange = onSelectionChange,
             // Takes the picks before dismissing drops them.
+            addingToMeal = addingToMeal,
             onLogSelection = { onLogSelection(); onDismiss() },
             // Not a dismissal: cancelling the Change sheet returns to these picks.
             onCombineSelection = onCombineSelection,
@@ -359,6 +361,7 @@ internal fun AddFoodSheetContent(
     autoFocusQuery: Boolean = false,
     selection: FoodSelection = FoodSelection(),
     onSelectionChange: ((FoodSelection) -> FoodSelection) -> Unit = {},
+    addingToMeal: Boolean = false,
     onLogSelection: () -> Unit = {},
     onCombineSelection: () -> Unit = {},
 ) {
@@ -634,6 +637,7 @@ internal fun AddFoodSheetContent(
     if (selection.active) {
         FoodSelectionBar(
             selection = selection,
+            addingToMeal = addingToMeal,
             onLog = onLogSelection,
             onCombine = onCombineSelection,
             onLeave = leaveSelection,
