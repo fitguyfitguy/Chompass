@@ -72,7 +72,9 @@ internal fun CopyFromDaySheet(
     // did), but is now pickable here — copying onto another day no longer
     // requires leaving the sheet and switching the diary first.
     var targetDate by remember(targetDate) { mutableStateOf(targetDate) }
-    var sourceDate by remember(targetDate) { mutableStateOf(targetDate.minusDays(1)) }
+    // The day before the destination, until the user picks a source: then theirs stays.
+    var pickedSource by remember { mutableStateOf<LocalDate?>(null) }
+    val sourceDate = pickedSource ?: targetDate.minusDays(1)
     var showDatePicker by remember { mutableStateOf(false) }
     var showTargetPicker by remember { mutableStateOf(false) }
     val zone = ZoneId.systemDefault()
@@ -257,7 +259,7 @@ internal fun CopyFromDaySheet(
         CopyDayDialog(
             title = stringResource(R.string.copy_from),
             day = sourceDate,
-            onPick = { sourceDate = it; showDatePicker = false },
+            onPick = { pickedSource = it; showDatePicker = false },
             onDismiss = { showDatePicker = false },
         )
     }
