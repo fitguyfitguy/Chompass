@@ -13,6 +13,18 @@ Contributor credits: an entry that ships someone's pull request names them as `b
 - **Your own foods open by barcode** (Android + web): when no database knows a barcode, enter the food manually, or photograph the label on Android. The code is saved with the food, and the next scan opens it with your values, also offline. Edit any saved food to add, scan, change or remove its code. Codeberg [#237](https://codeberg.org/fitguy/Chompass/issues/237)
 - **Enter a food from its label** (Android + web): in manual entry, choose Per 100 g and type the values as printed. Add the serving or package weight, then log grams, servings or packages. After a scan no database knows, Per 100 g is already selected. Codeberg [#236](https://codeberg.org/fitguy/Chompass/issues/236)
 
+### Changed
+
+- **Unfinished entries stay when you go back** (Android): leaving manual entry or a new recipe with Back keeps what you typed for the next time you open it. Cancel clears it.
+
+### Fixed
+
+- **Decimals in the fiber field** (Android): typing 2.5 g of fiber in manual entry no longer turns into 25 g.
+- **Amounts typed after changing the unit** (Android): editing an entry, a scan result or a favorite saves the amount and calories you see.
+- **Undo in Plan week** (Android): undoing the removal of an eaten meal brings it back as eaten, not as planned.
+- **Tapping your current goal** (Android): choosing the goal you already have no longer resets your calorie and macro targets.
+- **Restoring a sync file after a reset** (Android): importing a file that contains entries you deleted on this phone now asks whether to restore them. Before, they stayed deleted without a message.
+
 ## [6.7.0] - 2026-12-29
 
 ### Added
