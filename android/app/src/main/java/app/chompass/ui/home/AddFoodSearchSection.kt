@@ -30,6 +30,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -242,8 +244,10 @@ internal fun AddFoodQueryRow(
         // Labelled pills under the field rather than bare glyphs beside it:
         // these are the three ways in that are not typing, and they read as
         // choices instead of field decoration.
+        // Four side by side leave no room for icon and label on one line.
+        val stacked = aiFeaturesEnabled && barcodeEnabled && trackersPillVisible
         Row(
-            Modifier.fillMaxWidth(),
+            Modifier.fillMaxWidth().height(IntrinsicSize.Max),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             if (aiFeaturesEnabled) {
@@ -251,7 +255,8 @@ internal fun AddFoodQueryRow(
                     icon = Icons.Filled.PhotoCamera,
                     label = stringResource(R.string.add_food_hero_photo),
                     onClick = onPhoto,
-                    modifier = Modifier.weight(1f),
+                    stacked = stacked,
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
                 )
             }
             AddFoodMoreButton(
@@ -269,14 +274,16 @@ internal fun AddFoodQueryRow(
                 /** Meal planning mode: opens the week planner from the menu. */
                 planningMode = planningMode,
                 onPlanWeek = onPlanWeek,
-                modifier = Modifier.weight(1f),
+                stacked = stacked,
+                modifier = Modifier.weight(1f).fillMaxHeight(),
             )
             if (barcodeEnabled) {
                 AddFoodToolButton(
                     icon = Icons.Filled.QrCodeScanner,
                     label = stringResource(R.string.home_menu_barcode),
                     onClick = onBarcode,
-                    modifier = Modifier.weight(1f),
+                    stacked = stacked,
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
                 )
             }
             // Fourth pill (MUST 1): the trackers fold in here instead of a
@@ -291,8 +298,10 @@ internal fun AddFoodQueryRow(
                     else Icons.AutoMirrored.Filled.KeyboardArrowRight,
                     label = stringResource(R.string.add_food_trackers_section),
                     onClick = onTrackersToggle,
+                    stacked = stacked,
                     modifier = Modifier
                         .weight(1f)
+                        .fillMaxHeight()
                         .semantics {
                             stateDescription = if (trackersExpanded) expandedLabel else collapsedLabel
                         },
@@ -423,6 +432,7 @@ private fun AddFoodSearchField(
  * One capture tool under the search field: icon plus label on the app's
  * standard translucent-with-hairline surface, so it matches the suggestion
  * rows and the More entries rather than inventing a third button style.
+ * [stacked] puts the icon above the label, which may then take two lines.
  */
 @Composable
 private fun AddFoodToolButton(
@@ -430,33 +440,57 @@ private fun AddFoodToolButton(
     label: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    stacked: Boolean = false,
 ) {
     val isDark = isDarkTheme()
     val shape = MaterialTheme.shapes.medium
     val fill = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.92f)
     val border = MaterialTheme.colorScheme.outlineVariant
     val toolInteraction = remember { MutableInteractionSource() }
-    Row(
-        modifier
-            .heightIn(min = 48.dp)
-            .clip(shape)
-            .pressScale(toolInteraction)
-            .background(fill)
-            .border(0.5.dp, border, shape)
-            .clickable(interactionSource = toolInteraction, indication = LocalIndication.current, onClick = onClick, role = Role.Button)
-            .padding(horizontal = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.Center,
-    ) {
+    val button = modifier
+        .heightIn(min = 48.dp)
+        .clip(shape)
+        .pressScale(toolInteraction)
+        .background(fill)
+        .border(0.5.dp, border, shape)
+        .clickable(interactionSource = toolInteraction, indication = LocalIndication.current, onClick = onClick, role = Role.Button)
+    val glyph = @Composable {
         Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
-        Spacer(Modifier.width(6.dp))
-        Text(
-            label,
-            fontSize = 13.sp,
-            fontWeight = FontWeight.Medium,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+    }
+    if (stacked) {
+        Column(
+            button.padding(horizontal = 4.dp, vertical = 8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
+        ) {
+            glyph()
+            Text(
+                label,
+                fontSize = 13.sp,
+                lineHeight = 16.sp,
+                fontWeight = FontWeight.Medium,
+                textAlign = TextAlign.Center,
+                // One word never breaks across lines, also at large font sizes.
+                maxLines = if (label.trim().contains(' ')) 2 else 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    } else {
+        Row(
+            button.padding(horizontal = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center,
+        ) {
+            glyph()
+            Spacer(Modifier.width(6.dp))
+            Text(
+                label,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }
 
@@ -1217,6 +1251,7 @@ private fun AddFoodMoreButton(
     planningMode: Boolean = false,
     onPlanWeek: () -> Unit = {},
     modifier: Modifier = Modifier,
+    stacked: Boolean = false,
 ) {
     var open by remember { mutableStateOf(false) }
     // DropdownMenu anchors to its parent's start edge, which left the menu
@@ -1230,7 +1265,8 @@ private fun AddFoodMoreButton(
             icon = Icons.Filled.MoreHoriz,
             label = stringResource(R.string.home_view_more),
             onClick = { open = true },
-            modifier = Modifier.fillMaxWidth(),
+            stacked = stacked,
+            modifier = Modifier.fillMaxWidth().fillMaxHeight(),
         )
         SheetGlassDropdownMenu(
             expanded = open,

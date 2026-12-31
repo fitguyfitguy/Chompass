@@ -384,30 +384,31 @@ class OverflowGateTest {
 
     @Test
     @Config(sdk = [34], application = Application::class, qualifiers = "de-w340dp-h720dp")
-    fun addFoodQueryRow_fourPills_german_stayVisibleSingleLine() {
+    fun addFoodQueryRow_fourPills_german_stayVisible() {
+        // Four pills put the icon above the label, so two words may take a line each.
         setContentQueryRow()
         composeRule.onNodeWithText("Foto").assertVisibleSingleLine("photo pill")
-        composeRule.onNodeWithText("Mehr anzeigen").assertVisibleSingleLine("more pill")
+        composeRule.onNodeWithText("Mehr anzeigen").assertVisibleMaxLines("more pill", maxLines = 2)
         composeRule.onNodeWithText("Barcode").assertVisibleSingleLine("barcode pill")
         composeRule.onNodeWithText("Tracker").assertVisibleSingleLine("trackers pill")
     }
 
     @Test
     @Config(sdk = [34], application = Application::class, qualifiers = "de-w340dp-h720dp")
-    fun addFoodQueryRow_fourPills_fontScale130_stayVisibleSingleLine() {
+    fun addFoodQueryRow_fourPills_fontScale130_stayVisible() {
         setContentQueryRow(fontScale = 1.3f)
         composeRule.onNodeWithText("Foto").assertVisibleSingleLine("photo pill 1.3x")
-        composeRule.onNodeWithText("Mehr anzeigen").assertVisibleSingleLine("more pill 1.3x")
+        composeRule.onNodeWithText("Mehr anzeigen").assertVisibleMaxLines("more pill 1.3x", maxLines = 2)
         composeRule.onNodeWithText("Barcode").assertVisibleSingleLine("barcode pill 1.3x")
         composeRule.onNodeWithText("Tracker").assertVisibleSingleLine("trackers pill 1.3x")
     }
 
     @Test
     @Config(sdk = [34], application = Application::class, qualifiers = "de-w340dp-h720dp")
-    fun addFoodQueryRow_fourPills_fontScale200_stayVisibleSingleLine() {
+    fun addFoodQueryRow_fourPills_fontScale200_stayVisible() {
         setContentQueryRow(fontScale = 2f)
         composeRule.onNodeWithText("Foto").assertVisibleSingleLine("photo pill 2.0x")
-        composeRule.onNodeWithText("Mehr anzeigen").assertVisibleSingleLine("more pill 2.0x")
+        composeRule.onNodeWithText("Mehr anzeigen").assertVisibleMaxLines("more pill 2.0x", maxLines = 2)
         composeRule.onNodeWithText("Barcode").assertVisibleSingleLine("barcode pill 2.0x")
         composeRule.onNodeWithText("Tracker").assertVisibleSingleLine("trackers pill 2.0x")
     }
