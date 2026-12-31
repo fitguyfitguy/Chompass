@@ -57,6 +57,26 @@ export function openConfirm(opts) {
 }
 
 /**
+ * Dialog with two ways to go on. Resolves "primary" or "secondary", or null
+ * when dismissed with Escape or a tap outside.
+ * @param {{ title: string, message: string, primaryLabel: string, secondaryLabel: string }} opts
+ * @returns {Promise<"primary" | "secondary" | null>}
+ */
+export function openChoice(opts) {
+  return new Promise((resolve) => {
+    mountDialog({
+      title: opts.title,
+      bodyHtml: `<p class="dialog__message">${escapeHtml(opts.message)}</p>`,
+      actions: [
+        { label: opts.secondaryLabel, className: "btn btn--ghost", value: "secondary" },
+        { label: opts.primaryLabel, className: "btn btn--primary", value: "primary", autofocus: true },
+      ],
+      onResult: (value) => resolve(/** @type {"primary" | "secondary" | null} */ (value)),
+    });
+  });
+}
+
+/**
  * Numeric/text input dialog. Resolves string or null if cancelled.
  * @param {InputOptions} opts
  * @returns {Promise<string | null>}

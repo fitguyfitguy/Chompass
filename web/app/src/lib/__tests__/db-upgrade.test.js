@@ -22,6 +22,7 @@ import {
   touchSyncRevision,
   goalJournal,
 } from "../db.js";
+import { buildLocalSyncDocument, countDeletedSince, importAndMergeSyncDocument } from "../sync.js";
 import { goalJournalIdFor } from "../chompass-core/macro-plan.js";
 
 /**
@@ -248,5 +249,28 @@ describe("db upgrade chain (#112)", () => {
     assert.equal(revisions[journalId]?.kind, "goal_journal");
     assert.ok(revisions[journalId]?.deletedAt);
     assert.equal((await goalJournal.all()).length, 0);
+  });
+
+  it("a sync file restores the entries a diary reset deleted, when asked to", async () => {
+    installFakeIndexedDb();
+    await clearAllUserData();
+    await foodEntries.put({ id: "r1", date: "2026-01-02", time: "12:00", name: "Lentils", calories: 300, protein: 20, carbs: 40, fat: 5 });
+    await weights.put({ id: "r2", date: "2026-01-02T07:00:00.000Z", weightKg: 80 });
+    const file = JSON.parse(JSON.stringify(await buildLocalSyncDocument()));
+    assert.equal(await countDeletedSince(file), 0);
+
+    await resetDiaryData();
+    assert.equal(await countDeletedSince(file), 2);
+
+    await importAndMergeSyncDocument(structuredClone(file));
+    assert.equal((await foodEntries.all()).length, 0, "a plain import keeps them deleted");
+
+    await importAndMergeSyncDocument(structuredClone(file), { restoreDeleted: true });
+    assert.deepEqual((await foodEntries.all()).map((e) => [e.id, e.name, e.calories]), [["r1", "Lentils", 300]]);
+    assert.deepEqual((await weights.all()).map((e) => [e.id, e.weightKg]), [["r2", 80]]);
+    const revisions = await getSyncRevisions();
+    assert.equal(revisions.r1.deletedAt, null);
+    assert.equal(revisions.r2.deletedAt, null);
+    assert.equal(await countDeletedSince(file), 0);
   });
 });

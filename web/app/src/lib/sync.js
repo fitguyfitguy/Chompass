@@ -41,6 +41,8 @@ import {
   keepLocalBarcode,
   keepLocalPlan,
   revisionKey,
+  countRowsDeletedSince,
+  reviveDeletedRows,
 } from "./chompass-core/sync-format.js";
 import { mergeSyncDocuments, partitionLiveAndDeleted } from "./chompass-core/sync-merge.js";
 import { epochDayToIso, goalJournalIdFor } from "./chompass-core/macro-plan.js";
@@ -94,10 +96,23 @@ export async function buildLocalSyncDocument() {
 }
 
 /**
+ * How many entries of a sync file this device deleted after the file was
+ * written. A plain import leaves those deleted, so the caller asks first.
  * @param {any} incoming
  */
-export async function importAndMergeSyncDocument(incoming) {
-  const remote = parseSyncDocument(incoming);
+export async function countDeletedSince(incoming) {
+  return countRowsDeletedSince(parseSyncDocument(incoming), await loadRevisions());
+}
+
+/**
+ * `restoreDeleted` brings those entries back, e.g. a backup after a diary
+ * reset. They count as edited now, so the next WebDAV sync keeps them.
+ * @param {any} incoming
+ * @param {{ restoreDeleted?: boolean }} [options]
+ */
+export async function importAndMergeSyncDocument(incoming, { restoreDeleted = false } = {}) {
+  let remote = parseSyncDocument(incoming);
+  if (restoreDeleted) remote = reviveDeletedRows(remote, await loadRevisions(), new Date().toISOString());
   const local = await buildLocalSyncDocument();
   const merged = mergeSyncDocuments(local, remote);
   await applySyncDocument(merged);

@@ -23,7 +23,7 @@ Contributor credits: an entry that ships someone's pull request names them as `b
 - **Amounts typed after changing the unit** (Android): editing an entry, a scan result or a favorite saves the amount and calories you see.
 - **Undo in Plan week** (Android): undoing the removal of an eaten meal brings it back as eaten, not as planned.
 - **Tapping your current goal** (Android): choosing the goal you already have no longer resets your calorie and macro targets.
-- **Restoring a sync file after a reset** (Android): importing a file that contains entries you deleted on this phone now asks whether to restore them. Before, they stayed deleted without a message.
+- **Restoring a sync file after a reset** (Android + web): importing a file that contains entries you deleted on this device now asks whether to restore them. Before, they stayed deleted without a message.
 
 ## [6.7.0] - 2026-12-29
 

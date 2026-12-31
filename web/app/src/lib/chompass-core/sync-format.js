@@ -11,6 +11,7 @@
  */
 import { goalJournalIdFor } from "./macro-plan.js";
 import { microOrNull } from "./constituents.js";
+import { compareUpdatedAt } from "./sync-merge.js";
 
 export const SYNC_FORMAT_VERSION = "1.3";
 export const SYNC_KIND = "sync";
@@ -681,6 +682,47 @@ export function appendTombstones(doc, revisions) {
     byId.set(id, stub);
   }
   return doc;
+}
+
+/**
+ * A live row of a file that a merge would drop, because this device deleted it
+ * at the same or a newer time.
+ * @param {string} listKey @param {any} row
+ * @param {Record<string, { updatedAt: string, deletedAt?: string|null }>} revisions
+ */
+function isDeletedSince(listKey, row, revisions) {
+  if (!row?.id || row.deleted_at) return false;
+  const rev = revisions[revisionKey(row.id, listKey === "favorites" ? "favorite" : undefined)];
+  return !!rev?.deletedAt && compareUpdatedAt(row.updated_at ?? "", rev.updatedAt) <= 0;
+}
+
+/**
+ * Mirrors Android SyncDocument.countRowsDeletedSince.
+ * @param {any} doc @param {Record<string, { updatedAt: string, deletedAt?: string|null }>} revisions
+ * @returns {number}
+ */
+export function countRowsDeletedSince(doc, revisions) {
+  let count = 0;
+  for (const [key, rows] of Object.entries(doc)) {
+    if (Array.isArray(rows)) count += rows.filter((row) => isDeletedSince(key, row, revisions)).length;
+  }
+  return count;
+}
+
+/**
+ * Copy of `doc` with those rows stamped `now`, so that they win the merge.
+ * Mirrors Android SyncDocument.reviveDeletedRows.
+ * @param {any} doc @param {Record<string, { updatedAt: string, deletedAt?: string|null }>} revisions
+ * @param {string} now
+ */
+export function reviveDeletedRows(doc, revisions, now) {
+  /** @type {any} */
+  const out = { ...doc };
+  for (const [key, rows] of Object.entries(doc)) {
+    if (!Array.isArray(rows)) continue;
+    out[key] = rows.map((row) => (isDeletedSince(key, row, revisions) ? { ...row, updated_at: now } : row));
+  }
+  return out;
 }
 
 export class UnsupportedSyncFormatError extends Error {}

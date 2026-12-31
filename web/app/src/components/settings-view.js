@@ -53,11 +53,12 @@ import {
   locksFromFilledCustoms,
   resolveGoalsAiClient,
 } from "../lib/ai/calculate-goals.js";
-import { openConfirm } from "../lib/ui/dialog.js";
+import { openChoice, openConfirm } from "../lib/ui/dialog.js";
 import { subpageBar, bindSubpageBack } from "../lib/ui/subpage.js";
 import { downloadJson, downloadText } from "../lib/download.js";
 import {
   buildLocalSyncDocument,
+  countDeletedSince,
   importAndMergeSyncDocument,
   loadWebDavSettings,
   saveWebDavSettings,
@@ -80,7 +81,7 @@ import {
   mergeOptionalGoals,
   MAX_CUSTOM_GOAL_BY_KEY,
 } from "../lib/home-nutrients.js";
-import { LOCALES, t, formatNumber } from "../lib/i18n/index.js";
+import { LOCALES, t, tp, formatNumber } from "../lib/i18n/index.js";
 import { energyToKcal, energyUnitFromPrefs, energyUnitLabel, energyQuantity, formatEnergy } from "../lib/energy-format.js";
 import {
   setPlanEnabled,
@@ -1877,7 +1878,17 @@ export class SettingsView extends HTMLElement {
       if (!file) return;
       try {
         const doc = parseJsonText(await file.text());
-        await importAndMergeSyncDocument(doc);
+        const deleted = await countDeletedSince(doc);
+        const choice = deleted > 0
+          ? await openChoice({
+              title: t("settings.sync.restore_title"),
+              message: tp("settings.sync.restore_message", deleted),
+              primaryLabel: t("settings.sync.restore_action"),
+              secondaryLabel: t("settings.sync.restore_keep_deleted"),
+            })
+          : "secondary";
+        if (!choice) return;
+        await importAndMergeSyncDocument(doc, { restoreDeleted: choice === "primary" });
         if (status) status.textContent = t("settings.sync.imported");
       } catch (err) {
         if (status) status.textContent = err instanceof Error ? err.message : t("settings.sync.import_failed");
