@@ -58,6 +58,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -259,7 +260,9 @@ fun EditFoodEntrySheet(
     var constituentsExpanded by remember(currentBaseEntry) {
         mutableStateOf(currentBaseEntry.constituents.isNotEmpty())
     }
-    var servingQuantityText by remember(currentBaseEntry, servingUnitOptions, preferGramsByDefault) {
+    // Not keyed on servingUnitOptions: a unit edit sets the matching amount itself,
+    // and a fresh state here would bring back the amount from before the edit.
+    var servingQuantityText by remember(currentBaseEntry, preferGramsByDefault) {
         mutableStateOf(
             ServingUnitOption.initialQuantityText(
                 totalGrams = entryBaseServing,
@@ -289,8 +292,10 @@ fun EditFoodEntrySheet(
         }
         Unit
     }
-    DisposableEffect(currentBaseEntry) {
-        val unregister = MagnitudeDrafts.register(resolveServingDraft)
+    // The current lambda, not the first one, so Save flushes the state on screen.
+    val latestServingDraft by rememberUpdatedState(resolveServingDraft)
+    DisposableEffect(Unit) {
+        val unregister = MagnitudeDrafts.register { latestServingDraft() }
         onDispose { unregister() }
     }
     var nutritionUnlocked by remember { mutableStateOf(false) }

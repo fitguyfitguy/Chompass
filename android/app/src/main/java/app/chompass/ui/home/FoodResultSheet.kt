@@ -104,6 +104,7 @@ import app.chompass.services.ai.AiError
 import app.chompass.services.ai.userMessage
 import app.chompass.ui.theme.AppColors
 import kotlin.math.roundToInt
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.asImageBitmap
 import java.time.Instant
@@ -303,7 +304,9 @@ fun FoodResultSheet(
     var constituentsExpanded by remember(effectiveAnalysis) {
         mutableStateOf(false)
     }
-    var servingQuantityText by remember(effectiveAnalysis, servingUnitOptions, preferGramsByDefault) {
+    // Not keyed on servingUnitOptions: a unit edit sets the matching amount itself,
+    // and a fresh state here would bring back the amount from before the edit.
+    var servingQuantityText by remember(effectiveAnalysis, preferGramsByDefault) {
         mutableStateOf(
             ServingUnitOption.initialQuantityText(
                 totalGrams = entryBaseServing,
@@ -333,8 +336,10 @@ fun FoodResultSheet(
         }
         Unit
     }
-    DisposableEffect(effectiveAnalysis) {
-        val unregister = MagnitudeDrafts.register(resolveServingDraft)
+    // The current lambda, not the first one, so Save flushes the state on screen.
+    val latestServingDraft by rememberUpdatedState(resolveServingDraft)
+    DisposableEffect(Unit) {
+        val unregister = MagnitudeDrafts.register { latestServingDraft() }
         onDispose { unregister() }
     }
     var nutritionUnlocked by remember { mutableStateOf(false) }
