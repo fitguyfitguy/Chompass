@@ -232,4 +232,13 @@ class CalorieSlotModelTest {
         assertEquals(60f, sparse.barWidth)
         assertEquals(342f, sparse.startX, 0.01f)
     }
+
+    @Test
+    fun geometry_moreDaysThanTwoPixelBarsFit_keepsTheNewestDayInside() {
+        val width = 1000f
+        for (n in listOf(499, 501, 800, 1500)) {
+            val g = calorieBarGeometry(areaWidthPx = width, n = n, density = Density(1f))
+            assertEquals("n=$n", width, g.startX + (n - 1) * (g.barWidth + g.gap) + g.barWidth, 2f)
+        }
+    }
 }

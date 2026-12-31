@@ -364,10 +364,12 @@ internal fun calorieBarGeometry(areaWidthPx: Float, n: Int, density: Density): C
         return CalorieBarGeometry(barWidth, gap, ((areaWidthPx - totalGroupW) / 2f).coerceAtLeast(0f))
     }
     // Dense daily mode (6M/1Y/All, one bar per day): the 4px gap no longer
-    // fits, so it shrinks until every day keeps its slot on the axis; bars
-    // keep the 2px floor and may touch.
+    // fits, so it shrinks until every day keeps its slot on the axis. Bars
+    // are 2px, or the whole slot once that is narrower: a fixed 2px pushed the
+    // newest days off the right edge.
     val pitch = areaWidthPx / n.coerceAtLeast(1)
-    return CalorieBarGeometry(2f, (pitch - 2f).coerceIn(0f, gap), 0f)
+    val barWidth = pitch.coerceAtMost(2f)
+    return CalorieBarGeometry(barWidth, (pitch - barWidth).coerceAtMost(gap), 0f)
 }
 
 /**
