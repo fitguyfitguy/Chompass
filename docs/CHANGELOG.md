@@ -18,6 +18,7 @@ Contributor credits: an entry that ships someone's pull request names them as `b
 - **Unfinished entries stay when you go back** (Android): leaving manual entry or a new recipe with Back keeps what you typed for the next time you open it. Cancel clears it.
 - **When a barcode lookup fails** (Android): the scanned code is kept. Try it again with one tap, photograph the label or enter the food manually, and the code is saved with it. The messages follow your app language.
 - **Undo for logged recipes** (Android): logging a saved recipe shows a confirmation with Undo.
+- **Undo for caffeine, nicotine and active burn** (Android): deleting an entry shows Undo. Milk logged with a coffee comes back too.
 
 ### Fixed
 
@@ -28,6 +29,8 @@ Contributor credits: an entry that ships someone's pull request names them as `b
 - **Caffeine and nicotine on another day** (Android): what you add while looking at a past day is saved to that day, not to today.
 - **Calorie chart over a long time** (Android): with more than about a year of entries, the newest days no longer run off the right edge.
 - **Copying meals into the next year** (Android): Copy from Day accepts days after 31 December.
+- **Source day in Copy from Day** (Android): the day you copy from stays as you set it when you change the day you copy to.
+- **Cut-off buttons in Add food** (Android): with trackers on, the four buttons under the search field show their full names.
 - **Undo in Plan week** (Android): undoing the removal of an eaten meal brings it back as eaten, not as planned.
 - **Tapping your current goal** (Android): choosing the goal you already have no longer resets your calorie and macro targets.
 - **Restoring a sync file after a reset** (Android + web): importing a file that contains entries you deleted on this device now asks whether to restore them. Before, they stayed deleted without a message.
