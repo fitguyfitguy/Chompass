@@ -19,6 +19,8 @@ Contributor credits: an entry that ships someone's pull request names them as `b
 
 ### Fixed
 
+- **Typed calories and macros** (Android): in manual entry, a typed number counts right away. Before, Save stayed off until you pressed Done on the keyboard, and closing the row dropped the number.
+- **Changing the theme color** (Android): the new color applies in place and you stay on the screen you were on. Right after the first setup, it could open the setup again.
 - **Decimals in the fiber field** (Android): typing 2.5 g of fiber in manual entry no longer turns into 25 g.
 - **Amounts typed after changing the unit** (Android): editing an entry, a scan result or a favorite saves the amount and calories you see.
 - **Undo in Plan week** (Android): undoing the removal of an eaten meal brings it back as eaten, not as planned.
