@@ -40,9 +40,9 @@ import app.chompass.R
 import app.chompass.models.ManualActiveEntry
 import app.chompass.models.EnergyFormat
 import app.chompass.ui.components.ChompassBottomSheet
+import app.chompass.ui.components.ChompassSnackbarHost
 import app.chompass.ui.components.ChompassTextField
 import app.chompass.ui.components.NumericWheelPicker
-import app.chompass.ui.components.SheetSnackbarBox
 import app.chompass.ui.components.energyUnitLabel
 import app.chompass.ui.navigation.LocalEnergyUnit
 import java.time.LocalDate
@@ -69,40 +69,43 @@ fun ManualActiveSheet(
     val editing = initial != null
 
     ChompassBottomSheet(onDismiss = onDismiss) {
-        SheetSnackbarBox(snackbarHostState) {
         Column(
             Modifier
+                .weight(1f, fill = false)
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState()),
         ) {
-            Text(
-                stringResource(if (editing) R.string.manual_active_edit_title else R.string.manual_active_title),
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-            )
-            Spacer(Modifier.height(6.dp))
-            Text(
-                stringResource(R.string.manual_active_subtitle),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Spacer(Modifier.height(14.dp))
-            ChompassTextField(
-                value = name,
-                onValueChange = { name = it },
-                placeholder = stringResource(R.string.manual_active_name_hint),
-                modifier = Modifier.fillMaxWidth(),
-            )
-            Spacer(Modifier.height(10.dp))
-            NumericWheelPicker(
-                value = EnergyFormat.quantity(calories, unit),
-                onValueChange = { calories = EnergyFormat.toKcal(it, unit) },
-                min = EnergyFormat.quantity(10, unit),
-                max = EnergyFormat.quantity(2000, unit),
-                step = EnergyFormat.wheelStep(10, unit),
-                unit = energyUnitLabel(),
-            )
-            Spacer(Modifier.height(16.dp))
+            // The button bar spans the sheet, so the margin sits on the parts around it.
+            Column(Modifier.padding(horizontal = 20.dp)) {
+                Text(
+                    stringResource(if (editing) R.string.manual_active_edit_title else R.string.manual_active_title),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                )
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    stringResource(R.string.manual_active_subtitle),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(14.dp))
+                ChompassTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    placeholder = stringResource(R.string.manual_active_name_hint),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Spacer(Modifier.height(10.dp))
+                NumericWheelPicker(
+                    value = EnergyFormat.quantity(calories, unit),
+                    onValueChange = { calories = EnergyFormat.toKcal(it, unit) },
+                    min = EnergyFormat.quantity(10, unit),
+                    max = EnergyFormat.quantity(2000, unit),
+                    step = EnergyFormat.wheelStep(10, unit),
+                    unit = energyUnitLabel(),
+                )
+                Spacer(Modifier.height(16.dp))
+            }
             SheetStickyPrimaryBar(
                 primaryLabel = stringResource(
                     if (editing) R.string.action_save else R.string.manual_active_save,
@@ -115,36 +118,39 @@ fun ManualActiveSheet(
                 },
             )
             if (!editing && todayEntries.isNotEmpty() && onEdit != null && onDelete != null) {
-                Spacer(Modifier.height(20.dp))
-                val dayLabel = remember(day) {
-                    DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
-                        .withLocale(Locale.getDefault())
-                        .format(day)
-                }
-                Text(
-                    stringResource(
-                        R.string.manual_active_history_total,
-                        dayLabel,
-                        EnergyFormat.quantity(todayEntries.sumOf { it.calories }, unit),
-                        energyUnitLabel(),
-                    ),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontSize = 13.sp,
-                )
-                Spacer(Modifier.height(8.dp))
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    todayEntries.forEach { entry ->
-                        ManualActiveHistoryRow(
-                            entry = entry,
-                            onEdit = { onEdit(entry) },
-                            onDelete = { onDelete(entry) },
-                        )
+                Column(Modifier.padding(horizontal = 20.dp)) {
+                    Spacer(Modifier.height(20.dp))
+                    val dayLabel = remember(day) {
+                        DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
+                            .withLocale(Locale.getDefault())
+                            .format(day)
                     }
+                    Text(
+                        stringResource(
+                            R.string.manual_active_history_total,
+                            dayLabel,
+                            EnergyFormat.quantity(todayEntries.sumOf { it.calories }, unit),
+                            energyUnitLabel(),
+                        ),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontSize = 13.sp,
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        todayEntries.forEach { entry ->
+                            ManualActiveHistoryRow(
+                                entry = entry,
+                                onEdit = { onEdit(entry) },
+                                onDelete = { onDelete(entry) },
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(16.dp))
                 }
-                Spacer(Modifier.height(16.dp))
             }
         }
-        }
+        // Its own row: over the sheet it would cover the button.
+        ChompassSnackbarHost(snackbarHostState)
     }
 }
 
