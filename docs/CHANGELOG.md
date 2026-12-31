@@ -31,6 +31,9 @@ Contributor credits: an entry that ships someone's pull request names them as `b
 - **Copying meals into the next year** (Android): Copy from Day accepts days after 31 December.
 - **Source day in Copy from Day** (Android): the day you copy from stays as you set it when you change the day you copy to.
 - **Cut-off buttons in Add food** (Android): with trackers on, the four buttons under the search field show their full names.
+- **Add another in a meal you are building** (Android): foods and recipes you tap, select, change, type in or paste go into the meal. Before, they were logged to the diary.
+- **Retyping a serving weight** (Android): in manual entry, the amount stays in servings instead of switching to grams.
+- **Log active burn** (Android): the sheet has side margins again, and Undo no longer covers the button.
 - **Undo in Plan week** (Android): undoing the removal of an eaten meal brings it back as eaten, not as planned.
 - **Tapping your current goal** (Android): choosing the goal you already have no longer resets your calorie and macro targets.
 - **Restoring a sync file after a reset** (Android + web): importing a file that contains entries you deleted on this device now asks whether to restore them. Before, they stayed deleted without a message.
