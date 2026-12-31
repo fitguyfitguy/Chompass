@@ -23,6 +23,8 @@ Contributor credits: an entry that ships someone's pull request names them as `b
 - **Changing the theme color** (Android): the new color applies in place and you stay on the screen you were on. Right after the first setup, it could open the setup again.
 - **Decimals in the fiber field** (Android): typing 2.5 g of fiber in manual entry no longer turns into 25 g.
 - **Amounts typed after changing the unit** (Android): editing an entry, a scan result or a favorite saves the amount and calories you see.
+- **Caffeine and nicotine on another day** (Android): what you add while looking at a past day is saved to that day, not to today.
+- **Calorie chart over a long time** (Android): with more than about a year of entries, the newest days no longer run off the right edge.
 - **Undo in Plan week** (Android): undoing the removal of an eaten meal brings it back as eaten, not as planned.
 - **Tapping your current goal** (Android): choosing the goal you already have no longer resets your calorie and macro targets.
 - **Restoring a sync file after a reset** (Android + web): importing a file that contains entries you deleted on this device now asks whether to restore them. Before, they stayed deleted without a message.
